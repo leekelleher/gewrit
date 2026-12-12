@@ -41,6 +41,22 @@ describe('gw-extension-slot', () => {
 		expect(slot.shadowRoot!.children[0]!.localName).toBe(b.elementName);
 	});
 
+	it('renders the default element of a toolbarItem that has no elementName', async () => {
+		const registry = new GwExtensionRegistry();
+		registry.register({ type: 'toolbarItem', alias: 'Item', name: 'Item', meta: { label: 'Item' } });
+		const slot = await mountSlot(registry, { type: 'toolbarItem' });
+		expect(slot.shadowRoot!.children[0]!.localName).toBe('gw-toolbar-button');
+	});
+
+	it('logs and skips a manifest that has no elementName and no default element', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const registry = new GwExtensionRegistry();
+		registry.register({ type: 'item', alias: 'Bare', name: 'Bare' });
+		const slot = await mountSlot(registry);
+		expect(slot.shadowRoot!.children).toHaveLength(0);
+		expect(error).toHaveBeenCalledWith(expect.stringContaining('"Bare"'), expect.any(Error));
+	});
+
 	it('renders only the first with `single`', async () => {
 		const registry = new GwExtensionRegistry();
 		registry.registerMany([manifest('A'), manifest('B', { weight: 5 })]);

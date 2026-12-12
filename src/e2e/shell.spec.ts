@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { openApp, SHELL_PACKAGE } from './packages.ts';
 
-// The sandbox package (a dev-only package built in with VITE_SANDBOX) fills every region of the shell.
+// A fixture package (loaded from another origin) fills every region of the shell.
 test.beforeEach(async ({ page }) => {
-	await page.goto('/');
-	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
+	await openApp(page, [SHELL_PACKAGE]);
 });
 
 test('the toolbar and the editor render from registered manifests', async ({ page }) => {
 	const buttons = page.getByRole('navigation', { name: 'Toolbar' }).getByRole('button');
 	await expect(buttons).toHaveText(['Dialog', 'Drawer', 'Panel', 'Toast']);
-	await expect(page.getByRole('textbox', { name: 'Sandbox editor' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Fixture editor' })).toBeVisible();
 });
 
 test('modals stack, and Escape closes the top one', async ({ page }) => {
@@ -29,7 +29,7 @@ test('modals stack, and Escape closes the top one', async ({ page }) => {
 });
 
 test('a panel docks on the right and the editor shrinks beside it', async ({ page }) => {
-	const editor = page.getByRole('textbox', { name: 'Sandbox editor' });
+	const editor = page.getByRole('textbox', { name: 'Fixture editor' });
 	const before = (await editor.boundingBox())!.width;
 
 	await page.getByRole('button', { name: 'Panel' }).click();
@@ -37,7 +37,8 @@ test('a panel docks on the right and the editor shrinks beside it', async ({ pag
 	await expect(editor).toBeEnabled();
 	expect((await editor.boundingBox())!.width).toBeLessThan(before);
 
-	await page.getByRole('button', { name: 'Close' }).click();
+	// The toolbar button toggles the panel.
+	await page.getByRole('button', { name: 'Panel' }).click();
 	await expect(page.getByRole('complementary', { name: 'Panel' })).toHaveCount(0);
 });
 

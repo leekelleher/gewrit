@@ -6,7 +6,23 @@ export type { Observable } from './state/observable.ts';
 export { GwObserveController } from './observe/observe.controller.ts';
 export { ContextConsumer, ContextProvider, createGwContext } from './context/context.ts';
 export type { GwContext } from './context/context.ts';
+export { consumeOnce } from './context/consume-once.ts';
 export type { GwElementManifest, GwManifest } from './extension-registry/manifest.ts';
+export type {
+	GwAnyManifest,
+	GwCommandApi,
+	GwCommandContext,
+	GwCommandManifest,
+	GwEditorManifest,
+	GwIconsManifest,
+	GwKeybindingManifest,
+	GwLocalizationManifest,
+	GwLocalizationTerm,
+	GwManifestTypes,
+	GwModalManifest,
+	GwPanelManifest,
+	GwToolbarItemManifest,
+} from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
 export { GwExtensionSlotElement } from './extension-slot/extension-slot.element.ts';
 export { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './shell/modal-manager.ts';
@@ -16,6 +32,23 @@ export type { GwPanelEntry } from './shell/panel-manager.ts';
 export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './shell/notification-manager.ts';
 export type { GwNotificationEntry, GwNotificationOptions } from './shell/notification-manager.ts';
 export type { GwOverlayHandle } from './shell/overlay.ts';
+export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
+export { GwKeybindingsController, matchesKey } from './commands/keybindings.controller.ts';
+export { GW_EDITOR_CONTEXT } from './editor/editor-context.ts';
+export type { GwEditorApi, GwEditorContext, GwEditorSelection } from './editor/editor-context.ts';
+export { GwIconElement } from './icons/icon.element.ts';
+export { GwLocalizeController } from './localization/localize.controller.ts';
+export { GwModalToken, openModal } from './modal/open-modal.ts';
+export type { GwModalContext, GwModalDefaults } from './modal/open-modal.ts';
+export { GwNotificationElement } from './notification/notification.element.ts';
+export type { GwNotificationColor } from './notification/notification.element.ts';
+export { PEEK_DURATION, peek, stay } from './notification/notify.ts';
+export type { GwNotificationData } from './notification/notify.ts';
+export { loadPackages } from './packages/load-packages.ts';
+export type { GwPackage } from './packages/load-packages.ts';
+export { closePanel, openPanel, togglePanel } from './panel/panel-api.ts';
+export type { GwPanelContext } from './panel/panel-api.ts';
+export { GwToolbarButtonElement } from './toolbar/toolbar-button.element.ts';
 export { loadConfig } from './config/config.ts';
 export type { GewritConfig } from './config/config.ts';
 export { GwAppElement } from './shell/app.element.ts';

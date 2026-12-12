@@ -1,10 +1,19 @@
 import { css, html, LitElement } from 'lit';
 import type { PropertyValues } from 'lit';
 import { ContextConsumer } from '../context/context.ts';
-import type { GwElementManifest } from '../extension-registry/manifest.ts';
+import type { GwManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
+import '../toolbar/toolbar-button.element.ts';
+
+/** A manifest a slot can render. Without `elementName`, the slot uses the default element of the manifest's type. */
+interface GwSlotManifest extends GwManifest {
+	elementName?: string;
+	element?: () => Promise<unknown>;
+}
+
+const DEFAULT_ELEMENT_NAMES = new Map([['toolbarItem', 'gw-toolbar-button']]);
 
 /**
  * Renders an element for every registered manifest of one type, highest weight first.
@@ -30,8 +39,8 @@ export class GwExtensionSlotElement extends LitElement {
 
 	#registry?: GwExtensionRegistry;
 	#generation = 0;
-	readonly #created = new Map<GwElementManifest, Promise<HTMLElement | undefined>>();
-	readonly #manifests = new GwObserveController<readonly GwElementManifest[]>(this, undefined, (manifests) => {
+	readonly #created = new Map<GwSlotManifest, Promise<HTMLElement | undefined>>();
+	readonly #manifests = new GwObserveController<readonly GwSlotManifest[]>(this, undefined, (manifests) => {
 		void this.#build(manifests);
 	});
 
@@ -61,12 +70,10 @@ export class GwExtensionSlotElement extends LitElement {
 	}
 
 	#follow(): void {
-		this.#manifests.observe(
-			this.#registry && this.type ? this.#registry.byType<GwElementManifest>(this.type) : undefined,
-		);
+		this.#manifests.observe(this.#registry && this.type ? this.#registry.byType<GwSlotManifest>(this.type) : undefined);
 	}
 
-	async #build(manifests: readonly GwElementManifest[]): Promise<void> {
+	async #build(manifests: readonly GwSlotManifest[]): Promise<void> {
 		const generation = ++this.#generation;
 		const wanted = this.single ? manifests.slice(0, 1) : manifests;
 		for (const manifest of this.#created.keys()) {
@@ -78,7 +85,7 @@ export class GwExtensionSlotElement extends LitElement {
 	}
 
 	// One element per manifest. The pending promise is cached, so overlapping builds load it only once.
-	#element(manifest: GwElementManifest): Promise<HTMLElement | undefined> {
+	#element(manifest: GwSlotManifest): Promise<HTMLElement | undefined> {
 		let pending = this.#created.get(manifest);
 		if (!pending) {
 			pending = this.#create(manifest);
@@ -87,10 +94,14 @@ export class GwExtensionSlotElement extends LitElement {
 		return pending;
 	}
 
-	async #create(manifest: GwElementManifest): Promise<HTMLElement | undefined> {
+	async #create(manifest: GwSlotManifest): Promise<HTMLElement | undefined> {
 		try {
 			await manifest.element?.();
-			const element = document.createElement(manifest.elementName) as HTMLElement & { manifest?: GwElementManifest };
+			const elementName = manifest.elementName ?? DEFAULT_ELEMENT_NAMES.get(manifest.type);
+			if (!elementName) {
+				throw new Error(`It has no "elementName", and the type "${manifest.type}" has no default element.`);
+			}
+			const element = document.createElement(elementName) as HTMLElement & { manifest?: GwSlotManifest };
 			element.manifest = manifest;
 			return element;
 		} catch (error) {

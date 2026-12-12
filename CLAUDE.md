@@ -19,9 +19,10 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 The repository root holds only configuration and docs. Vite's root is `src/` (`index.html`, `public/`).
 
 - `src/core/`: the core. Public API is the barrel `src/core/index.ts`.
-- `src/packages/<name>/`: built-in extension packages. They import from `@gewrit/core` only. A relative import into `src/core` fails lint.
+- `src/packages/<name>/`: built-in extension packages (none yet). They import from `@gewrit/core` only. A relative import into `src/core` fails lint.
+- `examples/`: example extension packages in plain JavaScript, written the way an external author would. `docs/extending.md` is the author guide.
 - `src/api/openapi.yaml`: the source of truth for the server contract. `src/mocks/` holds the MSW handlers and fixtures for it.
-- `src/e2e/`: Playwright tests. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
+- `src/e2e/`: Playwright tests. `src/e2e/serve-fixtures.ts` serves `examples/` and `src/e2e/fixtures/` from another origin, so the tests load packages from a URL. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
 - `docs/adr/`: one short decision record per decision. Add a new ADR for a new decision; do not rewrite old ones (supersede them).
 
 ## Conventions
@@ -31,7 +32,8 @@ The repository root holds only configuration and docs. Vite's root is `src/` (`i
 - Element names `gw-*`, classes `Gw*`, context tokens `GW_*_CONTEXT`, extension aliases `Gw.<Type>.<Name>`.
 - Reactivity uses the core `State<T>`. Do not add RxJS. Elements follow a state with `GwObserveController`, and reach shared APIs through contexts (`createGwContext`), not singletons.
 - Elements use Lit controllers directly. Do not add a base class or a mixin.
-- `src/packages/sandbox` is a throwaway dev package (Phase 4 removes it).
+- Extension packages and the app share one core through an import map (`@gewrit/core` -> `core.js`, built by `vite.config.ts`). Do not bundle a second copy of the core into a package.
+- Public API changes need an update to `docs/extending.md`. `npm run build` emits the declarations to `dist/types/`.
 - Do not depend on `@umbraco-cms/backoffice` or copy its code. It is a source of ideas only.
 - Code ported from Scratchpad keeps its ISC notice.
 - Tabs for indentation (Prettier). Run `npm run format` before committing.

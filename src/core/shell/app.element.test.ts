@@ -1,5 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
+import { consumeOnce } from '../context/consume-once.ts';
+import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
+import type { GwLocalizationManifest } from '../extension-registry/manifest-types.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwAppElement } from './app.element.ts';
 
@@ -32,6 +36,34 @@ describe('gw-app', () => {
 			);
 		expect(slotItems('nav gw-extension-slot')).toEqual(['Toolbar.High', 'Toolbar.Low']);
 		expect(slotItems('main gw-extension-slot')).toEqual(['Editor.One']);
+	});
+
+	it('provides the commands and the editor holder to its descendants', async () => {
+		const app = await mount(new GwAppElement());
+		const child = document.createElement('div');
+		app.shadowRoot!.querySelector('main')!.append(child);
+		expect(consumeOnce(child, GW_COMMANDS_CONTEXT)).toBe(app.commands);
+		expect(consumeOnce(child, GW_EDITOR_CONTEXT)).toBe(app.editor);
+		expect(app.editor.current.get()).toBeUndefined();
+	});
+
+	it('runs the command of a keybinding when its keys are pressed inside the app', async () => {
+		const app = await mount(new GwAppElement());
+		const execute = vi.fn();
+		app.registry.registerMany([
+			{ type: 'command', alias: 'Cmd', name: 'Cmd', api: async () => ({ default: { execute } }) },
+			{ type: 'keybinding', alias: 'Kb', name: 'Kb', meta: { key: 'F2', command: 'Cmd' } },
+		]);
+		const main = app.shadowRoot!.querySelector('main')!;
+		main.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true }));
+		await settle();
+		expect(execute).toHaveBeenCalledOnce();
+	});
+
+	it('registers its own English terms', async () => {
+		const app = await mount(new GwAppElement());
+		const terms = (await app.registry.get<GwLocalizationManifest>('Gw.Localization.Core.En')!.localizations()).default;
+		expect(terms.gw_close).toBe('Close');
 	});
 
 	it('opens modals in the modal host', async () => {

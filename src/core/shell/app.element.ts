@@ -1,8 +1,13 @@
 import { css, html, LitElement } from 'lit';
+import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts';
+import { GwKeybindingsController } from '../commands/keybindings.controller.ts';
 import type { GewritConfig } from '../config/config.ts';
 import { ContextProvider } from '../context/context.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
+import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
 import '../extension-slot/extension-slot.element.ts';
+import { State } from '../state/state.ts';
 import './modal-host.element.ts';
 import './notification-host.element.ts';
 import './panel-host.element.ts';
@@ -11,7 +16,7 @@ import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './notifi
 import { GW_PANEL_MANAGER_CONTEXT, GwPanelManager } from './panel-manager.ts';
 
 /**
- * The app shell. It owns the registry and the overlay managers, and provides them as contexts.
+ * The app shell. It owns the registry, the commands and the overlay managers, and provides them as contexts.
  * Its regions are extension slots: a toolbar, an editor, and the panel, modal and notification hosts.
  */
 export class GwAppElement extends LitElement {
@@ -25,6 +30,8 @@ export class GwAppElement extends LitElement {
 	readonly modals = new GwModalManager();
 	readonly panels = new GwPanelManager();
 	readonly notifications = new GwNotificationManager();
+	readonly commands = new GwCommandsManager(this.registry);
+	readonly editor: GwEditorContext = { current: new State<GwEditorApi | undefined>(undefined) };
 
 	static override styles = css`
 		:host {
@@ -78,7 +85,25 @@ export class GwAppElement extends LitElement {
 		new ContextProvider(this, { context: GW_MODAL_MANAGER_CONTEXT, initialValue: this.modals }),
 		new ContextProvider(this, { context: GW_PANEL_MANAGER_CONTEXT, initialValue: this.panels }),
 		new ContextProvider(this, { context: GW_NOTIFICATION_MANAGER_CONTEXT, initialValue: this.notifications }),
+		new ContextProvider(this, { context: GW_COMMANDS_CONTEXT, initialValue: this.commands }),
+		new ContextProvider(this, { context: GW_EDITOR_CONTEXT, initialValue: this.editor }),
 	];
+
+	// Key presses inside the app run `keybinding` extensions.
+	protected readonly keybindings = new GwKeybindingsController(this, this.registry, this.commands);
+
+	constructor() {
+		super();
+		// The core's own English terms. Packages override them with a localization of a higher weight.
+		this.registry.register({
+			type: 'localization',
+			alias: 'Gw.Localization.Core.En',
+			name: 'Core (English)',
+			weight: -100,
+			meta: { culture: 'en' },
+			localizations: () => import('../localization/core.en.ts'),
+		});
+	}
 
 	override render() {
 		return html`

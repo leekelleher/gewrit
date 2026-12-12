@@ -2,12 +2,12 @@
 
 An extensible editor shell. The core is an empty toolbar and an extension system. Everything else is an extension: the text editor, Markdown, utilities and storage.
 
-> **Status: early.** Phase 3 (core primitives and shell) is done. The shell renders extension slots, but there is no editor yet. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 4 (the extension API) is done. Extension packages can be loaded from a URL, but there is no editor yet. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 
 - **A static client.** HTML, CSS and JavaScript only. The server is optional and can be written in any language. The HTTP contract is [`openapi.yaml`](src/api/openapi.yaml).
-- **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, modals, panels, storage providers). Packages are listed in a static `gewrit.config.json`.
+- **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, panels, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
 - **Minimal UI.** A full-window editor with a small toolbar at the top right, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
 
 Design decisions are in [`docs/adr/`](docs/adr/).

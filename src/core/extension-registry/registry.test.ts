@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import type { Observable } from '../state/observable.ts';
 import type { GwManifest } from './manifest.ts';
+import type { GwCommandManifest } from './manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './registry.ts';
 
 const manifest = (alias: string, type = 'toolbarItem', weight?: number): GwManifest => ({
@@ -96,6 +98,15 @@ describe('GwExtensionRegistry', () => {
 			registry.register(manifest('A', 'y'));
 			expect(observer).not.toHaveBeenCalled();
 		});
+	});
+
+	it('types byType() by the manifest type map, and by an explicit type argument for other types', () => {
+		const registry = new GwExtensionRegistry();
+		expectTypeOf(registry.byType('command')).toEqualTypeOf<Observable<readonly GwCommandManifest[]>>();
+		expectTypeOf(registry.byType<GwCommandManifest>('custom')).toEqualTypeOf<
+			Observable<readonly GwCommandManifest[]>
+		>();
+		expectTypeOf(registry.byType('custom')).toEqualTypeOf<Observable<readonly GwManifest[]>>();
 	});
 
 	it('has a context token', () => {

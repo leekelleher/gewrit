@@ -9,7 +9,7 @@ export default mergeConfig(
 		// Vite's root is src/, but the tests are found from the repository root.
 		root: fileURLToPath(new URL('.', import.meta.url)),
 		// Pre-bundle up front, so Vite does not reload the browser in the middle of a test run.
-		optimizeDeps: { include: ['lit', 'lit/directives/repeat.js', '@lit/context'] },
+		optimizeDeps: { include: ['lit', 'lit/directives/repeat.js', 'lit/directives/unsafe-svg.js', '@lit/context'] },
 		test: {
 			coverage: {
 				provider: 'v8',

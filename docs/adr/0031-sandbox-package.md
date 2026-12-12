@@ -1,6 +1,6 @@
 # 31. Dev sandbox package
 
-Status: accepted (12-12-2026)
+Status: superseded (12-12-2026). Phase 4 removed the sandbox package. The end-to-end tests load a fixture package from another origin instead (see ADR 33 and `src/e2e/fixtures/`).
 
 ## Context
 
