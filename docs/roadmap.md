@@ -17,17 +17,18 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - `State<T>`, the first core primitive.
 - An empty `<gw-app>` shell with a toolbar row.
 
-## Phase 3: core primitives and shell
+## Phase 3: core primitives and shell — done
 
-- Primitives: the Lit `ObserveController`, the controller host, context tokens with provide/consume and a minimal registry.
-- Shell regions as extension slots: toolbar, editor, panel, modal host and notification host. They are tested with throwaway manifests.
+- Primitives ([ADRs 20–25](adr/)): Lit controllers as the host, `GwObserveController`, `Observable` and `select`, contexts on `@lit/context`, and the extension registry (with weight order, [ADR 27](adr/0027-weight.md)).
+- Shell regions: `gw-extension-slot` fills the toolbar and the editor. The modal, panel and notification hosts have internal managers ([ADR 29](adr/0029-overlay-hosts.md)).
+- A 100% coverage gate on `src/core` ([ADR 30](adr/0030-coverage-gate.md)), and a dev-only sandbox package that shows every region ([ADR 31](adr/0031-sandbox-package.md)).
 
 **Exit:** the shell renders slots from registered manifests, and the primitives have full unit-test coverage.
 
 ## Phase 4: extension API
 
-- Package loading from `gewrit.config.json`, plus conditions, kinds and weights.
-- Manifest types: `command`, `toolbarItem`, `keybinding`, `modal`, `panel`, `localization` and `storageProvider`.
+- Package loading from `gewrit.config.json`, plus conditions and kinds. (Weights moved to Phase 3.) Remove the sandbox package.
+- Manifest types and their public APIs (`openModal()`, notification peek and stay): `command`, `toolbarItem`, `keybinding`, `modal`, `panel`, `localization` and `storageProvider`.
 - The editor contract (`GW_EDITOR_CONTEXT`), the notification API and `openModal()`.
 - Localization (English only).
 - The manifest types are exported for extension authors, and the API is documented.

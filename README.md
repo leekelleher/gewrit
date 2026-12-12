@@ -2,7 +2,7 @@
 
 An extensible editor shell. The core is an empty toolbar and an extension system. Everything else is an extension: the text editor, Markdown, utilities and storage.
 
-> **Status: early.** Phase 2 (project setup) is done. There is no editor yet. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 3 (core primitives and shell) is done. The shell renders extension slots, but there is no editor yet. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 
@@ -22,6 +22,7 @@ npx playwright install chromium   # once, for the tests
 
 npm run dev          # Vite, with the mock API (MSW)
 npm test             # unit tests (Vitest browser mode, plus Node for the mocks)
+npm run test:coverage # the same, with the 100% coverage gate on src/core
 npm run test:e2e     # end-to-end tests against the built app
 npm run lint
 npm run typecheck

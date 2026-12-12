@@ -1,9 +1,18 @@
 import { css, html, LitElement } from 'lit';
 import type { GewritConfig } from '../config/config.ts';
+import { ContextProvider } from '../context/context.ts';
+import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
+import '../extension-slot/extension-slot.element.ts';
+import './modal-host.element.ts';
+import './notification-host.element.ts';
+import './panel-host.element.ts';
+import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './modal-manager.ts';
+import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './notification-manager.ts';
+import { GW_PANEL_MANAGER_CONTEXT, GwPanelManager } from './panel-manager.ts';
 
 /**
- * The app shell. In Phase 2 it only renders an empty toolbar row, which proves the build pipeline.
- * The regions (toolbar, editor, panel, modal and notification hosts) arrive in Phase 3.
+ * The app shell. It owns the registry and the overlay managers, and provides them as contexts.
+ * Its regions are extension slots: a toolbar, an editor, and the panel, modal and notification hosts.
  */
 export class GwAppElement extends LitElement {
 	static override properties = {
@@ -12,11 +21,26 @@ export class GwAppElement extends LitElement {
 
 	declare config?: GewritConfig;
 
+	readonly registry = new GwExtensionRegistry();
+	readonly modals = new GwModalManager();
+	readonly panels = new GwPanelManager();
+	readonly notifications = new GwNotificationManager();
+
 	static override styles = css`
 		:host {
+			/* Solarized. The tokens below are the shell's theme: extensions use them, and may override them. */
+			--gw-bg: light-dark(#fdf6e3, #002b36);
+			--gw-fg: light-dark(#657b83, #839496);
+			--gw-surface: light-dark(#eee8d5, #073642);
+			--gw-border: light-dark(#93a1a1, #586e75);
+
 			display: flex;
 			flex-direction: column;
 			height: 100vh;
+			color-scheme: light dark;
+			color: var(--gw-fg);
+			background: var(--gw-bg);
+			font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 		}
 
 		header {
@@ -29,15 +53,44 @@ export class GwAppElement extends LitElement {
 			box-sizing: border-box;
 		}
 
+		nav {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.body {
+			flex: 1;
+			display: flex;
+			min-height: 0;
+		}
+
 		main {
 			flex: 1;
+			min-width: 0;
+			display: flex;
 		}
 	`;
 
+	// The contexts are provided to every descendant, including elements created by slots and hosts.
+	protected readonly providers = [
+		new ContextProvider(this, { context: GW_EXTENSION_REGISTRY_CONTEXT, initialValue: this.registry }),
+		new ContextProvider(this, { context: GW_MODAL_MANAGER_CONTEXT, initialValue: this.modals }),
+		new ContextProvider(this, { context: GW_PANEL_MANAGER_CONTEXT, initialValue: this.panels }),
+		new ContextProvider(this, { context: GW_NOTIFICATION_MANAGER_CONTEXT, initialValue: this.notifications }),
+	];
+
 	override render() {
 		return html`
-			<header><nav id="toolbar" aria-label="Toolbar"></nav></header>
-			<main></main>
+			<header>
+				<nav id="toolbar" aria-label="Toolbar"><gw-extension-slot type="toolbarItem"></gw-extension-slot></nav>
+			</header>
+			<div class="body">
+				<main><gw-extension-slot type="editor" single></gw-extension-slot></main>
+				<gw-panel-host></gw-panel-host>
+			</div>
+			<gw-modal-host></gw-modal-host>
+			<gw-notification-host></gw-notification-host>
 		`;
 	}
 }

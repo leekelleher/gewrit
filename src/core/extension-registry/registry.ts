@@ -1,0 +1,54 @@
+import { createGwContext } from '../context/context.ts';
+import { select, shallowArrayEqual } from '../state/observable.ts';
+import type { Observable } from '../state/observable.ts';
+import { State } from '../state/state.ts';
+import type { GwManifest } from './manifest.ts';
+
+/** Holds the registered extension manifests, and lets consumers observe them by type. */
+export class GwExtensionRegistry {
+	readonly #manifests = new State<readonly GwManifest[]>([]);
+
+	register(manifest: GwManifest): void {
+		if (!manifest || typeof manifest.type !== 'string' || !manifest.type) {
+			throw new Error('An extension manifest needs a "type".');
+		}
+		if (typeof manifest.alias !== 'string' || !manifest.alias) {
+			throw new Error(`The extension manifest of type "${manifest.type}" needs an "alias".`);
+		}
+		if (this.get(manifest.alias)) {
+			throw new Error(`An extension with the alias "${manifest.alias}" is already registered.`);
+		}
+		this.#manifests.set([...this.#manifests.get(), manifest]);
+	}
+
+	registerMany(manifests: readonly GwManifest[]): void {
+		for (const manifest of manifests) this.register(manifest);
+	}
+
+	/** Remove a manifest. Returns false when the alias is not registered. */
+	unregister(alias: string): boolean {
+		const manifests = this.#manifests.get();
+		const remaining = manifests.filter((manifest) => manifest.alias !== alias);
+		if (remaining.length === manifests.length) return false;
+		this.#manifests.set(remaining);
+		return true;
+	}
+
+	get<M extends GwManifest = GwManifest>(alias: string): M | undefined {
+		return this.#manifests.get().find((manifest) => manifest.alias === alias) as M | undefined;
+	}
+
+	/** The manifests of one type, highest weight first. It notifies only when that list changes. */
+	byType<M extends GwManifest = GwManifest>(type: string): Observable<readonly M[]> {
+		return select(
+			this.#manifests,
+			(manifests) =>
+				manifests
+					.filter((manifest): manifest is M => manifest.type === type)
+					.sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)),
+			shallowArrayEqual,
+		);
+	}
+}
+
+export const GW_EXTENSION_REGISTRY_CONTEXT = createGwContext<GwExtensionRegistry>('Gw.Context.ExtensionRegistry');

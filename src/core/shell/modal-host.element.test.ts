@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { mount, provider, settle, unmountAll } from '../test-utils.ts';
+import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './modal-manager.ts';
+import { GwModalHostElement } from './modal-host.element.ts';
+
+async function mountHost() {
+	const manager = new GwModalManager();
+	const parent = await mount(provider([GW_MODAL_MANAGER_CONTEXT, manager]));
+	const host = await mount(new GwModalHostElement(), parent);
+	return { manager, host };
+}
+
+const dialogs = (host: GwModalHostElement) => [...host.shadowRoot!.querySelectorAll('dialog')];
+
+describe('gw-modal-host', () => {
+	afterEach(unmountAll);
+
+	it('renders nothing without a manager, or without modals', async () => {
+		const bare = await mount(new GwModalHostElement());
+		expect(dialogs(bare)).toHaveLength(0);
+		const { host } = await mountHost();
+		expect(dialogs(host)).toHaveLength(0);
+	});
+
+	it('opens a modal dialog around the element', async () => {
+		const { manager, host } = await mountHost();
+		const content = document.createElement('button');
+		manager.open(content);
+		await host.updateComplete;
+		const [dialog] = dialogs(host);
+		expect(dialog!.open).toBe(true);
+		expect(dialog!.matches(':modal')).toBe(true);
+		expect(dialog!.className).toBe('dialog');
+		expect(dialog!.contains(content)).toBe(true);
+	});
+
+	it('uses the drawer layout', async () => {
+		const { manager, host } = await mountHost();
+		manager.open(document.createElement('div'), { layout: 'drawer' });
+		await host.updateComplete;
+		expect(dialogs(host)[0]!.className).toBe('drawer');
+	});
+
+	it('stacks modals, and Escape closes only the top one', async () => {
+		const { manager, host } = await mountHost();
+		const first = manager.open(document.createElement('div'), { layout: 'drawer' });
+		const second = manager.open(document.createElement('div'));
+		await host.updateComplete;
+		expect(dialogs(host)).toHaveLength(2);
+		dialogs(host)[1]!.dispatchEvent(new Event('cancel', { cancelable: true }));
+		dialogs(host)[1]!.close();
+		await second.closed;
+		await host.updateComplete;
+		expect(dialogs(host)).toHaveLength(1);
+		expect(manager.entries.get()).toHaveLength(1);
+		first.close();
+	});
+
+	it('removes the dialog when the modal is closed from code', async () => {
+		const { manager, host } = await mountHost();
+		const handle = manager.open(document.createElement('div'));
+		await host.updateComplete;
+		handle.close();
+		await host.updateComplete;
+		await settle();
+		expect(dialogs(host)).toHaveLength(0);
+	});
+});

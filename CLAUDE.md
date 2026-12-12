@@ -9,6 +9,7 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 ## Commands
 
 - `npm run dev`: Vite dev server, with the mock API (MSW).
+- `npm run test:coverage`: the same tests, with a 100% coverage gate on `src/core`. Keep new core code fully covered.
 - `npm test`: Vitest. The `browser` project (`src/**/*.test.ts`) runs in Chromium. The `mocks` project (`src/mocks/**/*.test.ts`) runs in Node.
 - `npm run test:e2e`: Playwright, against the built app with `VITE_MOCK_API=true`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.
@@ -28,7 +29,9 @@ The repository root holds only configuration and docs. Vite's root is `src/` (`i
 - Strict TypeScript. Relative imports include the `.ts` extension.
 - No decorators. Elements use `static properties` and `customElements.define()`.
 - Element names `gw-*`, classes `Gw*`, context tokens `GW_*_CONTEXT`, extension aliases `Gw.<Type>.<Name>`.
-- Reactivity uses the core `State<T>`. Do not add RxJS.
+- Reactivity uses the core `State<T>`. Do not add RxJS. Elements follow a state with `GwObserveController`, and reach shared APIs through contexts (`createGwContext`), not singletons.
+- Elements use Lit controllers directly. Do not add a base class or a mixin.
+- `src/packages/sandbox` is a throwaway dev package (Phase 4 removes it).
 - Do not depend on `@umbraco-cms/backoffice` or copy its code. It is a source of ideas only.
 - Code ported from Scratchpad keeps its ISC notice.
 - Tabs for indentation (Prettier). Run `npm run format` before committing.

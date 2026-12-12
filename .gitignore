@@ -4,6 +4,7 @@ coverage/
 test-results/
 playwright-report/
 .vitest-attachments/
+.vitest/
 *.tsbuildinfo
 .env.local
 .DS_Store

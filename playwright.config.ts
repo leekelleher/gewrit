@@ -17,7 +17,7 @@ export default defineConfig({
 		// The build enables the MSW mock API, so the end-to-end tests need no server.
 		command: `npm run build && npm run preview -- --port ${port} --strictPort`,
 		url: `http://localhost:${port}`,
-		env: { VITE_MOCK_API: 'true' },
+		env: { VITE_MOCK_API: 'true', VITE_SANDBOX: 'true' },
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000,
 	},

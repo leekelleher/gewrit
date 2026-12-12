@@ -1,0 +1,109 @@
+import { css, html, LitElement } from 'lit';
+import type { PropertyValues } from 'lit';
+import { ContextConsumer } from '../context/context.ts';
+import type { GwElementManifest } from '../extension-registry/manifest.ts';
+import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
+import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { GwObserveController } from '../observe/observe.controller.ts';
+
+/**
+ * Renders an element for every registered manifest of one type, highest weight first.
+ * With `single`, it renders only the first one. Each element gets its manifest as `.manifest`.
+ */
+export class GwExtensionSlotElement extends LitElement {
+	static override properties = {
+		type: { type: String },
+		single: { type: Boolean },
+		_elements: { state: true },
+	};
+
+	// The slot adds no box of its own: its elements lay out as children of the region.
+	static override styles = css`
+		:host {
+			display: contents;
+		}
+	`;
+
+	declare type: string;
+	declare single: boolean;
+	declare _elements: HTMLElement[];
+
+	#registry?: GwExtensionRegistry;
+	#generation = 0;
+	readonly #created = new Map<GwElementManifest, Promise<HTMLElement | undefined>>();
+	readonly #manifests = new GwObserveController<readonly GwElementManifest[]>(this, undefined, (manifests) => {
+		void this.#build(manifests);
+	});
+
+	// The context arrives when the element connects. Its callback runs again if the provider changes.
+	protected readonly registryConsumer = new ContextConsumer(this, {
+		context: GW_EXTENSION_REGISTRY_CONTEXT,
+		callback: (registry) => {
+			this.#registry = registry;
+			this.#follow();
+		},
+	});
+
+	constructor() {
+		super();
+		this.type = '';
+		this.single = false;
+		this._elements = [];
+	}
+
+	protected override willUpdate(changed: PropertyValues<this>): void {
+		if (changed.has('type')) this.#follow();
+		else if (changed.has('single')) void this.#build(this.#manifests.value ?? []);
+	}
+
+	protected override render() {
+		return html`${this._elements}`;
+	}
+
+	#follow(): void {
+		this.#manifests.observe(
+			this.#registry && this.type ? this.#registry.byType<GwElementManifest>(this.type) : undefined,
+		);
+	}
+
+	async #build(manifests: readonly GwElementManifest[]): Promise<void> {
+		const generation = ++this.#generation;
+		const wanted = this.single ? manifests.slice(0, 1) : manifests;
+		for (const manifest of this.#created.keys()) {
+			if (!wanted.includes(manifest)) this.#created.delete(manifest);
+		}
+		const elements = await Promise.all(wanted.map((manifest) => this.#element(manifest)));
+		if (generation !== this.#generation) return;
+		this._elements = elements.filter((element) => element !== undefined);
+	}
+
+	// One element per manifest. The pending promise is cached, so overlapping builds load it only once.
+	#element(manifest: GwElementManifest): Promise<HTMLElement | undefined> {
+		let pending = this.#created.get(manifest);
+		if (!pending) {
+			pending = this.#create(manifest);
+			this.#created.set(manifest, pending);
+		}
+		return pending;
+	}
+
+	async #create(manifest: GwElementManifest): Promise<HTMLElement | undefined> {
+		try {
+			await manifest.element?.();
+			const element = document.createElement(manifest.elementName) as HTMLElement & { manifest?: GwElementManifest };
+			element.manifest = manifest;
+			return element;
+		} catch (error) {
+			console.error(`Could not load the element of extension "${manifest.alias}".`, error);
+			return undefined;
+		}
+	}
+}
+
+customElements.define('gw-extension-slot', GwExtensionSlotElement);
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'gw-extension-slot': GwExtensionSlotElement;
+	}
+}

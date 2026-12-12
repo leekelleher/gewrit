@@ -8,7 +8,15 @@ export default mergeConfig(
 	defineConfig({
 		// Vite's root is src/, but the tests are found from the repository root.
 		root: fileURLToPath(new URL('.', import.meta.url)),
+		// Pre-bundle up front, so Vite does not reload the browser in the middle of a test run.
+		optimizeDeps: { include: ['lit', 'lit/directives/repeat.js', '@lit/context'] },
 		test: {
+			coverage: {
+				provider: 'v8',
+				include: ['src/core/**/*.ts'],
+				exclude: ['**/*.test.ts', 'src/core/test-utils.ts', 'src/core/**/index.ts'],
+				thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
+			},
 			projects: [
 				{
 					// Core and package code runs in a real browser (custom elements, shadow DOM, selection APIs).

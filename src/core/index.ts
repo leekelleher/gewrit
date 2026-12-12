@@ -1,6 +1,24 @@
 // The public core API. Extension packages import from '@gewrit/core' only.
 export { State } from './state/state.ts';
 export type { Observer, SubscribeOptions, Unsubscribe } from './state/state.ts';
+export { select, shallowArrayEqual } from './state/observable.ts';
+export type { Observable } from './state/observable.ts';
+export { GwObserveController } from './observe/observe.controller.ts';
+export { ContextConsumer, ContextProvider, createGwContext } from './context/context.ts';
+export type { GwContext } from './context/context.ts';
+export type { GwElementManifest, GwManifest } from './extension-registry/manifest.ts';
+export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
+export { GwExtensionSlotElement } from './extension-slot/extension-slot.element.ts';
+export { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './shell/modal-manager.ts';
+export type { GwModalEntry, GwModalLayout, GwModalOptions } from './shell/modal-manager.ts';
+export { GW_PANEL_MANAGER_CONTEXT, GwPanelManager } from './shell/panel-manager.ts';
+export type { GwPanelEntry } from './shell/panel-manager.ts';
+export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './shell/notification-manager.ts';
+export type { GwNotificationEntry, GwNotificationOptions } from './shell/notification-manager.ts';
+export type { GwOverlayHandle } from './shell/overlay.ts';
 export { loadConfig } from './config/config.ts';
 export type { GewritConfig } from './config/config.ts';
 export { GwAppElement } from './shell/app.element.ts';
+export { GwModalHostElement } from './shell/modal-host.element.ts';
+export { GwNotificationHostElement } from './shell/notification-host.element.ts';
+export { GwPanelHostElement } from './shell/panel-host.element.ts';
