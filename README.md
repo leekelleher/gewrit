@@ -1,0 +1,33 @@
+# Gewrit
+
+An extensible editor shell. The core is an empty toolbar and an extension system. Everything else is an extension: the text editor, Markdown, utilities and storage.
+
+> **Status: early.** Phase 2 (project setup) is done. There is no editor yet. See the [roadmap](docs/roadmap.md).
+
+## Ideas
+
+- **A static client.** HTML, CSS and JavaScript only. The server is optional and can be written in any language. The HTTP contract is [`openapi.yaml`](src/api/openapi.yaml).
+- **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, modals, panels, storage providers). Packages are listed in a static `gewrit.config.json`.
+- **Minimal UI.** A full-window editor with a small toolbar at the top right, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
+
+Design decisions are in [`docs/adr/`](docs/adr/).
+
+## Development
+
+Requires Node 26 (see `.nvmrc`).
+
+```sh
+npm install
+npx playwright install chromium   # once, for the tests
+
+npm run dev          # Vite, with the mock API (MSW)
+npm test             # unit tests (Vitest browser mode, plus Node for the mocks)
+npm run test:e2e     # end-to-end tests against the built app
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Licence
+
+[MIT](LICENSE)

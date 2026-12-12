@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built with Vite) whose core is an empty toolbar and an extension system. Everything else is an extension. Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for the current phase.
+
+## Commands
+
+- `npm run dev`: Vite dev server, with the mock API (MSW).
+- `npm test`: Vitest. The `browser` project (`src/**/*.test.ts`) runs in Chromium. The `mocks` project (`src/mocks/**/*.test.ts`) runs in Node.
+- `npm run test:e2e`: Playwright, against the built app with `VITE_MOCK_API=true`.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.
+
+## Structure
+
+The repository root holds only configuration and docs. Vite's root is `src/` (`index.html`, `public/`).
+
+- `src/core/`: the core. Public API is the barrel `src/core/index.ts`.
+- `src/packages/<name>/`: built-in extension packages. They import from `@gewrit/core` only. A relative import into `src/core` fails lint.
+- `src/api/openapi.yaml`: the source of truth for the server contract. `src/mocks/` holds the MSW handlers and fixtures for it.
+- `src/e2e/`: Playwright tests. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
+- `docs/adr/`: one short decision record per decision. Add a new ADR for a new decision; do not rewrite old ones (supersede them).
+
+## Conventions
+
+- Strict TypeScript. Relative imports include the `.ts` extension.
+- No decorators. Elements use `static properties` and `customElements.define()`.
+- Element names `gw-*`, classes `Gw*`, context tokens `GW_*_CONTEXT`, extension aliases `Gw.<Type>.<Name>`.
+- Reactivity uses the core `State<T>`. Do not add RxJS.
+- Do not depend on `@umbraco-cms/backoffice` or copy its code. It is a source of ideas only.
+- Code ported from Scratchpad keeps its ISC notice.
+- Tabs for indentation (Prettier). Run `npm run format` before committing.
