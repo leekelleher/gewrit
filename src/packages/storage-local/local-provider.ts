@@ -23,9 +23,20 @@ function requireCollection(collection: string): void {
 	if (!COLLECTIONS.some((c) => c.id === collection)) throw new GwStorageError('not-found', 'Collection not found');
 }
 
+/** The entry of a document. Whatever is in the browser storage may not be ours: it is checked. */
 function readEntry(collection: string, id: string): Entry | undefined {
 	const raw = localStorage.getItem(key(collection, id));
-	return raw === null ? undefined : (JSON.parse(raw) as Entry);
+	if (raw === null) return undefined;
+	let entry: Partial<Entry> | null;
+	try {
+		entry = JSON.parse(raw) as Partial<Entry> | null;
+	} catch {
+		entry = null;
+	}
+	if (typeof entry?.text !== 'string' || typeof entry.version !== 'number') {
+		throw new GwStorageError('failed', `The stored document is damaged: ${id}`);
+	}
+	return entry as Entry;
 }
 
 function writeEntry(collection: string, id: string, entry: Entry): void {
@@ -36,8 +47,10 @@ function writeEntry(collection: string, id: string, entry: Entry): void {
 	}
 }
 
+/** A field of the front matter at the start of the text. */
 function field(text: string, name: string): string {
-	return text.match(new RegExp(`^${name}:[ \\t]*(.*?)[ \\t]*$`, 'm'))?.[1]?.replace(/^["']|["']$/g, '') ?? '';
+	const block = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text)?.[1] ?? '';
+	return block.match(new RegExp(`^${name}:[ \\t]*(.*?)[ \\t]*$`, 'm'))?.[1]?.replace(/^["']|["']$/g, '') ?? '';
 }
 
 function summarise(id: string, text: string): GwDocumentSummary {
@@ -58,7 +71,11 @@ const api: GwStorageProviderApi = {
 			const name = localStorage.key(index);
 			if (!name?.startsWith(prefix)) continue;
 			const id = name.slice(prefix.length);
-			summaries.push(summarise(id, (readEntry(collection, id) as Entry).text));
+			try {
+				summaries.push(summarise(id, (readEntry(collection, id) as Entry).text));
+			} catch {
+				// A damaged entry is not a document. The others are still there.
+			}
 		}
 		return summaries.sort((a, b) => b.id.localeCompare(a.id));
 	},

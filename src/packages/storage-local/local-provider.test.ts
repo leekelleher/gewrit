@@ -49,6 +49,27 @@ describe('storage-local', () => {
 		]);
 	});
 
+	it('takes the title and the date from the front matter only', async () => {
+		await api.create('notes', 'body', 'Some text\ntitle: TODO\ndate: 2020-02-02\n');
+		await api.create('notes', 'fenced', '---\ntitle: Real\n---\ntitle: Body\n');
+		expect(await api.list('notes')).toEqual([
+			{ id: 'fenced', title: 'Real' },
+			{ id: 'body', title: '' },
+		]);
+	});
+
+	it('skips damaged entries in a list, and rejects a read of one', async () => {
+		await api.create('notes', 'fine', 'Fine');
+		localStorage.setItem('gewrit:local:notes/bad-json', 'not json');
+		localStorage.setItem('gewrit:local:notes/bad-shape', '{"text":1,"version":"x"}');
+		localStorage.setItem('gewrit:local:notes/null', 'null');
+		expect(await api.list('notes')).toEqual([{ id: 'fine', title: '' }]);
+		for (const id of ['bad-json', 'bad-shape', 'null']) {
+			await expect(api.read('notes', id)).rejects.toMatchObject({ kind: 'failed' });
+		}
+		await expect(api.save('notes', 'bad-json', 'x', '1')).rejects.toMatchObject({ kind: 'failed' });
+	});
+
 	it('saves a document with its version, and the version moves on', async () => {
 		await api.create('notes', 'idea', 'v1 text');
 		expect(await api.save('notes', 'idea', 'v2 text', '1')).toEqual({ version: '2' });

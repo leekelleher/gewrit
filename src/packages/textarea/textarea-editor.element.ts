@@ -2,11 +2,14 @@ import { css, html, LitElement } from 'lit';
 import { ContextConsumer, GW_EDITOR_CONTEXT, GwLocalizeController, State } from '@gewrit/core';
 import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
 
+/** Keys that do not enter edit mode: Tab moves the focus, and the modifiers come before a shortcut. */
+const NEUTRAL_KEYS = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta']);
+
 /**
  * The editor engine for plain text. It publishes itself as the active editor (`GW_EDITOR_CONTEXT`) and takes the focus.
  *
  * Edits made through the editor API go through `execCommand('insertText')`, so that the browser's undo and redo keep
- * working. Escape leaves edit mode and any other key or a click enters it again (see `GwEditorApi.isEditing`).
+ * working. Escape leaves edit mode and any other key (not Tab or a modifier) or a click enters it again (see `GwEditorApi.isEditing`).
  */
 export class GwTextareaEditorElement extends LitElement {
 	static override styles = css`
@@ -107,7 +110,8 @@ export class GwTextareaEditorElement extends LitElement {
 
 	#onKeydown(event: KeyboardEvent): void {
 		if (event.key === 'Escape') this.#editing = false;
-		else if (event.key !== 'Tab') this.#editing = true;
+		// Tab and a modifier on its own (the Shift of Shift+Tab) are not typing.
+		else if (!NEUTRAL_KEYS.has(event.key)) this.#editing = true;
 	}
 
 	override render() {

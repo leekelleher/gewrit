@@ -8,7 +8,11 @@ import { cultureChain } from './dictionary.ts';
 import { GwLocalizeController } from './localize.controller.ts';
 
 class TestElement extends LitElement {
-	readonly localize = new GwLocalizeController(this);
+	readonly localize: GwLocalizeController;
+	constructor(registry?: GwExtensionRegistry) {
+		super();
+		this.localize = new GwLocalizeController(this, registry);
+	}
 	override render() {
 		return html`${this.localize.term('greeting', 'Lee')}|${this.localize.string('#plain')}|${this.localize.string('Literal')}`;
 	}
@@ -139,6 +143,18 @@ describe('GwLocalizeController', () => {
 		registry.register(localization('En', 'en', { greeting: 'Late' }));
 		await settle();
 		expect(element.localize.term('greeting')).toBe('greeting');
+	});
+
+	it('follows the registry it is given, and stops when the host disconnects', async () => {
+		registry.register(localization('En', 'en', { greeting: 'Hello, {0}' }));
+		const element = new TestElement(registry);
+		await mount(element);
+		await settle();
+		expect(element.localize.term('greeting')).not.toBe('greeting');
+		element.remove();
+		registry.register(localization('En.Late', 'en', { late: 'Late' }, 5));
+		await settle();
+		expect(element.localize.term('late')).toBe('late');
 	});
 
 	it('ships English terms for the core', () => {

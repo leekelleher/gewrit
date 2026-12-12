@@ -36,6 +36,14 @@ test('Enter continues a list', async ({ page }) => {
 	await expect(editor(page)).toHaveValue('- one\n- two\n- ');
 });
 
+test('Escape lets Shift+Tab move the focus back, and it does not unindent', async ({ page }) => {
+	await page.keyboard.type('  a');
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Shift+Tab');
+	await expect(editor(page)).not.toBeFocused();
+	await expect(editor(page)).toHaveValue('  a');
+});
+
 test('Tab indents, and Escape lets Tab move the focus on', async ({ page }) => {
 	await page.keyboard.type('a');
 	await page.keyboard.press('Tab');

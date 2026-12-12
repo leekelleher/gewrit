@@ -53,7 +53,7 @@ describe('GwDocumentManager', () => {
 		holder = { current: new State<GwEditorApi | undefined>(editor) };
 		provider = fakeProvider();
 		registry.register(manifest('Test.Storage', async () => ({ default: provider as unknown as GwStorageProviderApi })));
-		manager = new GwDocumentManager(registry, holder);
+		manager = new GwDocumentManager(registry, holder, (key) => (key === 'gw_new_document' ? 'A new one' : key));
 		manager.start();
 	});
 
@@ -198,6 +198,29 @@ describe('GwDocumentManager', () => {
 			expect(provider.save).toHaveBeenCalledWith('blog', 'a', 'Changed', GW_ANY_VERSION);
 		});
 
+		it('leaves the state alone when another document was opened while it saved', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			let finish!: (value: { version: string }) => void;
+			provider.save.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+			const saving = manager.save();
+			manager.newDocument('notes', 'Other');
+			finish({ version: 'v2' });
+			await saving;
+			expect(manager.state.get()).toEqual({ collection: 'notes', baseline: 'Other' });
+		});
+
+		it('leaves the state alone when another document was opened while a new one was created', async () => {
+			manager.newDocument('blog', 'Mine');
+			let finish!: (value: { version: string }) => void;
+			provider.create.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+			const saving = manager.save({ id: 'mine' });
+			await manager.open('blog', 'a');
+			finish({ version: 'v1' });
+			await saving;
+			expect(manager.state.get()).toMatchObject({ collection: 'blog', id: 'a', baseline: 'Text of a' });
+		});
+
 		it('keeps edits that were made while it saved', async () => {
 			await manager.open('blog', 'a');
 			editor.setText('Changed');
@@ -285,11 +308,11 @@ describe('GwDocumentManager', () => {
 			expect(document.title).toBe(`● a — ${siteTitle}`);
 		});
 
-		it('calls a new document that has changes "New document"', () => {
+		it('calls a new document that has changes by its term', () => {
 			manager.newDocument('blog');
 			expect(document.title).toBe(siteTitle);
 			editor.setText('Hello');
-			expect(document.title).toBe(`● New document — ${siteTitle}`);
+			expect(document.title).toBe(`● A new one — ${siteTitle}`);
 		});
 
 		it('asks the browser to confirm before the page closes with unsaved changes', async () => {

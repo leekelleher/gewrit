@@ -63,6 +63,18 @@ describe('gw-app', () => {
 		expect(document.title).toBe(title);
 	});
 
+	it('names an unsaved new document with the core term', async () => {
+		const app = await mount(new GwAppElement());
+		const editor = { text: new State('changed'), getText: () => 'changed' } as unknown as GwEditorApi;
+		// The core terms load lazily.
+		await vi.waitFor(() => {
+			app.editor.current.set(undefined);
+			app.editor.current.set(editor);
+			expect(document.title).toContain('● New document');
+		});
+		app.remove();
+	});
+
 	it('follows the --gw-color-scheme token, and the system without it', async () => {
 		const app = await mount(new GwAppElement());
 		expect(getComputedStyle(app).colorScheme).toBe('light dark');

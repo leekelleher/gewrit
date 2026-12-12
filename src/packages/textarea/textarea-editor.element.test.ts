@@ -30,8 +30,9 @@ describe('gw-textarea-editor', () => {
 		expect(element.shadowRoot!.activeElement).toBe(area);
 	});
 
-	it('labels the textarea', () => {
-		expect(area.getAttribute('aria-label')).toBe('Editor');
+	it('labels the textarea', async () => {
+		// The terms load lazily.
+		await vi.waitFor(() => expect(area.getAttribute('aria-label')).toBe('Editor'));
 	});
 
 	it('clears the editor of the app when it disconnects', () => {
@@ -143,6 +144,14 @@ describe('gw-textarea-editor', () => {
 			await userEvent.keyboard('{Escape}');
 			area.click();
 			expect(editor.isEditing()).toBe(true);
+		});
+
+		it('does not change with a modifier key, so that Shift+Tab can move the focus back', async () => {
+			await userEvent.keyboard('{Escape}');
+			for (const key of ['Shift', 'Control', 'Alt', 'Meta']) {
+				area.dispatchEvent(new KeyboardEvent('keydown', { key }));
+				expect(editor.isEditing()).toBe(false);
+			}
 		});
 
 		it('does not change with Tab', async () => {

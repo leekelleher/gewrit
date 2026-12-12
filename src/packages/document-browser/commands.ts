@@ -9,9 +9,10 @@ import {
 	select,
 	stay,
 } from '@gewrit/core';
-import type { GwCommandApi, GwCommandContext, GwDocumentManager } from '@gewrit/core';
+import type { GwCommandApi, GwCommandContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
 import { messageOf } from './errors.ts';
 import { deriveId, newDocumentTemplate, suggestId } from './front-matter.ts';
+import type { TextRange } from './front-matter.ts';
 import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
 /** Say what went wrong, and keep saying it until the user closes the message. */
@@ -72,6 +73,9 @@ export const newDocument: GwCommandApi = {
 	isEnabled: needsEditor,
 };
 
+/** The documents that are being saved. A second Save would start from the same version, and fail. */
+const saving = new WeakSet<GwDocumentManager>();
+
 /**
  * Save the document. A new one needs a collection and an id: the front matter gives the id (`date` and `slug`), and
  * when it cannot, the user is asked. A document that changed on the server since it was read asks what to do.
@@ -83,8 +87,10 @@ export const save: GwCommandApi = {
 		// A dialog that is open has its own Save. Do not stack another one.
 		if (!editor || consume(GW_MODAL_MANAGER_CONTEXT).entries.get().length > 0) return;
 		const documents = consume(GW_DOCUMENT_CONTEXT);
+		if (saving.has(documents)) return;
 		const { collection, id } = documents.state.get();
 
+		saving.add(documents);
 		try {
 			if (id === undefined) {
 				if (!(await saveNew(ctx, documents))) return;
@@ -97,6 +103,8 @@ export const save: GwCommandApi = {
 			peek(host, { message: '#doc_saved', color: 'positive' });
 		} catch (error) {
 			report(host, error);
+		} finally {
+			saving.delete(documents);
 		}
 	},
 	isEnabled: needsEditor,
@@ -129,23 +137,35 @@ async function saveNew({ host, consume }: GwCommandContext, documents: GwDocumen
 	const text = editor.getText();
 	const derived = deriveId(text);
 	const { collection } = documents.state.get();
+	let slug = derived?.edit;
 
 	if (derived && collection) {
-		// The slug came from the title: write it into the document, and keep the caret where it was.
-		if (derived.edit) {
-			const { from, to, insert } = derived.edit;
-			const caret = editor.getSelection();
-			const shift = (position: number) => (position >= to ? position + insert.length - (to - from) : position);
-			editor.setSelection(from, to);
-			editor.replaceSelection(insert);
-			editor.setSelection(shift(caret.start), shift(caret.end));
+		writeSlug(editor, slug);
+		slug = undefined;
+		try {
+			await documents.save({ id: derived.id });
+			return true;
+		} catch (error) {
+			// The id is taken: the user can choose another.
+			if (!(error instanceof GwStorageError && error.kind === 'exists')) throw error;
 		}
-		await documents.save({ id: derived.id });
-		return true;
 	}
 
 	const picked = await openModal(host, DOCUMENT_SAVE_AS_MODAL, { collection, id: derived?.id ?? suggestId(text) });
 	if (!picked) return false;
+	// The slug is only written when the user keeps the id that came from the front matter.
+	if (picked.id === derived?.id) writeSlug(editor, slug);
 	await documents.save(picked);
 	return true;
+}
+
+/** The slug came from the title: write it into the document, and keep the caret where it was. */
+function writeSlug(editor: GwEditorApi, edit: TextRange | undefined): void {
+	if (!edit) return;
+	const { from, to, insert } = edit;
+	const caret = editor.getSelection();
+	const shift = (position: number) => (position >= to ? position + insert.length - (to - from) : position);
+	editor.setSelection(from, to);
+	editor.replaceSelection(insert);
+	editor.setSelection(shift(caret.start), shift(caret.end));
 }

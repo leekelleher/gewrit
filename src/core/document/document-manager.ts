@@ -33,11 +33,14 @@ export class GwDocumentManager {
 	readonly #apis = new Map<string, Promise<GwStorageProviderApi>>();
 	readonly #state = new State<GwDocumentState>({ baseline: '' });
 	readonly #dirty = new State(false);
+	readonly #term: (key: string) => string;
 	#stop?: Unsubscribe;
 
-	constructor(registry: GwExtensionRegistry, editor: GwEditorContext) {
+	/** `term` gives the text of a localization term, for the page title. */
+	constructor(registry: GwExtensionRegistry, editor: GwEditorContext, term: (key: string) => string) {
 		this.#registry = registry;
 		this.#editor = editor;
+		this.#term = term;
 	}
 
 	/** The document that is open. */
@@ -63,7 +66,7 @@ export class GwDocumentManager {
 		const updateTitle = (): void => {
 			const { id } = this.#state.get();
 			const dirty = this.#dirty.get();
-			const name = id ?? (dirty ? 'New document' : undefined);
+			const name = id ?? (dirty ? this.#term('gw_new_document') : undefined);
 			const title = `${dirty ? '● ' : ''}${name ? `${name} — ` : ''}${siteTitle}`;
 			if (document.title !== title) document.title = title;
 		};
@@ -144,12 +147,17 @@ export class GwDocumentManager {
 
 		if (savedId !== undefined) {
 			const saved = await provider.save(collection, savedId, text, force ? GW_ANY_VERSION : version!);
-			this.#state.set({ collection, id: savedId, version: saved.version, baseline: text });
+			this.#settle(state, { collection, id: savedId, version: saved.version, baseline: text });
 			return;
 		}
 		if (!id) throw new GwStorageError('invalid', 'A new document needs an id.');
 		const created = await provider.create(collection, id, text);
-		this.#state.set({ collection, id, version: created.version, baseline: text });
+		this.#settle(state, { collection, id, version: created.version, baseline: text });
+	}
+
+	/** The save is done. Note it, unless another document was opened while it ran: then it is no longer the open one. */
+	#settle(before: GwDocumentState, after: GwDocumentState): void {
+		if (this.#state.get() === before) this.#state.set(after);
 	}
 
 	#requireEditor(): GwEditorApi {

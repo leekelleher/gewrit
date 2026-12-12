@@ -8,6 +8,7 @@ import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
 import '../extension-slot/extension-slot.element.ts';
+import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
 import { State } from '../state/state.ts';
 import './modal-host.element.ts';
@@ -34,7 +35,8 @@ export class GwAppElement extends LitElement {
 	readonly notifications = new GwNotificationManager();
 	readonly commands = new GwCommandsManager(this.registry);
 	readonly editor: GwEditorContext = { current: new State<GwEditorApi | undefined>(undefined) };
-	readonly documents = new GwDocumentManager(this.registry, this.editor);
+	readonly #localize = new GwLocalizeController(this, this.registry);
+	readonly documents = new GwDocumentManager(this.registry, this.editor, (key) => this.#localize.term(key));
 
 	static override styles = css`
 		:host {

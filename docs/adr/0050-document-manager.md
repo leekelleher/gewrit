@@ -12,4 +12,4 @@ The document browser, the New and Save commands, the title and later the front m
 
 ## Consequences
 
-One typed instance, covered by tests. A save that fails leaves the state alone, so the user can try again. The URL hash (`#collection/id`) and a visible document name in the header are deferred (see the roadmap). The page title is the interim.
+One typed instance, covered by tests. A save that fails leaves the state alone, so the user can try again. A save that finishes after the user opened another document does not change the state. The URL hash (`#collection/id`) and a visible document name in the header are deferred (see the roadmap). The page title is the interim.

@@ -5,4 +5,5 @@ export default {
 	gw_cancel: 'Cancel',
 	gw_close: 'Close',
 	gw_confirm: 'Confirm',
+	gw_new_document: 'New document',
 } satisfies GwDictionary;

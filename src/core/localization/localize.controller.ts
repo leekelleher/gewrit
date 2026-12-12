@@ -2,6 +2,7 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { ContextConsumer } from '../context/context.ts';
 import type { GwLocalizationManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
+import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { GwDictionary } from './dictionary.ts';
 import { loadDictionary } from './dictionary.ts';
 import type { Unsubscribe } from '../state/state.ts';
@@ -12,6 +13,8 @@ import type { Unsubscribe } from '../state/state.ts';
  *
  *     readonly #localize = new GwLocalizeController(this);
  *     render() { return html`${this.#localize.term('gw_close')}`; }
+ *
+ * An element inside the app gets the registry from its context. The app itself owns the registry, and gives it.
  */
 export class GwLocalizeController implements ReactiveController {
 	readonly #host: ReactiveControllerHost & HTMLElement;
@@ -19,20 +22,26 @@ export class GwLocalizeController implements ReactiveController {
 	#generation = 0;
 	#unsubscribe?: Unsubscribe;
 	#manifests: readonly GwLocalizationManifest[] = [];
+	readonly #given?: GwExtensionRegistry;
 
-	constructor(host: ReactiveControllerHost & HTMLElement) {
+	constructor(host: ReactiveControllerHost & HTMLElement, registry?: GwExtensionRegistry) {
 		this.#host = host;
+		this.#given = registry;
 		host.addController(this);
 		// The registry arrives when the host connects.
-		new ContextConsumer(host, {
-			context: GW_EXTENSION_REGISTRY_CONTEXT,
-			callback: (registry) => {
-				this.#unsubscribe?.();
-				this.#unsubscribe = registry.byType('localization').subscribe((manifests) => {
-					this.#manifests = manifests;
-					void this.#reload();
-				});
-			},
+		if (!registry)
+			new ContextConsumer(host, { context: GW_EXTENSION_REGISTRY_CONTEXT, callback: (r) => this.#follow(r) });
+	}
+
+	hostConnected(): void {
+		if (this.#given) this.#follow(this.#given);
+	}
+
+	#follow(registry: GwExtensionRegistry): void {
+		this.#unsubscribe?.();
+		this.#unsubscribe = registry.byType('localization').subscribe((manifests) => {
+			this.#manifests = manifests;
+			void this.#reload();
 		});
 	}
 
