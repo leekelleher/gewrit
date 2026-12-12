@@ -41,9 +41,9 @@ export class GwAppElement extends LitElement {
 	static override styles = css`
 		:host {
 			/* Solarized. The tokens below are the shell's theme: extensions use them, and may override them. */
-			--gw-bg: light-dark(#fdf6e3, #002b36);
-			--gw-fg: light-dark(#657b83, #839496);
-			--gw-surface: light-dark(#eee8d5, #073642);
+			--gw-bg: light-dark(#eee8d5, #002b36);
+			--gw-fg: light-dark(#002b36, #eee8d5);
+			--gw-surface: light-dark(#fdf6e3, #073642);
 			--gw-border: light-dark(#93a1a1, #586e75);
 
 			display: flex;

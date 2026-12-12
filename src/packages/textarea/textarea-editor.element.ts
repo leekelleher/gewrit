@@ -23,7 +23,8 @@ export class GwTextareaEditorElement extends LitElement {
 			flex: 1;
 			min-width: 0;
 			box-sizing: border-box;
-			padding: 1rem;
+			/* Centres the text on a wide window. */
+			padding: 0 max(2em, calc(50% - 37em)) 2em;
 			border: 0;
 			outline: 0;
 			resize: none;
@@ -32,6 +33,7 @@ export class GwTextareaEditorElement extends LitElement {
 			font: inherit;
 			line-height: 1.5;
 			tab-size: 2;
+			scrollbar-width: thin;
 		}
 	`;
 
