@@ -1,0 +1,22 @@
+export default {
+	doc_browse: 'Documents',
+	doc_new: 'New document',
+	doc_save: 'Save',
+	doc_collection: 'Collection',
+	doc_filter: 'Filter documents…',
+	doc_empty: 'No documents.',
+	doc_loading: 'Loading…',
+	doc_saved: 'Saved.',
+	doc_no_changes: 'No changes to save.',
+	doc_discard_headline: 'Unsaved changes',
+	doc_discard_message: 'Discard your unsaved changes?',
+	doc_discard: 'Discard',
+	doc_save_as: 'Save as',
+	doc_id: 'Id',
+	doc_id_invalid: 'Use letters, digits, dot, underscore and hyphen. Start with a letter or digit.',
+	doc_conflict_headline: 'The document changed',
+	doc_conflict_message:
+		'A newer version was saved since you opened it. Overwrite it, or reload it and lose your changes?',
+	doc_overwrite: 'Overwrite',
+	doc_reload: 'Reload',
+};

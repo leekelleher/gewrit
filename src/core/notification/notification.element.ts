@@ -70,7 +70,9 @@ export class GwNotificationElement extends LitElement {
 	protected override render() {
 		const close = this.#localize.term('gw_close');
 		return html`
-			<div class="text">${this.headline ? html`<strong>${this.headline}</strong>` : nothing}${this.message}</div>
+			<div class="text">
+				${this.headline ? html`<strong>${this.#localize.string(this.headline)}</strong>` : nothing}${this.#localize.string(this.message)}
+			</div>
 			<button type="button" aria-label=${close} title=${close} @click=${this.#close}>×</button>
 		`;
 	}

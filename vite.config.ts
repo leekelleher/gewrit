@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
@@ -26,19 +27,55 @@ function coreImportMap(): Plugin {
 	};
 }
 
+/** The built-in packages: every folder in src/packages/ that has an index.ts. */
+const builtInPackages = readdirSync(path('./src/packages'), { withFileTypes: true })
+	.filter((entry) => entry.isDirectory() && existsSync(path(`./src/packages/${entry.name}/index.ts`)))
+	.map((entry) => entry.name);
+
+/**
+ * Built-in packages load by URL, like any other package (`packages/<name>.js`, listed in gewrit.config.json).
+ * The build emits each one as a stable entry. In dev, this serves the same URL from the source.
+ */
+function builtInPackageUrls(): Plugin {
+	return {
+		name: 'gewrit-built-in-packages',
+		configureServer(server) {
+			server.middlewares.use((request, _response, next) => {
+				const match = request.url?.match(/^\/packages\/([a-z0-9-]+)\.js(\?.*)?$/);
+				if (match?.[1] && builtInPackages.includes(match[1])) {
+					request.url = `/packages/${match[1]}/index.ts${match[2] ?? ''}`;
+				}
+				next();
+			});
+		},
+	};
+}
+
 export default defineConfig({
 	// The root of the repository holds configuration only. The app lives in src/ (index.html, public/).
 	root: 'src',
-	plugins: [coreImportMap()],
+	plugins: [coreImportMap(), builtInPackageUrls()],
 	build: {
 		outDir: '../dist',
 		emptyOutDir: true,
 		rollupOptions: {
 			// The core is a second entry, so that it is a stable, public file: `core.js`, with all its exports.
-			input: { index: path('./src/index.html'), core: path('./src/core/index.ts') },
+			// Each built-in package is an entry too: `packages/<name>.js`.
+			input: {
+				index: path('./src/index.html'),
+				core: path('./src/core/index.ts'),
+				...Object.fromEntries(
+					builtInPackages.map((name) => [`packages/${name}`, path(`./src/packages/${name}/index.ts`)]),
+				),
+			},
 			preserveEntrySignatures: 'exports-only',
 			output: {
-				entryFileNames: (chunk) => (chunk.name === 'core' ? 'core.js' : 'assets/[name]-[hash].js'),
+				entryFileNames: (chunk) =>
+					chunk.name === 'core'
+						? 'core.js'
+						: chunk.name.startsWith('packages/')
+							? '[name].js'
+							: 'assets/[name]-[hash].js',
 			},
 		},
 	},

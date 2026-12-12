@@ -13,8 +13,15 @@ export default mergeConfig(
 		test: {
 			coverage: {
 				provider: 'v8',
-				include: ['src/core/**/*.ts'],
-				exclude: ['**/*.test.ts', 'src/core/test-utils.ts', 'src/core/**/index.ts'],
+				include: ['src/core/**/*.ts', 'src/packages/**/*.ts'],
+				// The barrel and the manifests of each package hold no logic: end-to-end tests load them.
+				exclude: [
+					'**/*.test.ts',
+					'src/core/test-utils.ts',
+					'src/core/**/index.ts',
+					'src/packages/test-utils.ts',
+					'src/packages/*/index.ts',
+				],
 				thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
 			},
 			projects: [

@@ -39,6 +39,16 @@ describe('peek and stay', () => {
 		expect(element.shadowRoot!.querySelector('strong')).toBeNull();
 	});
 
+	it('translates a message and a headline that are term keys', async () => {
+		stay(host, { message: '#gw_cancel', headline: '#gw_confirm' });
+		const element = shown();
+		await element.updateComplete;
+		await vi.waitFor(() => {
+			expect(element.shadowRoot!.querySelector('strong')?.textContent).toBe('Confirm');
+			expect(element.shadowRoot!.querySelector('.text')?.textContent).toContain('Cancel');
+		});
+	});
+
 	it('closes a peek by itself after a few seconds', () => {
 		vi.useFakeTimers();
 		peek(host, { message: 'Hi' });

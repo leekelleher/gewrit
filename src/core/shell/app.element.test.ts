@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
 import { consumeOnce } from '../context/consume-once.ts';
+import { GW_DOCUMENT_CONTEXT } from '../document/document-manager.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
+import type { GwEditorApi } from '../editor/editor-context.ts';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
 import type { GwLocalizationManifest } from '../extension-registry/manifest-types.ts';
+import { State } from '../state/state.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwAppElement } from './app.element.ts';
 
@@ -45,6 +48,27 @@ describe('gw-app', () => {
 		expect(consumeOnce(child, GW_COMMANDS_CONTEXT)).toBe(app.commands);
 		expect(consumeOnce(child, GW_EDITOR_CONTEXT)).toBe(app.editor);
 		expect(app.editor.current.get()).toBeUndefined();
+	});
+
+	it('provides the document manager, and keeps the page title only while it is connected', async () => {
+		const title = document.title;
+		const app = await mount(new GwAppElement());
+		const child = document.createElement('div');
+		app.shadowRoot!.querySelector('main')!.append(child);
+		expect(consumeOnce(child, GW_DOCUMENT_CONTEXT)).toBe(app.documents);
+
+		app.editor.current.set({ text: new State('changed'), getText: () => 'changed' } as unknown as GwEditorApi);
+		expect(document.title).toContain('● ');
+		app.remove();
+		expect(document.title).toBe(title);
+	});
+
+	it('follows the --gw-color-scheme token, and the system without it', async () => {
+		const app = await mount(new GwAppElement());
+		expect(getComputedStyle(app).colorScheme).toBe('light dark');
+		document.documentElement.style.setProperty('--gw-color-scheme', 'dark');
+		expect(getComputedStyle(app).colorScheme).toBe('dark');
+		document.documentElement.style.removeProperty('--gw-color-scheme');
 	});
 
 	it('runs the command of a keybinding when its keys are pressed inside the app', async () => {

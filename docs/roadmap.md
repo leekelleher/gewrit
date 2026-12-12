@@ -36,19 +36,24 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 **Exit:** an external package loaded from a URL adds a command with a toolbar button and a shortcut. The end-to-end test loads `examples/hello` from another origin.
 
-## Phase 5: built-in extensions
+## Phase 5: built-in extensions — done
 
-- `textarea`: the plain editor engine, which provides `GW_EDITOR_CONTEXT`.
-- `markdown`: Ctrl+B and Ctrl+I, list continuation and indent, ported from Scratchpad's `app/editor.js` (ISC notice kept).
-- `theme`: light and dark mode.
-- The `storageProvider` manifest type ([ADR 10](adr/0010-storage-providers.md)), with `storage-local` and `storage-http` (against the MSW mock).
-- `document-browser`: a drawer modal that lists collections and files, plus the New and Save commands, the dirty state and conflict errors.
+- Built-in packages load by URL, like any other package ([ADR 47](adr/0047-built-in-packages.md)): `textarea`, `markdown`, `theme`, `storage-http`, `storage-local` and `document-browser`.
+- `textarea` is the plain editor engine. The editor contract gained a selection setter, the engine's element and an edit mode ([ADR 49](adr/0049-editor-contract-additions.md)). `markdown` has Ctrl+B and Ctrl+I, indent, and lists that continue, ported from Scratchpad. Its keys are scoped to the editor ([ADR 48](adr/0048-keybinding-scope.md)).
+- The `storageProvider` type, with an HTTP and a browser provider ([ADR 51](adr/0051-storage-provider-type.md), [52](adr/0052-storage-http.md), [57](adr/0057-storage-local.md)), and a core document manager ([ADR 50](adr/0050-document-manager.md)).
+- `document-browser` has a drawer to browse and open documents, New and Save, the ids of new documents ([ADR 53](adr/0053-new-document-id.md)) and save conflicts ([ADR 54](adr/0054-save-conflicts.md)). Unsaved changes are guarded with a core `confirm()` ([ADR 55](adr/0055-confirm.md)).
+- `theme` toggles light and dark mode ([ADR 56](adr/0056-theme.md)). Built-in text is localized ([ADR 59](adr/0059-localized-text.md)).
+- The coverage gate covers the packages too ([ADR 58](adr/0058-coverage-gate-packages.md)).
+- Left for later, from the prototype: the URL hash (`#collection/id`), and a visible document name in the header. The page title shows the name and the unsaved marker.
 
-**Exit:** the feature set of the md-editor prototype works in Gewrit against the mock API.
+**Exit:** the feature set of the md-editor prototype works in Gewrit against the mock API (end-to-end tests: `editor`, `documents` and `theme`).
 
 ## Later (to assess)
 
-- Conditions and kinds (deferred from Phase 4), and an `entryPoint` type for packages that need to run code at load.
+- Conditions and kinds (deferred from Phase 4), and an `entryPoint` type for packages that need to run code at load. Packages cannot yet apply a stored setting at boot: the theme package does it from its toolbar element.
+- The URL hash (`#collection/id`: reload and links reopen a document, back and forward switch), and a visible document name and unsaved marker in the header.
+- Enter on an empty list item ends the list. Indent and unindent for a selection of several lines.
+- Settings for packages (for example the URL of `storage-http`).
 - Shortcuts that work when nothing in the app has the focus, and shortcut chords.
 - Utility commands: insert date/time, generate UUID.
 - A CodeMirror 6 engine with Markdown highlighting, behind the editor contract.

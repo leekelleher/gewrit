@@ -1,0 +1,132 @@
+import { css, html, LitElement } from 'lit';
+import { ContextConsumer, GW_EDITOR_CONTEXT, GwLocalizeController, State } from '@gewrit/core';
+import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
+
+/**
+ * The editor engine for plain text. It publishes itself as the active editor (`GW_EDITOR_CONTEXT`) and takes the focus.
+ *
+ * Edits made through the editor API go through `execCommand('insertText')`, so that the browser's undo and redo keep
+ * working. Escape leaves edit mode and any other key or a click enters it again (see `GwEditorApi.isEditing`).
+ */
+export class GwTextareaEditorElement extends LitElement {
+	static override styles = css`
+		:host {
+			flex: 1;
+			min-width: 0;
+			display: flex;
+		}
+
+		textarea {
+			flex: 1;
+			min-width: 0;
+			box-sizing: border-box;
+			padding: 1rem;
+			border: 0;
+			outline: 0;
+			resize: none;
+			color: inherit;
+			background: transparent;
+			font: inherit;
+			line-height: 1.5;
+			tab-size: 2;
+		}
+	`;
+
+	readonly #localize = new GwLocalizeController(this);
+	readonly #text = new State('');
+	#textarea!: HTMLTextAreaElement;
+	#editing = true;
+	#holder?: GwEditorContext;
+
+	readonly #api: GwEditorApi = {
+		text: this.#text,
+		getText: () => this.#textarea.value,
+		setText: (text) => {
+			// A new text is not an edit: assigning the value also clears the undo history.
+			this.#textarea.value = text;
+			this.#textarea.setSelectionRange(0, 0);
+			this.#textarea.scrollTop = 0;
+			this.#text.set(text);
+		},
+		getSelection: () => ({ start: this.#textarea.selectionStart, end: this.#textarea.selectionEnd }),
+		setSelection: (start, end) => this.#textarea.setSelectionRange(start, end),
+		replaceSelection: (text) => this.#insert(text),
+		focus: () => this.#textarea.focus(),
+		element: this,
+		isEditing: () => this.#editing,
+	};
+
+	constructor() {
+		super();
+		new ContextConsumer(this, {
+			context: GW_EDITOR_CONTEXT,
+			callback: (holder) => {
+				this.#holder = holder;
+				this.#publish();
+			},
+		});
+	}
+
+	// The context consumer only reports the holder once, so a reconnected editor publishes itself again here.
+	override connectedCallback(): void {
+		super.connectedCallback();
+		this.#publish();
+	}
+
+	override disconnectedCallback(): void {
+		super.disconnectedCallback();
+		if (this.#holder?.current.get() === this.#api) this.#holder.current.set(undefined);
+	}
+
+	protected override firstUpdated(): void {
+		this.#textarea = this.renderRoot.querySelector('textarea') as HTMLTextAreaElement;
+		this.#publish();
+		this.#textarea.focus();
+	}
+
+	/** Tell the app that this is the active editor. It needs both the app's holder and the rendered textarea. */
+	#publish(): void {
+		if (this.#holder && this.#textarea) this.#holder.current.set(this.#api);
+	}
+
+	#insert(text: string): void {
+		const area = this.#textarea;
+		area.focus();
+		let done: boolean;
+		try {
+			done = document.execCommand('insertText', false, text);
+		} catch {
+			done = false;
+		}
+		if (!done) {
+			// No undo history this time, but the text is right.
+			area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+			this.#text.set(area.value);
+		}
+	}
+
+	#onKeydown(event: KeyboardEvent): void {
+		if (event.key === 'Escape') this.#editing = false;
+		else if (event.key !== 'Tab') this.#editing = true;
+	}
+
+	override render() {
+		return html`<textarea
+			aria-label=${this.#localize.term('textarea_label')}
+			autocorrect="off"
+			autocapitalize="off"
+			spellcheck="false"
+			@input=${(event: Event) => this.#text.set((event.target as HTMLTextAreaElement).value)}
+			@keydown=${this.#onKeydown}
+			@click=${() => (this.#editing = true)}
+		></textarea>`;
+	}
+}
+
+customElements.define('gw-textarea-editor', GwTextareaEditorElement);
+
+declare global {
+	interface HTMLElementTagNameMap {
+		'gw-textarea-editor': GwTextareaEditorElement;
+	}
+}

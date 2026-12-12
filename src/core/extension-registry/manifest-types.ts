@@ -1,5 +1,6 @@
 import type { GwContext } from '../context/context.ts';
 import type { Observable } from '../state/observable.ts';
+import type { GwStorageProviderApi } from '../storage/storage.ts';
 import type { GwElementManifest, GwManifest } from './manifest.ts';
 
 /** What a command receives when it runs. */
@@ -39,10 +40,14 @@ export interface GwToolbarItemManifest extends GwManifest {
 	meta: { command?: string; label?: string; icon?: string; [key: string]: unknown };
 }
 
-/** Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS. */
+/**
+ * Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS.
+ * With `scope: 'editor'` the binding only matches while the key press comes from the active editor and the editor
+ * is in edit mode (see `GwEditorApi.isEditing`). Use it for keys the editor needs, such as Tab and Enter.
+ */
 export interface GwKeybindingManifest extends GwManifest {
 	type: 'keybinding';
-	meta: { key: string; command: string };
+	meta: { key: string; command: string; scope?: 'editor' };
 }
 
 /** The element of a modal. Open it with `openModal()` and a `GwModalToken` that has the same alias. */
@@ -53,6 +58,15 @@ export interface GwModalManifest extends GwElementManifest {
 /** The element of a panel. Open it with `openPanel()` or `togglePanel()`, by alias. */
 export interface GwPanelManifest extends GwElementManifest {
 	type: 'panel';
+}
+
+/**
+ * Where documents are kept. The app uses one provider: the one with the highest weight.
+ * The API loads on first use. Its default export is the `GwStorageProviderApi`.
+ */
+export interface GwStorageProviderManifest extends GwManifest {
+	type: 'storageProvider';
+	api: () => Promise<{ default: GwStorageProviderApi }>;
 }
 
 /** A set of icons: names that map to SVG markup. The set loads on first use. */
@@ -84,6 +98,7 @@ export interface GwManifestTypes {
 	localization: GwLocalizationManifest;
 	modal: GwModalManifest;
 	panel: GwPanelManifest;
+	storageProvider: GwStorageProviderManifest;
 	toolbarItem: GwToolbarItemManifest;
 }
 

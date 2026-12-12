@@ -1,7 +1,9 @@
 import { LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
 import type { GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 import { GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { State } from '../state/state.ts';
 import { mount, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwCommandsManager } from './commands.ts';
 import { GwKeybindingsController, matchesKey } from './keybindings.controller.ts';
@@ -120,5 +122,101 @@ describe('GwKeybindingsController', () => {
 		app.remove();
 		press({ key: 'b', ctrlKey: true });
 		expect(execute).not.toHaveBeenCalled();
+	});
+
+	it('ignores a key press while the user is composing text', () => {
+		registry.register(binding('Kb', 'Enter', 'Cmd'));
+		const event = press({ key: 'Enter', isComposing: true });
+		expect(execute).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(false);
+	});
+});
+
+describe('GwKeybindingsController, editor scope', () => {
+	let registry: GwExtensionRegistry;
+	let commands: GwCommandsManager;
+	let execute: ReturnType<typeof vi.spyOn>;
+	let editor: GwEditorContext;
+	let editing: boolean;
+	let engine: HTMLElement;
+	let outside: HTMLElement;
+
+	const scoped = (alias: string, keySpec: string, command: string, weight?: number): GwKeybindingManifest => ({
+		...binding(alias, keySpec, command, weight),
+		meta: { key: keySpec, command, scope: 'editor' },
+	});
+
+	beforeEach(async () => {
+		registry = new GwExtensionRegistry();
+		commands = new GwCommandsManager(registry);
+		execute = vi.spyOn(commands, 'execute').mockResolvedValue(true);
+		editor = { current: new State<GwEditorApi | undefined>(undefined) };
+		editing = true;
+
+		class TestApp extends LitElement {
+			readonly keybindings = new GwKeybindingsController(this, registry, commands, editor);
+		}
+		customElements.define(uniqueTag(), TestApp);
+		const app = await mount(new TestApp());
+		engine = document.createElement('div');
+		outside = document.createElement('button');
+		app.append(engine, outside);
+	});
+
+	afterEach(unmountAll);
+
+	const connect = () => editor.current.set({ element: engine, isEditing: () => editing } as unknown as GwEditorApi);
+
+	const press = (target: HTMLElement, init: KeyboardEventInit & { key: string }) => {
+		const event = new KeyboardEvent('keydown', { bubbles: true, composed: true, cancelable: true, ...init });
+		target.dispatchEvent(event);
+		return event;
+	};
+
+	it('matches a key press from the editor while it is in edit mode', () => {
+		registry.register(scoped('Tab', 'Tab', 'Indent'));
+		connect();
+		const event = press(engine, { key: 'Tab' });
+		expect(execute).toHaveBeenCalledWith('Indent', engine);
+		expect(event.defaultPrevented).toBe(true);
+	});
+
+	it('does not match a key press from outside the editor', () => {
+		registry.register(scoped('Tab', 'Tab', 'Indent'));
+		connect();
+		const event = press(outside, { key: 'Tab' });
+		expect(execute).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(false);
+	});
+
+	it('does not match after the editor left edit mode', () => {
+		registry.register(scoped('Tab', 'Tab', 'Indent'));
+		connect();
+		editing = false;
+		const event = press(engine, { key: 'Tab' });
+		expect(execute).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(false);
+	});
+
+	it('does not match while there is no editor', () => {
+		registry.register(scoped('Tab', 'Tab', 'Indent'));
+		press(engine, { key: 'Tab' });
+		expect(execute).not.toHaveBeenCalled();
+	});
+
+	it('falls back to an unscoped binding when the scoped one does not apply', () => {
+		registry.register(scoped('Scoped', 'Ctrl+B', 'Scoped.Cmd', 5));
+		registry.register(binding('Global', 'Ctrl+B', 'Global.Cmd', 1));
+		connect();
+		press(outside, { key: 'b', ctrlKey: true });
+		expect(execute).toHaveBeenCalledWith('Global.Cmd', outside);
+	});
+
+	it('lets a scoped binding of a higher weight win inside the editor', () => {
+		registry.register(scoped('Scoped', 'Ctrl+B', 'Scoped.Cmd', 5));
+		registry.register(binding('Global', 'Ctrl+B', 'Global.Cmd', 1));
+		connect();
+		press(engine, { key: 'b', ctrlKey: true });
+		expect(execute).toHaveBeenCalledWith('Scoped.Cmd', engine);
 	});
 });

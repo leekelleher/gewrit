@@ -21,6 +21,7 @@ export type {
 	GwManifestTypes,
 	GwModalManifest,
 	GwPanelManifest,
+	GwStorageProviderManifest,
 	GwToolbarItemManifest,
 } from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
@@ -34,10 +35,22 @@ export type { GwNotificationEntry, GwNotificationOptions } from './shell/notific
 export type { GwOverlayHandle } from './shell/overlay.ts';
 export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
 export { GwKeybindingsController, matchesKey } from './commands/keybindings.controller.ts';
+export { GW_DOCUMENT_CONTEXT, GwDocumentManager } from './document/document-manager.ts';
+export type { GwDocumentState } from './document/document-manager.ts';
+export { GW_ANY_VERSION, GwStorageError, isDocumentId } from './storage/storage.ts';
+export type {
+	GwCollection,
+	GwDocumentSummary,
+	GwStorageErrorKind,
+	GwStorageProviderApi,
+	GwStoredDocument,
+} from './storage/storage.ts';
 export { GW_EDITOR_CONTEXT } from './editor/editor-context.ts';
 export type { GwEditorApi, GwEditorContext, GwEditorSelection } from './editor/editor-context.ts';
 export { GwIconElement } from './icons/icon.element.ts';
 export { GwLocalizeController } from './localization/localize.controller.ts';
+export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
+export type { GwConfirmData } from './modal/confirm.ts';
 export { GwModalToken, openModal } from './modal/open-modal.ts';
 export type { GwModalContext, GwModalDefaults } from './modal/open-modal.ts';
 export { GwNotificationElement } from './notification/notification.element.ts';

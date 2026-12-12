@@ -1,6 +1,6 @@
 # 30. Coverage gate
 
-Status: accepted (12-12-2026)
+Status: superseded (12-12-2026). ADR 58 extends the gate to the built-in packages.
 
 ## Context
 

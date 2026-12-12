@@ -101,12 +101,14 @@ paths:
     put:
       operationId: saveDocument
       summary: Replace the text of an existing document.
-      description: The id never changes. `If-Match` is required.
+      description: |
+        The id never changes. `If-Match` is required. `If-Match: *` replaces the document whatever its version,
+        and the client uses it to overwrite after a conflict.
       parameters:
         - name: If-Match
           in: header
           required: true
-          description: The `ETag` from the last read or save.
+          description: The `ETag` from the last read or save, or `*`.
           schema:
             type: string
       requestBody:

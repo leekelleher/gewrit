@@ -1,0 +1,157 @@
+import type { GwAppElement, GwEditorApi } from '@gewrit/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { extensions } from './index.ts';
+import type { GwTextareaEditorElement } from './textarea-editor.element.ts';
+import { deepQuery, mountApp, unmountApps } from '../test-utils.ts';
+
+describe('gw-textarea-editor', () => {
+	let app: GwAppElement;
+	let element: GwTextareaEditorElement;
+	let editor: GwEditorApi;
+	let area: HTMLTextAreaElement;
+
+	beforeEach(async () => {
+		app = await mountApp(...extensions);
+		// The engine loads lazily.
+		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+		element = deepQuery<GwTextareaEditorElement>(app.shadowRoot!, 'gw-textarea-editor')!;
+		editor = app.editor.current.get()!;
+		area = element.shadowRoot!.querySelector('textarea')!;
+	});
+
+	afterEach(() => {
+		unmountApps();
+		vi.restoreAllMocks();
+	});
+
+	it('is the editor of the app, and takes the focus', () => {
+		expect(editor.element).toBe(element);
+		expect(element.shadowRoot!.activeElement).toBe(area);
+	});
+
+	it('labels the textarea', () => {
+		expect(area.getAttribute('aria-label')).toBe('Editor');
+	});
+
+	it('clears the editor of the app when it disconnects', () => {
+		element.remove();
+		expect(app.editor.current.get()).toBeUndefined();
+	});
+
+	it('leaves the editor of the app alone when another editor took over', () => {
+		const other = {
+			element: document.createElement('div'),
+			text: { get: () => '', subscribe: () => () => {} },
+			getText: () => '',
+		} as unknown as GwEditorApi;
+		app.editor.current.set(other);
+		element.remove();
+		expect(app.editor.current.get()).toBe(other);
+	});
+
+	it('works without an app', async () => {
+		const loose = document.createElement('gw-textarea-editor');
+		document.body.append(loose);
+		await loose.updateComplete;
+		loose.remove();
+	});
+
+	it('publishes itself again when it is connected again', () => {
+		const parent = element.parentNode!;
+		element.remove();
+		parent.append(element);
+		expect(app.editor.current.get()).toBe(editor);
+	});
+
+	describe('text', () => {
+		it('follows what the user types', async () => {
+			await userEvent.keyboard('Hi');
+			expect(editor.getText()).toBe('Hi');
+			expect(editor.text.get()).toBe('Hi');
+		});
+
+		it('sets the text, with the caret at the start', () => {
+			editor.setText('one\ntwo');
+			expect(area.value).toBe('one\ntwo');
+			expect(editor.text.get()).toBe('one\ntwo');
+			expect(editor.getSelection()).toEqual({ start: 0, end: 0 });
+		});
+
+		it('selects a range', () => {
+			editor.setText('abcdef');
+			editor.setSelection(1, 4);
+			expect(editor.getSelection()).toEqual({ start: 1, end: 4 });
+		});
+
+		it('replaces the selection, and the caret goes after the new text', () => {
+			editor.setText('abcdef');
+			editor.setSelection(1, 3);
+			editor.replaceSelection('XYZ');
+			expect(editor.getText()).toBe('aXYZdef');
+			expect(editor.text.get()).toBe('aXYZdef');
+			expect(editor.getSelection()).toEqual({ start: 4, end: 4 });
+		});
+
+		it('keeps the edit in the undo history', async () => {
+			editor.setText('abc');
+			editor.setSelection(3, 3);
+			editor.replaceSelection('d');
+			await userEvent.keyboard('{Control>}z{/Control}');
+			expect(editor.getText()).toBe('abc');
+		});
+
+		it('still replaces the selection when execCommand does not work', () => {
+			vi.spyOn(document, 'execCommand').mockReturnValue(false);
+			editor.setText('abcdef');
+			editor.setSelection(1, 3);
+			editor.replaceSelection('XYZ');
+			expect(editor.getText()).toBe('aXYZdef');
+			expect(editor.text.get()).toBe('aXYZdef');
+			expect(editor.getSelection()).toEqual({ start: 4, end: 4 });
+		});
+
+		it('still replaces the selection when execCommand throws', () => {
+			vi.spyOn(document, 'execCommand').mockImplementation(() => {
+				throw new Error('nope');
+			});
+			editor.setText('abc');
+			editor.replaceSelection('X');
+			expect(editor.getText()).toBe('Xabc');
+		});
+
+		it('focuses', () => {
+			(document.activeElement as HTMLElement | null)?.blur();
+			editor.focus();
+			expect(element.shadowRoot!.activeElement).toBe(area);
+		});
+	});
+
+	describe('edit mode', () => {
+		it('starts in edit mode', () => {
+			expect(editor.isEditing()).toBe(true);
+		});
+
+		it('is left with Escape, and entered again with any other key', async () => {
+			await userEvent.keyboard('{Escape}');
+			expect(editor.isEditing()).toBe(false);
+			await userEvent.keyboard('a');
+			expect(editor.isEditing()).toBe(true);
+		});
+
+		it('is entered again with a click', async () => {
+			await userEvent.keyboard('{Escape}');
+			area.click();
+			expect(editor.isEditing()).toBe(true);
+		});
+
+		it('does not change with Tab', async () => {
+			await userEvent.keyboard('{Escape}');
+			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+			expect(editor.isEditing()).toBe(false);
+			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+			expect(editor.isEditing()).toBe(true);
+		});
+	});
+});

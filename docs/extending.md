@@ -31,7 +31,7 @@ export const extensions = [
 ];
 ```
 
-A complete example is in [`examples/hello/`](../examples/hello/index.js). Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`:
+A complete example is in [`examples/hello/`](../examples/hello/index.js). Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
 
 ```json
 { "packages": ["https://example.com/hello/index.js"] }
@@ -57,16 +57,17 @@ Every manifest has a `type`, a unique `alias` (`Gw.<Type>.<Name>` for built-in e
 
 Elements load lazily. An element manifest has an `elementName` (the tag) and an optional `element: () => import('./my-element.js')` that defines it.
 
-| `type`         | What it is                    | Key fields                                            |
-| -------------- | ----------------------------- | ----------------------------------------------------- |
-| `command`      | Something to do               | `api: () => import(…)` with a default export          |
-| `toolbarItem`  | A toolbar button              | `meta: { command, label, icon? }`                     |
-| `keybinding`   | A shortcut for a command      | `meta: { key, command }`                              |
-| `icons`        | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
-| `modal`        | An element for `openModal()`  | `elementName`, `element?`                             |
-| `panel`        | An element for a docked panel | `elementName`, `element?`                             |
-| `editor`       | The editor engine             | `elementName`, `element?`                             |
-| `localization` | Terms for one culture         | `meta: { culture }`, `localizations: () => import(…)` |
+| `type`            | What it is                    | Key fields                                            |
+| ----------------- | ----------------------------- | ----------------------------------------------------- |
+| `command`         | Something to do               | `api: () => import(…)` with a default export          |
+| `toolbarItem`     | A toolbar button              | `meta: { command, label, icon? }`                     |
+| `keybinding`      | A shortcut for a command      | `meta: { key, command, scope? }`                      |
+| `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
+| `modal`           | An element for `openModal()`  | `elementName`, `element?`                             |
+| `panel`           | An element for a docked panel | `elementName`, `element?`                             |
+| `editor`          | The editor engine             | `elementName`, `element?`                             |
+| `localization`    | Terms for one culture         | `meta: { culture }`, `localizations: () => import(…)` |
+| `storageProvider` | Where documents are kept      | `api: () => import(…)` with a default export          |
 
 ### Commands
 
@@ -96,6 +97,8 @@ A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows th
 
 `key` is modifiers and a key, joined with `+`: `Mod+B`, `Mod+Shift+H`, `Alt+F2`. `Mod` is Cmd on macOS and Ctrl elsewhere. The event must hold exactly the listed modifiers. There are no chords. Shortcuts work while the focus is inside the app ([ADR 38](adr/0038-keybindings.md)).
 
+With `scope: 'editor'` a binding only matches a key press from the active editor, while it is in edit mode. Use it for keys that the editor needs, such as `Tab` and `Enter`. Without a scope, a binding would take the key from the toolbar and the modals ([ADR 48](adr/0048-keybinding-scope.md)).
+
 ### Modals
 
 ```ts
@@ -122,7 +125,19 @@ const handle = stay(this, { headline: 'Offline', message: 'Changes are kept here
 handle.close();
 ```
 
-`color` is `default`, `positive`, `warning` or `danger` ([ADR 43](adr/0043-notifications.md)).
+`color` is `default`, `positive`, `warning` or `danger` ([ADR 43](adr/0043-notifications.md)). A `message` or `headline` that starts with `#` is a localization key (`message: '#my_saved'`), so that a command can show translated text ([ADR 59](adr/0059-localized-text.md)).
+
+### Questions
+
+```ts
+import { confirm } from '@gewrit/core';
+
+if (await confirm(this, { message: 'Discard your changes?', confirmLabel: 'Discard', color: 'danger' })) {
+	// …
+}
+```
+
+`confirm()` resolves to `true` only when the user confirms. Cancel and Escape give `false`. The focus starts on Cancel. The texts may be `#` keys too ([ADR 55](adr/0055-confirm.md)).
 
 ### The editor
 
@@ -134,7 +149,47 @@ editor.current.set(api); // on connect
 editor.current.set(undefined); // on disconnect
 ```
 
-Commands read `editor.current.get()`. The contract (`getText`, `setText`, `getSelection`, `replaceSelection`, `focus`, and the observable `text`) is the same for every engine ([ADR 44](adr/0044-editor-context.md)).
+Commands read `editor.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and `isEditing()` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
+
+```ts
+editor.setSelection(from, to);
+editor.replaceSelection('new text');
+editor.setSelection(start, end);
+```
+
+`isEditing()` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`src/packages/textarea`](../src/packages/textarea/), and [`src/packages/markdown`](../src/packages/markdown/) is a package of commands and `editor`-scoped keybindings that works with any engine.
+
+### Documents and storage
+
+A `storageProvider` says where documents are kept. The app uses the provider with the highest weight. Its module's default export is the API:
+
+```ts
+import { GW_ANY_VERSION, GwStorageError } from '@gewrit/core';
+import type { GwStorageProviderApi } from '@gewrit/core';
+
+const api: GwStorageProviderApi = {
+	async collections() {
+		return [{ id: 'blog', label: 'Blog' }];
+	},
+	async list(collection) {
+		return [{ id: 'a', title: 'A', date: '2026-12-12' }];
+	},
+	async read(collection, id) {
+		return { id, text: '…', version: '1' };
+	},
+	async create(collection, id, text) {
+		return { version: '1' };
+	}, // throw GwStorageError('exists', …) when the id is taken
+	async save(collection, id, text, version) {
+		return { version: '2' };
+	}, // throw GwStorageError('conflict', …) when `version` is stale; GW_ANY_VERSION skips the check
+};
+export default api;
+```
+
+Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in providers are [`storage-http`](../src/packages/storage-http/) (the server API in [`openapi.yaml`](../src/api/openapi.yaml)) and [`storage-local`](../src/packages/storage-local/) (the browser).
+
+Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)` gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()` and `save()` ([ADR 50](adr/0050-document-manager.md)).
 
 ### Localization
 
@@ -171,4 +226,8 @@ registry.byType('my-type'); // Observable<readonly MyManifest[]>
 
 ### Contexts and state
 
-Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the editor holder and the overlay managers. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
+Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the editor holder, the document manager and the overlay managers. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
+
+### Colours
+
+The shell's colours are tokens: `--gw-bg`, `--gw-fg`, `--gw-surface` and `--gw-border`. Use them in your styles. The shell follows the system's light or dark scheme. A theme extension picks one by setting `--gw-color-scheme` (`light` or `dark`) on the page ([ADR 56](adr/0056-theme.md)).

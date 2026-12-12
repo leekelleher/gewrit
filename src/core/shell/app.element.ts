@@ -3,10 +3,12 @@ import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts'
 import { GwKeybindingsController } from '../commands/keybindings.controller.ts';
 import type { GewritConfig } from '../config/config.ts';
 import { ContextProvider } from '../context/context.ts';
+import { GW_DOCUMENT_CONTEXT, GwDocumentManager } from '../document/document-manager.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
 import '../extension-slot/extension-slot.element.ts';
+import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
 import { State } from '../state/state.ts';
 import './modal-host.element.ts';
 import './notification-host.element.ts';
@@ -32,6 +34,7 @@ export class GwAppElement extends LitElement {
 	readonly notifications = new GwNotificationManager();
 	readonly commands = new GwCommandsManager(this.registry);
 	readonly editor: GwEditorContext = { current: new State<GwEditorApi | undefined>(undefined) };
+	readonly documents = new GwDocumentManager(this.registry, this.editor);
 
 	static override styles = css`
 		:host {
@@ -44,7 +47,8 @@ export class GwAppElement extends LitElement {
 			display: flex;
 			flex-direction: column;
 			height: 100vh;
-			color-scheme: light dark;
+			/* Follows the system. A theme extension sets --gw-color-scheme (light or dark) on the page to choose. */
+			color-scheme: var(--gw-color-scheme, light dark);
 			color: var(--gw-fg);
 			background: var(--gw-bg);
 			font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -87,22 +91,43 @@ export class GwAppElement extends LitElement {
 		new ContextProvider(this, { context: GW_NOTIFICATION_MANAGER_CONTEXT, initialValue: this.notifications }),
 		new ContextProvider(this, { context: GW_COMMANDS_CONTEXT, initialValue: this.commands }),
 		new ContextProvider(this, { context: GW_EDITOR_CONTEXT, initialValue: this.editor }),
+		new ContextProvider(this, { context: GW_DOCUMENT_CONTEXT, initialValue: this.documents }),
 	];
 
 	// Key presses inside the app run `keybinding` extensions.
-	protected readonly keybindings = new GwKeybindingsController(this, this.registry, this.commands);
+	protected readonly keybindings = new GwKeybindingsController(this, this.registry, this.commands, this.editor);
 
 	constructor() {
 		super();
-		// The core's own English terms. Packages override them with a localization of a higher weight.
-		this.registry.register({
-			type: 'localization',
-			alias: 'Gw.Localization.Core.En',
-			name: 'Core (English)',
-			weight: -100,
-			meta: { culture: 'en' },
-			localizations: () => import('../localization/core.en.ts'),
-		});
+		this.registry.registerMany([
+			// The core's own English terms. Packages override them with a localization of a higher weight.
+			{
+				type: 'localization',
+				alias: 'Gw.Localization.Core.En',
+				name: 'Core (English)',
+				weight: -100,
+				meta: { culture: 'en' },
+				localizations: () => import('../localization/core.en.ts'),
+			},
+			// The question that `confirm()` asks.
+			{
+				type: 'modal',
+				alias: GW_CONFIRM_MODAL.alias,
+				name: 'Confirm',
+				elementName: 'gw-confirm-modal',
+				element: () => import('../modal/confirm-modal.element.ts'),
+			},
+		]);
+	}
+
+	override connectedCallback(): void {
+		super.connectedCallback();
+		this.documents.start();
+	}
+
+	override disconnectedCallback(): void {
+		super.disconnectedCallback();
+		this.documents.stop();
 	}
 
 	override render() {

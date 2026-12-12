@@ -1,3 +1,10 @@
 {
-	"packages": []
+	"packages": [
+		"packages/textarea.js",
+		"packages/markdown.js",
+		"packages/theme.js",
+		"packages/storage-http.js",
+		"packages/storage-local.js",
+		"packages/document-browser.js"
+	]
 }

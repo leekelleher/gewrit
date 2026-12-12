@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+	await page.goto('/');
+	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
+	// The editor loads lazily, and takes the focus when it is ready.
+	await expect(page.getByRole('textbox', { name: 'Editor' })).toBeFocused();
+});
+
+const editor = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: 'Editor' });
+
+test('the editor has the focus, and takes text', async ({ page }) => {
+	await expect(editor(page)).toBeFocused();
+	await page.keyboard.type('Hello');
+	await expect(editor(page)).toHaveValue('Hello');
+});
+
+test('Ctrl+B and Ctrl+I wrap the selection, and undo takes it back in one step', async ({ page }) => {
+	await page.keyboard.type('word');
+	await page.keyboard.press('ControlOrMeta+A');
+	await page.keyboard.press('ControlOrMeta+B');
+	await expect(editor(page)).toHaveValue('**word**');
+	await page.keyboard.press('ControlOrMeta+B');
+	await expect(editor(page)).toHaveValue('word');
+	await page.keyboard.press('ControlOrMeta+I');
+	await expect(editor(page)).toHaveValue('_word_');
+	await page.keyboard.press('ControlOrMeta+Z');
+	await expect(editor(page)).toHaveValue('word');
+});
+
+test('Enter continues a list', async ({ page }) => {
+	await page.keyboard.type('- one');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('two');
+	await page.keyboard.press('Enter');
+	await expect(editor(page)).toHaveValue('- one\n- two\n- ');
+});
+
+test('Tab indents, and Escape lets Tab move the focus on', async ({ page }) => {
+	await page.keyboard.type('a');
+	await page.keyboard.press('Tab');
+	await expect(editor(page)).toHaveValue('a  ');
+	await page.keyboard.press('Shift+Tab');
+	await expect(editor(page)).toHaveValue('a  ');
+
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Tab');
+	await expect(editor(page)).not.toBeFocused();
+	await expect(editor(page)).toHaveValue('a  ');
+});

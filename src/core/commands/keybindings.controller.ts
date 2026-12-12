@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
+import type { GwEditorContext } from '../editor/editor-context.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { GwCommandsManager } from './commands.ts';
 
@@ -36,11 +37,19 @@ export class GwKeybindingsController implements ReactiveController {
 	readonly #host: ReactiveControllerHost & HTMLElement;
 	readonly #registry: GwExtensionRegistry;
 	readonly #commands: GwCommandsManager;
+	readonly #editor?: GwEditorContext;
 
-	constructor(host: ReactiveControllerHost & HTMLElement, registry: GwExtensionRegistry, commands: GwCommandsManager) {
+	/** `editor` is needed for bindings with `scope: 'editor'`. Without it, they never match. */
+	constructor(
+		host: ReactiveControllerHost & HTMLElement,
+		registry: GwExtensionRegistry,
+		commands: GwCommandsManager,
+		editor?: GwEditorContext,
+	) {
 		this.#host = host;
 		this.#registry = registry;
 		this.#commands = commands;
+		this.#editor = editor;
 		host.addController(this);
 	}
 
@@ -53,12 +62,22 @@ export class GwKeybindingsController implements ReactiveController {
 	}
 
 	readonly #onKeydown = (event: KeyboardEvent): void => {
-		// Something closer to the key press (such as an editor) already handled it.
-		if (event.defaultPrevented) return;
+		// Something closer to the key press (such as an editor) already handled it, or an input method is composing.
+		if (event.defaultPrevented || event.isComposing) return;
+		// Only a scoped binding needs to know where the key press came from.
+		const inEditor = (): boolean => {
+			const editor = this.#editor?.current.get();
+			return !!editor && editor.isEditing() && event.composedPath().includes(editor.element);
+		};
 		const binding = this.#registry
 			.byType('keybinding')
 			.get()
-			.find((manifest) => typeof manifest.meta?.key === 'string' && matchesKey(event, manifest.meta.key));
+			.find(
+				(manifest) =>
+					typeof manifest.meta?.key === 'string' &&
+					(manifest.meta.scope !== 'editor' || inEditor()) &&
+					matchesKey(event, manifest.meta.key),
+			);
 		if (!binding) return;
 		// Stop the browser's own shortcut. A disabled command is skipped by `execute()`.
 		event.preventDefault();

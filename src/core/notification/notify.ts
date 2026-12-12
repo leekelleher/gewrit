@@ -4,6 +4,7 @@ import type { GwOverlayHandle } from '../shell/overlay.ts';
 import { GwNotificationElement } from './notification.element.ts';
 import type { GwNotificationColor } from './notification.element.ts';
 
+/** `message` and `headline` are text, or a term key that starts with `#` (`#doc_saved`). */
 export interface GwNotificationData {
 	message: string;
 	headline?: string;
