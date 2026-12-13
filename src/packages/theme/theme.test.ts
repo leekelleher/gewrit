@@ -1,7 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyStoredScheme, currentScheme, STORAGE_KEY, toggleScheme } from './theme.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { settingsContext } from '../test-utils.ts';
+import { extensions } from './index.ts';
+import { applyScheme, currentScheme, SCHEME_KEY, toggleScheme } from './theme.ts';
 
 const token = () => document.documentElement.style.getPropertyValue('--gw-color-scheme');
+const settings = () => settingsContext(extensions).settings;
 
 /** Pretend the system prefers a scheme. */
 function system(scheme: 'light' | 'dark') {
@@ -10,9 +13,7 @@ function system(scheme: 'light' | 'dark') {
 	);
 }
 
-beforeEach(() => localStorage.clear());
 afterEach(() => {
-	localStorage.clear();
 	document.documentElement.style.removeProperty('--gw-color-scheme');
 	vi.restoreAllMocks();
 });
@@ -20,34 +21,38 @@ afterEach(() => {
 describe('currentScheme', () => {
 	it('follows the system when the user has not chosen', () => {
 		system('dark');
-		expect(currentScheme()).toBe('dark');
+		expect(currentScheme(settings())).toBe('dark');
 		system('light');
-		expect(currentScheme()).toBe('light');
+		expect(currentScheme(settings())).toBe('light');
 	});
 
 	it('follows the choice of the user', () => {
 		system('light');
-		localStorage.setItem(STORAGE_KEY, 'dark');
-		expect(currentScheme()).toBe('dark');
+		const own = settings();
+		own.set(SCHEME_KEY, 'dark');
+		expect(currentScheme(own)).toBe('dark');
 	});
 
-	it('ignores a stored value that is not a scheme', () => {
+	it('follows the system when the user chose system', () => {
 		system('dark');
-		localStorage.setItem(STORAGE_KEY, 'purple');
-		expect(currentScheme()).toBe('dark');
+		const own = settings();
+		own.set(SCHEME_KEY, 'system');
+		expect(currentScheme(own)).toBe('dark');
 	});
 });
 
-describe('applyStoredScheme', () => {
-	it('puts the choice of the user on the page', () => {
-		localStorage.setItem(STORAGE_KEY, 'dark');
-		applyStoredScheme();
-		expect(token()).toBe('dark');
+describe('applyScheme', () => {
+	it.each(['light', 'dark'])('puts %s on the page', (scheme) => {
+		applyScheme(scheme);
+		expect(token()).toBe(scheme);
 	});
 
-	it('leaves the page to the system when the user has not chosen', () => {
+	it('leaves the page to the system for system, or for anything else', () => {
 		document.documentElement.style.setProperty('--gw-color-scheme', 'dark');
-		applyStoredScheme();
+		applyScheme('system');
+		expect(token()).toBe('');
+		document.documentElement.style.setProperty('--gw-color-scheme', 'dark');
+		applyScheme(42);
 		expect(token()).toBe('');
 	});
 });
@@ -55,16 +60,15 @@ describe('applyStoredScheme', () => {
 describe('toggleScheme', () => {
 	it('switches from the system scheme, and back, and remembers it', () => {
 		system('light');
-		expect(toggleScheme()).toBe('dark');
-		expect(localStorage.getItem(STORAGE_KEY)).toBe('dark');
-		expect(token()).toBe('dark');
-		expect(toggleScheme()).toBe('light');
-		expect(localStorage.getItem(STORAGE_KEY)).toBe('light');
-		expect(token()).toBe('light');
+		const own = settings();
+		expect(toggleScheme(own)).toBe('dark');
+		expect(own.get(SCHEME_KEY)).toBe('dark');
+		expect(toggleScheme(own)).toBe('light');
+		expect(own.get(SCHEME_KEY)).toBe('light');
 	});
 
 	it('switches from a dark system to light first', () => {
 		system('dark');
-		expect(toggleScheme()).toBe('light');
+		expect(toggleScheme(settings())).toBe('light');
 	});
 });

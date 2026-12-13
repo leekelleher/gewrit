@@ -5,5 +5,6 @@ export default {
 	gw_cancel: 'Cancel',
 	gw_close: 'Close',
 	gw_confirm: 'Confirm',
+	gw_entry_point_failed: 'An extension could not start',
 	gw_new_document: 'New document',
 } satisfies GwDictionary;

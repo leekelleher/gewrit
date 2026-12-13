@@ -3,6 +3,8 @@ import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
 import { consumeOnce } from '../context/consume-once.ts';
 import { GW_DOCUMENT_CONTEXT } from '../document/document-manager.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
+import { GW_SETTINGS_CONTEXT } from '../settings/settings.ts';
+import { createGwContext } from '../context/context.ts';
 import type { GwEditorApi } from '../editor/editor-context.ts';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
 import type { GwLocalizationManifest } from '../extension-registry/manifest-types.ts';
@@ -117,6 +119,64 @@ describe('gw-app', () => {
 		app.panels.open(document.createElement('div'));
 		await app.shadowRoot!.querySelector('gw-panel-host')!.updateComplete;
 		expect(main.offsetWidth).toBeLessThan(before);
+	});
+
+	it('gives entry points the app contexts, even though the app cannot request its own', async () => {
+		const app = await mount(new GwAppElement());
+		let seen: unknown[] = [];
+		let failure: unknown;
+		app.registry.register({
+			type: 'entryPoint',
+			alias: 'Test.EntryPoint',
+			name: 'Test',
+			api: async () => ({
+				default: {
+					onInit(ctx) {
+						seen = [ctx.host, ctx.consume(GW_SETTINGS_CONTEXT), ctx.consume(GW_DOCUMENT_CONTEXT)];
+						try {
+							ctx.consume(createGwContext('Test.Nothing'));
+						} catch (error) {
+							failure = error;
+						}
+					},
+				},
+			}),
+		});
+		await app.entryPoints.start();
+		expect(seen).toEqual([app, app.settings, app.documents]);
+		expect(String(failure)).toContain('Nothing provides the context "Test.Nothing"');
+		await app.entryPoints.stop();
+	});
+
+	it('provides the settings to its descendants', async () => {
+		const app = await mount(new GwAppElement());
+		const child = document.createElement('div');
+		app.shadowRoot!.querySelector('main')!.append(child);
+		expect(consumeOnce(child, GW_SETTINGS_CONTEXT)).toBe(app.settings);
+	});
+
+	it('shows a notification when an entry point fails, and still starts', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const app = await mount(new GwAppElement());
+		app.registry.register({
+			type: 'entryPoint',
+			alias: 'Test.Broken',
+			name: 'Broken one',
+			api: async () => ({
+				default: {
+					onInit() {
+						throw new Error('nope');
+					},
+				},
+			}),
+		});
+		await app.entryPoints.start();
+		const host = app.shadowRoot!.querySelector('gw-notification-host')!;
+		await host.updateComplete;
+		expect(host.shadowRoot!.querySelectorAll('.item')).toHaveLength(1);
+		expect(error).toHaveBeenCalledWith('The entry point "Test.Broken" failed.', expect.any(Error));
+		await app.entryPoints.stop();
+		error.mockRestore();
 	});
 
 	it('shows notifications in the notification host', async () => {

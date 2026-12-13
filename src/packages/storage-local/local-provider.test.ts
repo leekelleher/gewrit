@@ -1,7 +1,10 @@
 import { GW_ANY_VERSION } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { extensions } from './index.ts';
-import api from './local-provider.ts';
+import { settingsContext } from '../test-utils.ts';
+import create from './local-provider.ts';
+
+const api = create(settingsContext([]));
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {

@@ -1,6 +1,6 @@
 # 51. The storageProvider type
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 63 changes the module export to a factory.
 
 ## Context
 

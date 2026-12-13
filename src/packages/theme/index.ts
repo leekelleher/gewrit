@@ -1,9 +1,28 @@
 import type { GwAnyManifest } from '@gewrit/core';
 
-/** Light and dark mode. The choice is kept in the browser. */
+/** Light and dark mode. The choice is kept in the browser, as the setting `theme.scheme`. */
 export const name = 'Theme';
 
 export const extensions: GwAnyManifest[] = [
+	{
+		type: 'setting',
+		alias: 'Gw.Setting.Theme.Scheme',
+		name: 'Colour scheme',
+		meta: {
+			key: 'theme.scheme',
+			valueType: 'string',
+			default: 'system',
+			scope: 'user',
+			options: ['system', 'light', 'dark'],
+		},
+	},
+	{
+		// Applies the scheme before the page shows, so it does not flash the system's scheme first.
+		type: 'entryPoint',
+		alias: 'Gw.EntryPoint.Theme',
+		name: 'Apply the colour scheme',
+		api: () => import('./entry-point.ts'),
+	},
 	{
 		type: 'command',
 		alias: 'Gw.Command.Theme.Toggle',
@@ -14,8 +33,6 @@ export const extensions: GwAnyManifest[] = [
 		type: 'toolbarItem',
 		alias: 'Gw.ToolbarItem.Theme.Toggle',
 		name: 'Toggle dark mode',
-		elementName: 'gw-theme-toggle',
-		element: () => import('./theme-toggle.element.ts'),
 		meta: { command: 'Gw.Command.Theme.Toggle', label: '#theme_toggle', icon: 'moon' },
 	},
 	{

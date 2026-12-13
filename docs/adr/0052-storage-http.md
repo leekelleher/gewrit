@@ -1,6 +1,6 @@
 # 52. storage-http talks to api/ next to the page
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 65 makes the URL a setting.
 
 ## Context
 

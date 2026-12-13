@@ -1,5 +1,6 @@
 import { createGwContext } from '../context/context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
+import type { GwCommandContext } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
@@ -34,13 +35,20 @@ export class GwDocumentManager {
 	readonly #state = new State<GwDocumentState>({ baseline: '' });
 	readonly #dirty = new State(false);
 	readonly #term: (key: string) => string;
+	readonly #ctx: GwCommandContext;
 	#stop?: Unsubscribe;
 
-	/** `term` gives the text of a localization term, for the page title. */
-	constructor(registry: GwExtensionRegistry, editor: GwEditorContext, term: (key: string) => string) {
+	/** `term` gives the text of a localization term, for the page title. `ctx` is what a storage provider gets. */
+	constructor(
+		registry: GwExtensionRegistry,
+		editor: GwEditorContext,
+		term: (key: string) => string,
+		ctx: GwCommandContext,
+	) {
 		this.#registry = registry;
 		this.#editor = editor;
 		this.#term = term;
+		this.#ctx = ctx;
 	}
 
 	/** The document that is open. */
@@ -166,20 +174,20 @@ export class GwDocumentManager {
 		return editor;
 	}
 
-	/** The API of the provider with the highest weight. It loads once. */
+	/** The API of the provider with the highest weight. Its module loads, and its factory runs, once. */
 	#provider(): Promise<GwStorageProviderApi> {
 		const manifest = this.#registry.byType('storageProvider').get()[0];
 		if (!manifest) return Promise.reject(new GwStorageError('failed', 'There is no storage provider.'));
 		let api = this.#apis.get(manifest.alias);
 		if (!api) {
-			api = manifest.api().then(
-				(module) => module.default,
-				(cause: unknown) => {
+			api = manifest
+				.api()
+				.then((module) => module.default(this.#ctx))
+				.catch((cause: unknown) => {
 					// Do not remember a failure: the network may be back.
 					this.#apis.delete(manifest.alias);
 					throw new GwStorageError('failed', `Could not load the storage provider "${manifest.alias}".`, { cause });
-				},
-			);
+				});
 			this.#apis.set(manifest.alias, api);
 		}
 		return api;

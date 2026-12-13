@@ -2,7 +2,7 @@
 
 An extensible editor shell. The core is an empty toolbar and an extension system. Everything else is an extension: the text editor, Markdown, utilities and storage.
 
-> **Status: early.** Phase 5 (the built-in extensions) is done: a Markdown editor that opens and saves documents on a server (or in the browser) with the feature set of the first prototype. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 6 (entry points and package settings) is done, on top of Phase 5: a Markdown editor that opens and saves documents on a server (or in the browser). The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 

@@ -1,6 +1,6 @@
 # Writing an extension package
 
-A package is an ES module. It exports a `name` and a list of manifests. Nothing runs until an extension is used.
+A package is an ES module. It exports a `name` and a list of manifests. Nothing runs when it loads: code runs when an extension is used, or in an `entryPoint` ([ADR 60](adr/0060-entry-point.md)).
 
 ```js
 // hello/index.js
@@ -31,13 +31,13 @@ export const extensions = [
 ];
 ```
 
-A complete example is in [`examples/hello/`](../examples/hello/index.js). Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
+A complete example is in [`examples/hello/`](../examples/hello/index.js). [`examples/greeter/`](../examples/greeter/index.js) adds a setting and an entry point. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
 
 ```json
-{ "packages": ["https://example.com/hello/index.js"] }
+{ "packages": ["https://example.com/hello/index.js"], "settings": { "storage-http.url": "/api/" } }
 ```
 
-A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped ([ADR 33](adr/0033-package-loading.md)).
+`settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped ([ADR 33](adr/0033-package-loading.md)).
 
 ## `@gewrit/core`
 
@@ -67,7 +67,9 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | `panel`           | An element for a docked panel | `elementName`, `element?`                             |
 | `editor`          | The editor engine             | `elementName`, `element?`                             |
 | `localization`    | Terms for one culture         | `meta: { culture }`, `localizations: () => import(…)` |
-| `storageProvider` | Where documents are kept      | `api: () => import(…)` with a default export          |
+| `storageProvider` | Where documents are kept      | `api: () => import(…)`, default export is a factory   |
+| `setting`         | A value to configure          | `meta: { key, valueType, default, scope, options? }`  |
+| `entryPoint`      | Code that runs at boot        | `api: () => import(…)`, default export `{ onInit }`   |
 
 ### Commands
 
@@ -161,13 +163,13 @@ editor.setSelection(start, end);
 
 ### Documents and storage
 
-A `storageProvider` says where documents are kept. The app uses the provider with the highest weight. Its module's default export is the API:
+A `storageProvider` says where documents are kept. The app uses the provider with the highest weight. Its module's default export is a factory. It gets the same context as a command (`ctx.consume()` reads the settings, for example), runs once, and returns the API ([ADR 63](adr/0063-storage-provider-factory.md)):
 
 ```ts
 import { GW_ANY_VERSION, GwStorageError } from '@gewrit/core';
-import type { GwStorageProviderApi } from '@gewrit/core';
+import type { GwStorageProviderFactory } from '@gewrit/core';
 
-const api: GwStorageProviderApi = {
+const create: GwStorageProviderFactory = (ctx) => ({
 	async collections() {
 		return [{ id: 'blog', label: 'Blog' }];
 	},
@@ -183,13 +185,50 @@ const api: GwStorageProviderApi = {
 	async save(collection, id, text, version) {
 		return { version: '2' };
 	}, // throw GwStorageError('conflict', …) when `version` is stale; GW_ANY_VERSION skips the check
-};
-export default api;
+});
+export default create;
 ```
 
 Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in providers are [`storage-http`](../src/packages/storage-http/) (the server API in [`openapi.yaml`](../src/api/openapi.yaml)) and [`storage-local`](../src/packages/storage-local/) (the browser).
 
 Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)` gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()` and `save()` ([ADR 50](adr/0050-document-manager.md)).
+
+### Settings
+
+A `setting` declares a value that can be configured. Start its key with the name of your package:
+
+```js
+{
+	type: 'setting',
+	alias: 'My.Setting.Name',
+	name: 'Name to greet',
+	meta: { key: 'my-package.name', valueType: 'string', default: 'world', scope: 'user' },
+}
+```
+
+The value is the user's own, else the site's (`settings` in `gewrit.config.json`), else the default. `scope: 'site'` means the user cannot change it. `meta.options` limits the allowed values. `consume(GW_SETTINGS_CONTEXT)` gives the settings manager: `get(key)`, `observe(key)`, `set(key, value)` and `reset(key)` ([ADR 61](adr/0061-setting-type.md)). A value of the wrong type is ignored with a warning. There is no settings screen yet.
+
+### Entry points
+
+An `entryPoint` runs code when the app starts, after all packages registered. Its module's default export is `{ onInit(ctx) }`:
+
+```js
+{
+	type: 'entryPoint',
+	alias: 'My.EntryPoint',
+	name: 'Start',
+	api: async () => ({
+		default: {
+			onInit: ({ host, consume, registry }) => {
+				registry.register({ type: 'command', alias: 'My.Command.Late', name: 'Late', api: async () => ({ default: { execute() {} } }) });
+				return () => {}; // optional: undo what you did
+			},
+		},
+	}),
+}
+```
+
+`registry` has `register`, `registerMany`, `unregister`, `get` and `byType`. What you register goes away when your entry point manifest is unregistered, after your cleanup ran. The app waits for all entry points before it shows the page, so keep them quick. One that throws is reported with a notification, and the app starts anyway ([ADR 60](adr/0060-entry-point.md)).
 
 ### Localization
 
@@ -226,7 +265,7 @@ registry.byType('my-type'); // Observable<readonly MyManifest[]>
 
 ### Contexts and state
 
-Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the editor holder, the document manager and the overlay managers. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
+Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the settings, the editor holder, the document manager and the overlay managers. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
 
 ### Colours
 

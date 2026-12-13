@@ -48,16 +48,30 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 **Exit:** the feature set of the md-editor prototype works in Gewrit against the mock API (end-to-end tests: `editor`, `documents` and `theme`).
 
+## Phase 6: entry points and package settings — done
+
+- `entryPoint`: a package runs code at boot, and can register extensions that go away with it ([ADR 60](adr/0060-entry-point.md), supersedes 34).
+- `setting`: packages declare settings. The site sets values in `gewrit.config.json`, and the user's own values win for `scope: 'user'` ([ADR 61](adr/0061-setting-type.md), [62](adr/0062-config-settings.md)). There is no settings screen yet.
+- A storage provider module exports a factory that gets a context ([ADR 63](adr/0063-storage-provider-factory.md)).
+- `theme` applies its scheme in an entry point, from the setting `theme.scheme` ([ADR 64](adr/0064-theme-setting.md)). `storage-http` reads its URL from `storage-http.url` ([ADR 65](adr/0065-storage-http-url.md)).
+- [`examples/greeter`](../examples/greeter/index.js) shows a setting and an entry point, loaded from another origin.
+
+**Exit:** a package loaded from a URL declares a setting and an entry point, and the end-to-end tests cover them (`settings`).
+
+## Next phases
+
+Each phase gets its own planning session when it starts.
+
+| #   | Phase                                                                                                                                                                                                                                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7   | Conditions (a general `when`, to replace keybinding `scope`), shortcuts that work when nothing in the app has the focus, shortcut chords                                                                                                                                                                             |
+| 8   | Navigation and editing: the URL hash (`#collection/id`: reload and links reopen a document, back and forward switch), a visible document name and unsaved marker in the header, Enter on an empty list item ends the list, indent and unindent for several lines, utility commands (insert date/time, generate UUID) |
+| 9   | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel, a command palette                                                                                                                                                                                           |
+| 10  | A PHP reference server that passes the OpenAPI contract                                                                                                                                                                                                                                                              |
+| 11  | A front matter editor, media upload, custom schemas                                                                                                                                                                                                                                                                  |
+| 12  | Using Gewrit on leekelleher.com                                                                                                                                                                                                                                                                                      |
+
 ## Later (to assess)
 
-- Conditions and kinds (deferred from Phase 4), and an `entryPoint` type for packages that need to run code at load. Packages cannot yet apply a stored setting at boot: the theme package does it from its toolbar element.
-- The URL hash (`#collection/id`: reload and links reopen a document, back and forward switch), and a visible document name and unsaved marker in the header.
-- Enter on an empty list item ends the list. Indent and unindent for a selection of several lines.
-- Settings for packages (for example the URL of `storage-http`).
-- Shortcuts that work when nothing in the app has the focus, and shortcut chords.
-- Utility commands: insert date/time, generate UUID.
-- A CodeMirror 6 engine with Markdown highlighting, behind the editor contract.
-- A Markdown preview panel and a command palette.
-- A PHP reference server that passes the OpenAPI contract.
-- A front matter editor, media upload and custom schemas.
-- Using Gewrit on leekelleher.com.
+- Kinds (deferred from Phase 4, [ADR 36](adr/0036-no-kinds-yet.md)): there is no consumer yet.
+- A settings screen that renders the `setting` manifests.

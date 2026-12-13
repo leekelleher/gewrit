@@ -1,6 +1,6 @@
 # 34. Packages hold manifests only
 
-Status: accepted (12-12-2026)
+Status: superseded (12-12-2026). ADR 60 adds the entryPoint type.
 
 ## Context
 

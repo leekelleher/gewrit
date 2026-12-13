@@ -45,6 +45,7 @@ describe('GwDocumentManager', () => {
 	let editor: GwEditorApi;
 	let provider: ReturnType<typeof fakeProvider>;
 	let manager: GwDocumentManager;
+	const ctx = { host: document.createElement('div'), consume: () => undefined as never };
 	const siteTitle = document.title;
 
 	beforeEach(() => {
@@ -52,8 +53,10 @@ describe('GwDocumentManager', () => {
 		editor = fakeEditor();
 		holder = { current: new State<GwEditorApi | undefined>(editor) };
 		provider = fakeProvider();
-		registry.register(manifest('Test.Storage', async () => ({ default: provider as unknown as GwStorageProviderApi })));
-		manager = new GwDocumentManager(registry, holder, (key) => (key === 'gw_new_document' ? 'A new one' : key));
+		registry.register(
+			manifest('Test.Storage', async () => ({ default: () => provider as unknown as GwStorageProviderApi })),
+		);
+		manager = new GwDocumentManager(registry, holder, (key) => (key === 'gw_new_document' ? 'A new one' : key), ctx);
 		manager.start();
 	});
 
@@ -73,17 +76,36 @@ describe('GwDocumentManager', () => {
 			const other = fakeProvider();
 			other.collections.mockResolvedValue([{ id: 'local', label: 'Local' }]);
 			registry.register(
-				manifest('Test.Storage.Heavy', async () => ({ default: other as unknown as GwStorageProviderApi }), 5),
+				manifest('Test.Storage.Heavy', async () => ({ default: () => other as unknown as GwStorageProviderApi }), 5),
 			);
 			expect(await manager.collections()).toEqual([{ id: 'local', label: 'Local' }]);
 		});
 
 		it('loads the provider once', async () => {
-			const api = vi.fn(async () => ({ default: provider as unknown as GwStorageProviderApi }));
+			const api = vi.fn(async () => ({ default: () => provider as unknown as GwStorageProviderApi }));
 			registry.register(manifest('Test.Storage.Counted', api, 5));
 			await manager.collections();
 			await manager.list('blog');
 			expect(api).toHaveBeenCalledOnce();
+		});
+
+		it('makes the provider with the context, once', async () => {
+			const factory = vi.fn(() => provider as unknown as GwStorageProviderApi);
+			registry.register(manifest('Test.Storage.Factory', async () => ({ default: factory }), 5));
+			await manager.collections();
+			await manager.list('blog');
+			expect(factory).toHaveBeenCalledExactlyOnceWith(ctx);
+		});
+
+		it('rejects when the factory of the provider throws', async () => {
+			const factory = vi.fn(() => {
+				throw new Error('bad setting');
+			});
+			registry.register(manifest('Test.Storage.Throws', async () => ({ default: factory }), 5));
+			await expect(manager.collections()).rejects.toMatchObject({
+				kind: 'failed',
+				message: expect.stringContaining('Test.Storage.Throws'),
+			});
 		});
 
 		it('rejects when there is no provider', async () => {
@@ -96,7 +118,7 @@ describe('GwDocumentManager', () => {
 			const api = vi
 				.fn<GwStorageProviderManifest['api']>()
 				.mockRejectedValueOnce(new Error('offline'))
-				.mockResolvedValue({ default: provider as unknown as GwStorageProviderApi });
+				.mockResolvedValue({ default: () => provider as unknown as GwStorageProviderApi });
 			registry.register(manifest('Test.Storage.Flaky', api));
 			await expect(manager.collections()).rejects.toMatchObject({
 				kind: 'failed',

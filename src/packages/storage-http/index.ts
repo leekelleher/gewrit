@@ -12,4 +12,11 @@ export const extensions: GwAnyManifest[] = [
 		weight: 10,
 		api: () => import('./http-provider.ts'),
 	},
+	{
+		type: 'setting',
+		alias: 'Gw.Setting.StorageHttp.Url',
+		name: 'Server URL',
+		// The site owner sets it in gewrit.config.json. A relative URL is relative to the page.
+		meta: { key: 'storage-http.url', valueType: 'string', default: 'api/', scope: 'site' },
+	},
 ];

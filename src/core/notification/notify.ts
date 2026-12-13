@@ -1,5 +1,6 @@
 import { consumeOnce } from '../context/consume-once.ts';
 import { GW_NOTIFICATION_MANAGER_CONTEXT } from '../shell/notification-manager.ts';
+import type { GwNotificationManager } from '../shell/notification-manager.ts';
 import type { GwOverlayHandle } from '../shell/overlay.ts';
 import { GwNotificationElement } from './notification.element.ts';
 import type { GwNotificationColor } from './notification.element.ts';
@@ -15,8 +16,12 @@ export interface GwNotificationData {
 /** How long a `peek()` notification stays, in milliseconds. */
 export const PEEK_DURATION = 4000;
 
-function show(host: HTMLElement, data: GwNotificationData, duration?: number): GwOverlayHandle<void> {
-	const notifications = consumeOnce(host, GW_NOTIFICATION_MANAGER_CONTEXT);
+/** Show a notification in a manager that the caller already has. `peek()` and `stay()` find the manager from an element. */
+export function showNotification(
+	notifications: GwNotificationManager,
+	data: GwNotificationData,
+	duration?: number,
+): GwOverlayHandle<void> {
 	const element = new GwNotificationElement();
 	element.message = data.message;
 	element.headline = data.headline;
@@ -28,10 +33,10 @@ function show(host: HTMLElement, data: GwNotificationData, duration?: number): G
 
 /** Show a notification that closes by itself after a few seconds. Returns a handle to close it sooner. */
 export function peek(host: HTMLElement, data: GwNotificationData): GwOverlayHandle<void> {
-	return show(host, data, PEEK_DURATION);
+	return showNotification(consumeOnce(host, GW_NOTIFICATION_MANAGER_CONTEXT), data, PEEK_DURATION);
 }
 
 /** Show a notification that stays until the user, or the returned handle, closes it. */
 export function stay(host: HTMLElement, data: GwNotificationData): GwOverlayHandle<void> {
-	return show(host, data);
+	return showNotification(consumeOnce(host, GW_NOTIFICATION_MANAGER_CONTEXT), data);
 }

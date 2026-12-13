@@ -1,5 +1,5 @@
 import { GW_ANY_VERSION, GwStorageError, isDocumentId } from '@gewrit/core';
-import type { GwCollection, GwDocumentSummary, GwStorageProviderApi } from '@gewrit/core';
+import type { GwCollection, GwDocumentSummary, GwStorageProviderApi, GwStorageProviderFactory } from '@gewrit/core';
 
 /**
  * Documents in `localStorage`, one entry per document: `gewrit:local:<collection>/<id>` holds `{ text, version }`.
@@ -109,4 +109,6 @@ const api: GwStorageProviderApi = {
 	},
 };
 
-export default api;
+const create: GwStorageProviderFactory = () => api;
+
+export default create;

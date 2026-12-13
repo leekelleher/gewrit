@@ -1,13 +1,15 @@
 import { GW_ANY_VERSION, GwStorageError } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockServerApi } from '../test-utils.ts';
-import api from './http-provider.ts';
+import { mockServerApi, settingsContext } from '../test-utils.ts';
+import create from './http-provider.ts';
 import { extensions } from './index.ts';
 
 let restore: () => void;
+let api: ReturnType<typeof create>;
 
 beforeEach(() => {
 	({ restore } = mockServerApi());
+	api = create(settingsContext(extensions));
 });
 
 afterEach(() => {
@@ -17,8 +19,32 @@ afterEach(() => {
 
 describe('storage-http', () => {
 	it('is a storage provider that wins over storage-local', () => {
-		expect(extensions).toHaveLength(1);
 		expect(extensions[0]).toMatchObject({ type: 'storageProvider', weight: 10 });
+	});
+
+	it('has a setting for the server URL that only the site can set', () => {
+		expect(extensions[1]).toMatchObject({
+			type: 'setting',
+			meta: { key: 'storage-http.url', default: 'api/', scope: 'site' },
+		});
+	});
+
+	describe('the server URL', () => {
+		it.each([
+			['https://other.example/v1/', 'https://other.example/v1/collections'],
+			['https://other.example/v1', 'https://other.example/v1/collections'],
+			['/elsewhere/', `${location.origin}/elsewhere/collections`],
+		])('uses %s', async (value, expected) => {
+			const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValue(Response.json([]));
+			await create(settingsContext(extensions, { 'storage-http.url': value })).collections();
+			expect(String(fetchSpy.mock.calls[0]![0])).toBe(expected);
+		});
+
+		it('is api/ next to the page by default', async () => {
+			const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValue(Response.json([]));
+			await api.collections();
+			expect(String(fetchSpy.mock.calls[0]![0])).toBe(`${location.origin}/api/collections`);
+		});
 	});
 
 	it('lists the collections', async () => {

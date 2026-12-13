@@ -1,5 +1,5 @@
-import { GwAppElement } from '@gewrit/core';
-import type { GwManifest } from '@gewrit/core';
+import { GW_SETTINGS_CONTEXT, GwAppElement, GwExtensionRegistry, GwSettingsManager } from '@gewrit/core';
+import type { GwCommandContext, GwManifest, GwSettingValue } from '@gewrit/core';
 import { getResponse } from 'msw';
 import { seed } from '../mocks/fixtures.ts';
 import { createHandlers } from '../mocks/handlers.ts';
@@ -18,6 +18,28 @@ export async function mountApp(...extensions: GwManifest[]): Promise<GwAppElemen
 	await app.updateComplete;
 	await settle();
 	return app;
+}
+
+/**
+ * The context that an entry point or a provider factory gets, with the settings of `extensions`.
+ * `site` holds the values of the site. The values of the user are kept in memory only.
+ */
+export function settingsContext(
+	extensions: GwManifest[],
+	site: Record<string, GwSettingValue> = {},
+): GwCommandContext & { settings: GwSettingsManager } {
+	const registry = new GwExtensionRegistry();
+	registry.registerMany(extensions);
+	const settings = new GwSettingsManager(registry, { getItem: () => null, setItem: () => {} });
+	settings.configure(site);
+	return {
+		settings,
+		host: document.createElement('div'),
+		consume: (context) => {
+			if (context !== GW_SETTINGS_CONTEXT) throw new Error('Only the settings are provided here.');
+			return settings as never;
+		},
+	};
 }
 
 /** Find the first element that matches `selector`, looking through shadow roots. */

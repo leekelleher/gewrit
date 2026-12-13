@@ -14,6 +14,10 @@ export type {
 	GwCommandContext,
 	GwCommandManifest,
 	GwEditorManifest,
+	GwEntryPointApi,
+	GwEntryPointContext,
+	GwEntryPointManifest,
+	GwEntryPointRegistry,
 	GwIconsManifest,
 	GwKeybindingManifest,
 	GwLocalizationManifest,
@@ -21,6 +25,9 @@ export type {
 	GwManifestTypes,
 	GwModalManifest,
 	GwPanelManifest,
+	GwSettingManifest,
+	GwSettingValue,
+	GwStorageProviderFactory,
 	GwStorageProviderManifest,
 	GwToolbarItemManifest,
 } from './extension-registry/manifest-types.ts';
@@ -35,6 +42,8 @@ export type { GwNotificationEntry, GwNotificationOptions } from './shell/notific
 export type { GwOverlayHandle } from './shell/overlay.ts';
 export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
 export { GwKeybindingsController, matchesKey } from './commands/keybindings.controller.ts';
+export { GwEntryPointsManager } from './entry-points/entry-points.ts';
+export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
 export { GW_DOCUMENT_CONTEXT, GwDocumentManager } from './document/document-manager.ts';
 export type { GwDocumentState } from './document/document-manager.ts';
 export { GW_ANY_VERSION, GwStorageError, isDocumentId } from './storage/storage.ts';

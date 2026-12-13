@@ -3,13 +3,18 @@ import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts'
 import { GwKeybindingsController } from '../commands/keybindings.controller.ts';
 import type { GewritConfig } from '../config/config.ts';
 import { ContextProvider } from '../context/context.ts';
+import type { GwContext } from '../context/context.ts';
 import { GW_DOCUMENT_CONTEXT, GwDocumentManager } from '../document/document-manager.ts';
+import { GwEntryPointsManager } from '../entry-points/entry-points.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
+import type { GwCommandContext } from '../extension-registry/manifest-types.ts';
 import '../extension-slot/extension-slot.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
+import { showNotification } from '../notification/notify.ts';
+import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts';
 import { State } from '../state/state.ts';
 import './modal-host.element.ts';
 import './notification-host.element.ts';
@@ -34,9 +39,39 @@ export class GwAppElement extends LitElement {
 	readonly panels = new GwPanelManager();
 	readonly notifications = new GwNotificationManager();
 	readonly commands = new GwCommandsManager(this.registry);
+	readonly settings = new GwSettingsManager(this.registry);
 	readonly editor: GwEditorContext = { current: new State<GwEditorApi | undefined>(undefined) };
 	readonly #localize = new GwLocalizeController(this, this.registry);
-	readonly documents = new GwDocumentManager(this.registry, this.editor, (key) => this.#localize.term(key));
+	readonly #provided = new Map<unknown, unknown>();
+
+	/**
+	 * What core code that runs outside an element gets: entry points, and storage provider factories. `consume()`
+	 * reads the app's own contexts directly, because a provider ignores requests from its own element.
+	 */
+	readonly #context: GwCommandContext = {
+		host: this,
+		consume: <T>(context: GwContext<string, T>): T => {
+			if (!this.#provided.has(context)) throw new Error(`Nothing provides the context "${String(context)}".`);
+			return this.#provided.get(context) as T;
+		},
+	};
+
+	readonly documents = new GwDocumentManager(
+		this.registry,
+		this.editor,
+		(key) => this.#localize.term(key),
+		this.#context,
+	);
+
+	/** Runs the `entryPoint` extensions. The boot code starts it, after the packages registered. */
+	readonly entryPoints = new GwEntryPointsManager(this.registry, this.#context, (manifest, error) => {
+		console.error(`The entry point "${manifest.alias}" failed.`, error);
+		showNotification(this.notifications, {
+			headline: '#gw_entry_point_failed',
+			message: manifest.name,
+			color: 'danger',
+		});
+	});
 
 	static override styles = css`
 		:host {
@@ -87,17 +122,23 @@ export class GwAppElement extends LitElement {
 
 	// The contexts are provided to every descendant, including elements created by slots and hosts.
 	protected readonly providers = [
-		new ContextProvider(this, { context: GW_EXTENSION_REGISTRY_CONTEXT, initialValue: this.registry }),
-		new ContextProvider(this, { context: GW_MODAL_MANAGER_CONTEXT, initialValue: this.modals }),
-		new ContextProvider(this, { context: GW_PANEL_MANAGER_CONTEXT, initialValue: this.panels }),
-		new ContextProvider(this, { context: GW_NOTIFICATION_MANAGER_CONTEXT, initialValue: this.notifications }),
-		new ContextProvider(this, { context: GW_COMMANDS_CONTEXT, initialValue: this.commands }),
-		new ContextProvider(this, { context: GW_EDITOR_CONTEXT, initialValue: this.editor }),
-		new ContextProvider(this, { context: GW_DOCUMENT_CONTEXT, initialValue: this.documents }),
+		this.#provide(GW_EXTENSION_REGISTRY_CONTEXT, this.registry),
+		this.#provide(GW_MODAL_MANAGER_CONTEXT, this.modals),
+		this.#provide(GW_PANEL_MANAGER_CONTEXT, this.panels),
+		this.#provide(GW_NOTIFICATION_MANAGER_CONTEXT, this.notifications),
+		this.#provide(GW_COMMANDS_CONTEXT, this.commands),
+		this.#provide(GW_EDITOR_CONTEXT, this.editor),
+		this.#provide(GW_DOCUMENT_CONTEXT, this.documents),
+		this.#provide(GW_SETTINGS_CONTEXT, this.settings),
 	];
 
 	// Key presses inside the app run `keybinding` extensions.
 	protected readonly keybindings = new GwKeybindingsController(this, this.registry, this.commands, this.editor);
+
+	#provide<T>(context: GwContext<string, T>, value: T): ContextProvider<GwContext<string, T>> {
+		this.#provided.set(context, value);
+		return new ContextProvider(this, { context, initialValue: value });
+	}
 
 	constructor() {
 		super();

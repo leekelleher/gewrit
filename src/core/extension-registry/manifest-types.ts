@@ -2,6 +2,7 @@ import type { GwContext } from '../context/context.ts';
 import type { Observable } from '../state/observable.ts';
 import type { GwStorageProviderApi } from '../storage/storage.ts';
 import type { GwElementManifest, GwManifest } from './manifest.ts';
+import type { GwExtensionRegistry } from './registry.ts';
 
 /** What a command receives when it runs. */
 export interface GwCommandContext {
@@ -60,13 +61,66 @@ export interface GwPanelManifest extends GwElementManifest {
 	type: 'panel';
 }
 
+/** Makes the API of a storage provider. It gets the same context as a command, so it can read settings. */
+export type GwStorageProviderFactory = (ctx: GwCommandContext) => GwStorageProviderApi;
+
 /**
  * Where documents are kept. The app uses one provider: the one with the highest weight.
- * The API loads on first use. Its default export is the `GwStorageProviderApi`.
+ * The module loads on first use. Its default export is a `GwStorageProviderFactory`, which runs once.
  */
 export interface GwStorageProviderManifest extends GwManifest {
 	type: 'storageProvider';
-	api: () => Promise<{ default: GwStorageProviderApi }>;
+	api: () => Promise<{ default: GwStorageProviderFactory }>;
+}
+
+/** The part of the registry that an entry point can use. What it registers goes away when the entry point does. */
+export type GwEntryPointRegistry = Pick<
+	GwExtensionRegistry,
+	'register' | 'registerMany' | 'unregister' | 'get' | 'byType'
+>;
+
+/** What an entry point receives when it starts. */
+export interface GwEntryPointContext extends GwCommandContext {
+	registry: GwEntryPointRegistry;
+}
+
+/** The module an `entryPoint` manifest loads. The module's default export is the API. */
+export interface GwEntryPointApi {
+	/**
+	 * Run code when the app starts. It may return a function that undoes what it did: it runs when the entry point
+	 * manifest is unregistered. The extensions it registered are unregistered then too.
+	 */
+	onInit(ctx: GwEntryPointContext): void | (() => void) | Promise<void | (() => void)>;
+}
+
+/**
+ * Code that runs at boot, after all packages registered. The app waits for every entry point before it shows the
+ * page, so keep them quick. One that fails is reported, and the app starts anyway.
+ */
+export interface GwEntryPointManifest extends GwManifest {
+	type: 'entryPoint';
+	api: () => Promise<{ default: GwEntryPointApi }>;
+}
+
+/** A value of a setting. */
+export type GwSettingValue = string | number | boolean;
+
+/**
+ * A setting of a package. `meta.key` is the name to read it by, such as `storage-http.url`: start it with the name of the
+ * package. The site owner sets the value in `gewrit.config.json` (`settings`). `scope: 'site'` means only the site owner
+ * can; with `scope: 'user'` the user's own value wins. `meta.options` limits the allowed values.
+ * `meta.label` is a term key (`#key`) for a settings screen.
+ */
+export interface GwSettingManifest extends GwManifest {
+	type: 'setting';
+	meta: {
+		key: string;
+		valueType: 'string' | 'number' | 'boolean';
+		default: GwSettingValue;
+		scope: 'site' | 'user';
+		options?: readonly GwSettingValue[];
+		label?: string;
+	};
 }
 
 /** A set of icons: names that map to SVG markup. The set loads on first use. */
@@ -93,11 +147,13 @@ export interface GwLocalizationManifest extends GwManifest {
 export interface GwManifestTypes {
 	command: GwCommandManifest;
 	editor: GwEditorManifest;
+	entryPoint: GwEntryPointManifest;
 	icons: GwIconsManifest;
 	keybinding: GwKeybindingManifest;
 	localization: GwLocalizationManifest;
 	modal: GwModalManifest;
 	panel: GwPanelManifest;
+	setting: GwSettingManifest;
 	storageProvider: GwStorageProviderManifest;
 	toolbarItem: GwToolbarItemManifest;
 }
