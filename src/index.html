@@ -6,8 +6,37 @@
 		<meta name="robots" content="noindex" />
 		<link rel="icon" href="data:," />
 		<title>Gewrit</title>
+		<script>
+			// Runs before the first paint, so the page does not flash the wrong colour scheme while the app boots.
+			// It reads the setting "theme.scheme" (ADR 66). The theme package still applies and follows it once the app is up.
+			try {
+				var scheme = JSON.parse(localStorage.getItem('gewrit:settings'))['theme.scheme'];
+				if (scheme === 'light' || scheme === 'dark')
+					document.documentElement.style.setProperty('--gw-color-scheme', scheme);
+			} catch (error) {
+				// No stored choice, or storage is blocked: the page follows the system.
+			}
+		</script>
 		<style>
 			/* The page around the app. The shell fills the window. */
+			html {
+				color-scheme: var(--gw-color-scheme, light dark);
+				/* The shell's own background (--gw-bg), for the moment before the shell exists.
+				   Not light-dark(): the build rewrites it in a way that breaks with the var() above. The attribute
+				   selectors follow the token, because the token is set in the style attribute of <html>. */
+				background: #eee8d5;
+			}
+
+			html[style*='--gw-color-scheme: dark'] {
+				background: #002b36;
+			}
+
+			@media (prefers-color-scheme: dark) {
+				html:not([style*='--gw-color-scheme: light']) {
+					background: #002b36;
+				}
+			}
+
 			body {
 				margin: 0;
 			}
