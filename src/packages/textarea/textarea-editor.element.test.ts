@@ -35,6 +35,10 @@ describe('gw-textarea-editor', () => {
 		await vi.waitFor(() => expect(area.getAttribute('aria-label')).toBe('Editor'));
 	});
 
+	it('has a placeholder', async () => {
+		await vi.waitFor(() => expect(area.placeholder).toBe('Write wonderful words…'));
+	});
+
 	it('clears the editor of the app when it disconnects', () => {
 		element.remove();
 		expect(app.editor.current.get()).toBeUndefined();
