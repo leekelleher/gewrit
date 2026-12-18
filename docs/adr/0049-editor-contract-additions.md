@@ -1,6 +1,6 @@
 # 49. The editor contract: selection, element and edit mode
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 67 changes `isEditing()` to the observable `editing`.
 
 ## Context
 

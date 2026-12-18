@@ -1,3 +1,12 @@
+/**
+ * A reference to a `condition` extension, with the settings that condition reads.
+ * `alias` names the condition. Any other field is a setting for it.
+ */
+export interface GwConditionConfig {
+	alias: string;
+	[setting: string]: unknown;
+}
+
 /** The fields every extension manifest has. */
 export interface GwManifest {
 	/** The extension type, for example `toolbarItem`. Slots and APIs find manifests by type. */
@@ -10,6 +19,11 @@ export interface GwManifest {
 	weight?: number;
 	/** Type-specific settings. */
 	meta?: Record<string, unknown>;
+	/**
+	 * Conditions that must all be true. A slot shows the extension, and a keybinding matches, only while they are.
+	 * Other manifest types ignore this field.
+	 */
+	conditions?: readonly GwConditionConfig[];
 }
 
 /** A manifest that a slot renders as an element. */

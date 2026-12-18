@@ -1,14 +1,20 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import type { GwEditorContext } from '../editor/editor-context.ts';
+import { observeActive } from '../conditions/conditions.ts';
+import type { GwCommandContext, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { State } from '../state/state.ts';
+import type { Unsubscribe } from '../state/state.ts';
 import type { GwCommandsManager } from './commands.ts';
 
 const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform);
 
+/** Keys that only hold a modifier. They are never a shortcut, and they do not end a chord that waits. */
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock']);
+
 /**
- * Does a key event match a spec such as `Mod+B` or `Mod+Shift+H`?
- * Modifiers: `Mod` (Cmd on macOS, Ctrl elsewhere), `Ctrl`, `Alt`, `Shift`, `Meta`. The key matches `event.key`, ignoring case.
- * The event must hold exactly the modifiers in the spec.
+ * Does a key event match a step such as `Mod+B` or `Mod+Shift+H`?
+ * Modifiers: `Mod` (Cmd on macOS, Ctrl elsewhere), `Ctrl`, `Alt`, `Shift`, `Meta`. The key matches `event.key`, ignoring
+ * case. `Space` names the space bar. The event must hold exactly the modifiers in the spec.
  */
 export function matchesKey(event: KeyboardEvent, spec: string, isMac = IS_MAC): boolean {
 	const parts = spec.split('+').map((part) => part.trim().toLowerCase());
@@ -21,7 +27,7 @@ export function matchesKey(event: KeyboardEvent, spec: string, isMac = IS_MAC): 
 	}
 	return (
 		!!key &&
-		event.key.toLowerCase() === key &&
+		event.key.toLowerCase() === (key === 'space' ? ' ' : key) &&
 		event.ctrlKey === wanted.ctrl &&
 		event.metaKey === wanted.meta &&
 		event.altKey === wanted.alt &&
@@ -29,58 +35,138 @@ export function matchesKey(event: KeyboardEvent, spec: string, isMac = IS_MAC): 
 	);
 }
 
+/** A step as the user knows it: `Mod` becomes the key of the platform. */
+export function describeStep(step: string, isMac = IS_MAC): string {
+	return step.replace(/\bmod\b/i, isMac ? 'Cmd' : 'Ctrl');
+}
+
+/** A keybinding, parsed once: its command, and its one or two steps. */
+interface ParsedBinding {
+	readonly command: string;
+	readonly steps: readonly string[];
+}
+
+/** A chord that has its first step pressed: the commands it may run, by the second step. */
+interface PendingChord {
+	readonly candidates: readonly { readonly command: string; readonly step: string }[];
+}
+
 /**
- * Runs the `keybinding` extensions. While the host is connected it listens for key presses inside it.
- * The matching binding with the highest weight wins. Its command runs with the focused element as host.
+ * Runs the `keybinding` extensions. While the host is connected it listens for key presses on the page: those from
+ * inside the host, and those with nothing focused (the target is the body). The matching binding with the highest
+ * weight wins. Its command runs with the focused element as host, or with `fallbackHost` when nothing has the focus.
+ * A binding of two steps (`Mod+K Mod+S`) is a chord: its first step waits for the second. `pending` says
+ * which first step waits, so the app can show it. Any key that does not finish the chord ends it.
  */
 export class GwKeybindingsController implements ReactiveController {
 	readonly #host: ReactiveControllerHost & HTMLElement;
 	readonly #registry: GwExtensionRegistry;
 	readonly #commands: GwCommandsManager;
-	readonly #editor?: GwEditorContext;
+	readonly #ctx: GwCommandContext;
+	readonly #fallbackHost: () => HTMLElement;
+	readonly #pending = new State<string | undefined>(undefined);
+	readonly #warned = new Set<string>();
+	#chord?: PendingChord;
+	#bindings: readonly ParsedBinding[] = [];
+	#stop?: Unsubscribe;
 
-	/** `editor` is needed for bindings with `scope: 'editor'`. Without it, they never match. */
+	/**
+	 * `ctx` is what the conditions of the bindings receive. `fallbackHost` gives the host of a command when nothing has
+	 * the focus. It must sit inside the app, because a context provider ignores requests from its own element.
+	 */
 	constructor(
 		host: ReactiveControllerHost & HTMLElement,
 		registry: GwExtensionRegistry,
 		commands: GwCommandsManager,
-		editor?: GwEditorContext,
+		ctx: GwCommandContext,
+		fallbackHost: () => HTMLElement,
 	) {
 		this.#host = host;
 		this.#registry = registry;
 		this.#commands = commands;
-		this.#editor = editor;
+		this.#ctx = ctx;
+		this.#fallbackHost = fallbackHost;
 		host.addController(this);
 	}
 
+	/** The first step of the chord that waits for its second step, such as `Ctrl+K`. `undefined` when none does. */
+	get pending(): State<string | undefined> {
+		return this.#pending;
+	}
+
 	hostConnected(): void {
-		this.#host.addEventListener('keydown', this.#onKeydown);
+		this.#stop = observeActive<GwKeybindingManifest>(this.#registry, 'keybinding', this.#ctx).subscribe((bindings) => {
+			// Parse once per change, not once per key press. A binding without a usable key is dropped.
+			this.#bindings = bindings.flatMap((manifest) => {
+				const steps = this.#stepsOf(manifest);
+				return steps.length > 0 ? [{ command: manifest.meta.command, steps }] : [];
+			});
+		});
+		document.addEventListener('keydown', this.#onKeydown);
 	}
 
 	hostDisconnected(): void {
-		this.#host.removeEventListener('keydown', this.#onKeydown);
+		document.removeEventListener('keydown', this.#onKeydown);
+		this.#stop?.();
+		this.#stop = undefined;
+		this.#clear();
+	}
+
+	/** The steps of a key spec: one, or two for a chord. A spec with any other number of steps has none. */
+	#stepsOf(manifest: GwKeybindingManifest): readonly string[] {
+		const key = manifest.meta?.key;
+		if (typeof key !== 'string') return [];
+		const steps = key.split(/\s+/).filter(Boolean);
+		if (steps.length <= 2) return steps;
+		if (!this.#warned.has(manifest.alias)) {
+			this.#warned.add(manifest.alias);
+			console.warn(`The keybinding "${manifest.alias}" has more than two steps. It is ignored.`);
+		}
+		return [];
+	}
+
+	#clear(): void {
+		this.#chord = undefined;
+		this.#pending.set(undefined);
 	}
 
 	readonly #onKeydown = (event: KeyboardEvent): void => {
 		// Something closer to the key press (such as an editor) already handled it, or an input method is composing.
 		if (event.defaultPrevented || event.isComposing) return;
-		// Only a scoped binding needs to know where the key press came from.
-		const inEditor = (): boolean => {
-			const editor = this.#editor?.current.get();
-			return !!editor && editor.isEditing() && event.composedPath().includes(editor.element);
-		};
-		const binding = this.#registry
-			.byType('keybinding')
-			.get()
-			.find(
-				(manifest) =>
-					typeof manifest.meta?.key === 'string' &&
-					(manifest.meta.scope !== 'editor' || inEditor()) &&
-					matchesKey(event, manifest.meta.key),
-			);
-		if (!binding) return;
+		// A modifier on its own is the start of a shortcut. It does not end a chord that waits.
+		if (MODIFIER_KEYS.has(event.key)) return;
+		// Leave the keys of anything else on the page alone. With nothing focused, the target is the body.
+		const path = event.composedPath();
+		const target = path[0] as HTMLElement;
+		const unfocused = target === document.body || target === document.documentElement;
+		if (!unfocused && !path.includes(this.#host)) return;
+		const host = unfocused ? this.#fallbackHost() : target;
+
+		const chord = this.#chord;
+		if (chord) {
+			// The second step. A key that does not finish the chord ends it, and the browser does not get it.
+			this.#clear();
+			event.preventDefault();
+			const done = chord.candidates.find((candidate) => matchesKey(event, candidate.step));
+			if (done) void this.#commands.execute(done.command, host);
+			return;
+		}
+
+		// A chord that starts with this key wins over a single binding on the same key.
+		const starts = this.#bindings.filter(({ steps: [first, second] }) => first && second && matchesKey(event, first));
+		if (starts.length > 0) {
+			event.preventDefault();
+			this.#chord = {
+				candidates: starts.map(({ command, steps: [, second] }) => ({ command, step: second! })),
+			};
+			this.#pending.set(describeStep(starts[0]!.steps[0]!));
+			return;
+		}
+
+		const single = this.#bindings.find(({ steps }) => steps.length === 1 && matchesKey(event, steps[0]!));
+		if (!single) return;
 		// Stop the browser's own shortcut. A disabled command is skipped by `execute()`.
 		event.preventDefault();
-		void this.#commands.execute(binding.meta.command, event.composedPath()[0] as HTMLElement);
+		void this.#commands.execute(single.command, host);
 	};
 }

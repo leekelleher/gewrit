@@ -9,7 +9,7 @@ const NEUTRAL_KEYS = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta']);
  * The editor engine for plain text. It publishes itself as the active editor (`GW_EDITOR_CONTEXT`) and takes the focus.
  *
  * Edits made through the editor API go through `execCommand('insertText')`, so that the browser's undo and redo keep
- * working. Escape leaves edit mode and any other key (not Tab or a modifier) or a click enters it again (see `GwEditorApi.isEditing`).
+ * working. Escape leaves edit mode and any other key (not Tab or a modifier) or a click enters it again (see `GwEditorApi.editing`).
  */
 export class GwTextareaEditorElement extends LitElement {
 	static override styles = css`
@@ -40,7 +40,7 @@ export class GwTextareaEditorElement extends LitElement {
 	readonly #localize = new GwLocalizeController(this);
 	readonly #text = new State('');
 	#textarea!: HTMLTextAreaElement;
-	#editing = true;
+	readonly #editing = new State(true);
 	#holder?: GwEditorContext;
 
 	readonly #api: GwEditorApi = {
@@ -58,7 +58,7 @@ export class GwTextareaEditorElement extends LitElement {
 		replaceSelection: (text) => this.#insert(text),
 		focus: () => this.#textarea.focus(),
 		element: this,
-		isEditing: () => this.#editing,
+		editing: this.#editing,
 	};
 
 	constructor() {
@@ -111,9 +111,9 @@ export class GwTextareaEditorElement extends LitElement {
 	}
 
 	#onKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') this.#editing = false;
+		if (event.key === 'Escape') this.#editing.set(false);
 		// Tab and a modifier on its own (the Shift of Shift+Tab) are not typing.
-		else if (!NEUTRAL_KEYS.has(event.key)) this.#editing = true;
+		else if (!NEUTRAL_KEYS.has(event.key)) this.#editing.set(true);
 	}
 
 	override render() {
@@ -125,7 +125,7 @@ export class GwTextareaEditorElement extends LitElement {
 			spellcheck="false"
 			@input=${(event: Event) => this.#text.set((event.target as HTMLTextAreaElement).value)}
 			@keydown=${this.#onKeydown}
-			@click=${() => (this.#editing = true)}
+			@click=${() => this.#editing.set(true)}
 		></textarea>`;
 	}
 }

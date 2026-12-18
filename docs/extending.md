@@ -61,7 +61,8 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | ----------------- | ----------------------------- | ----------------------------------------------------- |
 | `command`         | Something to do               | `api: () => import(…)` with a default export          |
 | `toolbarItem`     | A toolbar button              | `meta: { command, label, icon? }`                     |
-| `keybinding`      | A shortcut for a command      | `meta: { key, command, scope? }`                      |
+| `keybinding`      | A shortcut for a command      | `meta: { key, command }`                              |
+| `condition`       | True or false, as it changes  | `api: () => import(…)`, default export is a factory   |
 | `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
 | `modal`           | An element for `openModal()`  | `elementName`, `element?`                             |
 | `panel`           | An element for a docked panel | `elementName`, `element?`                             |
@@ -97,9 +98,42 @@ A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows th
 
 ### Keybindings
 
-`key` is modifiers and a key, joined with `+`: `Mod+B`, `Mod+Shift+H`, `Alt+F2`. `Mod` is Cmd on macOS and Ctrl elsewhere. The event must hold exactly the listed modifiers. There are no chords. Shortcuts work while the focus is inside the app ([ADR 38](adr/0038-keybindings.md)).
+`key` is modifiers and a key, joined with `+`: `Mod+B`, `Mod+Shift+H`, `Alt+F2`. `Mod` is Cmd on macOS and Ctrl elsewhere. The space bar is `Space`. The event must hold exactly the listed modifiers. Shortcuts work while the focus is inside the app, and while nothing has the focus. A key press from another element on the page is left alone ([ADR 38](adr/0038-keybindings.md), [69](adr/0069-keybindings-without-focus.md)). With nothing focused, a command gets an element inside the app as its `host`.
 
-With `scope: 'editor'` a binding only matches a key press from the active editor, while it is in edit mode. Use it for keys that the editor needs, such as `Tab` and `Enter`. Without a scope, a binding would take the key from the toolbar and the modals ([ADR 48](adr/0048-keybinding-scope.md)).
+Two steps with a space between them make a chord: `Mod+K Mod+S`. The first step waits for the second, and the footer says so. Any key that does not finish the chord, Escape too, ends it. A chord wins over a single binding on its first key. More than two steps are ignored ([ADR 70](adr/0070-chords.md)).
+
+Add `conditions` to limit where a binding applies. Use `Gw.Condition.EditorFocused` for keys that the editor needs, such as `Tab` and `Enter`. Without it, a binding would take the key from the toolbar and the modals ([ADR 68](adr/0068-keybinding-conditions.md)).
+
+### Conditions
+
+`conditions` is a field of every manifest: a list of `{ alias, ...config }`, and all of them must be true. A slot shows an extension only while they are, and a keybinding only matches while they are. Commands use `isEnabled()` instead. Other types ignore `conditions` ([ADR 67](adr/0067-conditions.md)).
+
+```js
+{
+	type: 'toolbarItem',
+	alias: 'My.ToolbarItem.Shout',
+	name: 'Shout',
+	conditions: [{ alias: 'Gw.Condition.Setting', key: 'my-package.shout', value: true }],
+	meta: { command: 'My.Command.Shout', label: 'Shout' },
+}
+```
+
+Core has two conditions. `Gw.Condition.EditorFocused` is true while the focus is inside the active editor and the editor is in edit mode. `Gw.Condition.Setting` is true while the setting `key` has the `value`. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
+
+```js
+{
+	type: 'condition',
+	alias: 'My.Condition.HasText',
+	name: 'The editor has text',
+	api: () => import('./has-text.js'),
+}
+
+// has-text.js: `config` is the entry in `conditions`, next to `host` and `consume`.
+import { GW_EDITOR_CONTEXT, select } from '@gewrit/core';
+export default ({ consume }) => select(consume(GW_EDITOR_CONTEXT).current, (editor) => !!editor?.getText());
+```
+
+A condition is false while its module loads, when its alias is unknown, and when it throws. So a conditional keybinding may miss the first key press after the page loads.
 
 ### Modals
 
@@ -151,7 +185,7 @@ editor.current.set(api); // on connect
 editor.current.set(undefined); // on disconnect
 ```
 
-Commands read `editor.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and `isEditing()` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
+Commands read `editor.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and the observable `editing` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
 
 ```ts
 editor.setSelection(from, to);
@@ -159,7 +193,7 @@ editor.replaceSelection('new text');
 editor.setSelection(start, end);
 ```
 
-`isEditing()` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`src/packages/textarea`](../src/packages/textarea/), and [`src/packages/markdown`](../src/packages/markdown/) is a package of commands and `editor`-scoped keybindings that works with any engine.
+`editing` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`src/packages/textarea`](../src/packages/textarea/), and [`src/packages/markdown`](../src/packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.EditorFocused` that works with any engine.
 
 ### Documents and storage
 

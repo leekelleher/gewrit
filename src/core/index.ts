@@ -7,7 +7,7 @@ export { GwObserveController } from './observe/observe.controller.ts';
 export { ContextConsumer, ContextProvider, createGwContext } from './context/context.ts';
 export type { GwContext } from './context/context.ts';
 export { consumeOnce } from './context/consume-once.ts';
-export type { GwElementManifest, GwManifest } from './extension-registry/manifest.ts';
+export type { GwConditionConfig, GwElementManifest, GwManifest } from './extension-registry/manifest.ts';
 export type {
 	GwAnyManifest,
 	GwCommandApi,
@@ -19,6 +19,9 @@ export type {
 	GwEntryPointManifest,
 	GwEntryPointRegistry,
 	GwIconsManifest,
+	GwConditionContext,
+	GwConditionFactory,
+	GwConditionManifest,
 	GwKeybindingManifest,
 	GwLocalizationManifest,
 	GwLocalizationTerm,
@@ -41,6 +44,7 @@ export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './app/no
 export type { GwNotificationEntry, GwNotificationOptions } from './app/notification-manager.ts';
 export type { GwOverlayHandle } from './app/overlay.ts';
 export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
+export { observeActive, observeConditions } from './conditions/conditions.ts';
 export { GwKeybindingsController, matchesKey } from './commands/keybindings.controller.ts';
 export { GwEntryPointsManager } from './entry-points/entry-points.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';

@@ -134,37 +134,37 @@ describe('gw-textarea-editor', () => {
 
 	describe('edit mode', () => {
 		it('starts in edit mode', () => {
-			expect(editor.isEditing()).toBe(true);
+			expect(editor.editing.get()).toBe(true);
 		});
 
 		it('is left with Escape, and entered again with any other key', async () => {
 			await userEvent.keyboard('{Escape}');
-			expect(editor.isEditing()).toBe(false);
+			expect(editor.editing.get()).toBe(false);
 			await userEvent.keyboard('a');
-			expect(editor.isEditing()).toBe(true);
+			expect(editor.editing.get()).toBe(true);
 		});
 
 		it('is entered again with a click', async () => {
 			await userEvent.keyboard('{Escape}');
 			area.click();
-			expect(editor.isEditing()).toBe(true);
+			expect(editor.editing.get()).toBe(true);
 		});
 
 		it('does not change with a modifier key, so that Shift+Tab can move the focus back', async () => {
 			await userEvent.keyboard('{Escape}');
 			for (const key of ['Shift', 'Control', 'Alt', 'Meta']) {
 				area.dispatchEvent(new KeyboardEvent('keydown', { key }));
-				expect(editor.isEditing()).toBe(false);
+				expect(editor.editing.get()).toBe(false);
 			}
 		});
 
 		it('does not change with Tab', async () => {
 			await userEvent.keyboard('{Escape}');
 			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
-			expect(editor.isEditing()).toBe(false);
+			expect(editor.editing.get()).toBe(false);
 			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
 			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
-			expect(editor.isEditing()).toBe(true);
+			expect(editor.editing.get()).toBe(true);
 		});
 	});
 });

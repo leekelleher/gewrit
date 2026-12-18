@@ -1,5 +1,5 @@
-// A Gewrit package that shows two things the hello package does not: a setting, and an entry point.
-// List its URL in `gewrit.config.json`. The site owner can set a value for the setting there:
+// A Gewrit package that shows what the hello package does not: settings, an entry point, a condition and a chord.
+// List its URL in `gewrit.config.json`. The site owner can set a value for a setting there:
 // `{ "packages": ["https://example.com/greeter/index.js"], "settings": { "greeter.name": "Ada" } }`
 import { GW_SETTINGS_CONTEXT, peek } from '@gewrit/core';
 
@@ -15,6 +15,12 @@ export const extensions = [
 		alias: 'Greeter.Setting.Name',
 		name: 'Name to greet',
 		meta: { key: 'greeter.name', valueType: 'string', default: 'world', scope: 'user' },
+	},
+	{
+		type: 'setting',
+		alias: 'Greeter.Setting.Shout',
+		name: 'Show the shout button',
+		meta: { key: 'greeter.shout', valueType: 'boolean', default: false, scope: 'user' },
 	},
 	{
 		// An entry point runs when the app starts, after all packages registered. It may register more extensions.
@@ -40,10 +46,39 @@ export const extensions = [
 							}),
 						},
 						{
+							type: 'command',
+							alias: 'Greeter.Command.Shout',
+							name: 'Shout the greeting',
+							api: async () => ({
+								default: {
+									execute: (ctx) => {
+										const name = String(ctx.consume(GW_SETTINGS_CONTEXT).get('greeter.name'));
+										peek(ctx.host, { message: `HELLO, ${name.toUpperCase()}!`, color: 'warning' });
+									},
+								},
+							}),
+						},
+						{
 							type: 'toolbarItem',
 							alias: 'Greeter.ToolbarItem.Greet',
 							name: 'Greet by name',
 							meta: { command: 'Greeter.Command.Greet', label: 'Greet by name' },
+						},
+						{
+							// A condition limits an extension. A slot shows this button only while the setting is on.
+							// `Gw.Condition.Setting` comes with the core. The other fields of the entry are its settings.
+							type: 'toolbarItem',
+							alias: 'Greeter.ToolbarItem.Shout',
+							name: 'Shout the greeting',
+							conditions: [{ alias: 'Gw.Condition.Setting', key: 'greeter.shout', value: true }],
+							meta: { command: 'Greeter.Command.Shout', label: 'Shout the greeting' },
+						},
+						{
+							// Two steps with a space between them make a chord. It works while nothing has the focus, too.
+							type: 'keybinding',
+							alias: 'Greeter.Keybinding.Greet',
+							name: 'Mod+K Mod+G',
+							meta: { key: 'Mod+K Mod+G', command: 'Greeter.Command.Greet' },
 						},
 					]);
 				},

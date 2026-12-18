@@ -7,7 +7,11 @@ import { GW_SETTINGS_CONTEXT } from '../settings/settings.ts';
 import { createGwContext } from '../context/context.ts';
 import type { GwEditorApi } from '../editor/editor-context.ts';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
-import type { GwLocalizationManifest } from '../extension-registry/manifest-types.ts';
+import type {
+	GwCommandContext,
+	GwConditionManifest,
+	GwLocalizationManifest,
+} from '../extension-registry/manifest-types.ts';
 import { State } from '../state/state.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwAppElement } from './app.element.ts';
@@ -96,6 +100,112 @@ describe('gw-app', () => {
 		main.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true }));
 		await settle();
 		expect(execute).toHaveBeenCalledOnce();
+	});
+
+	it('offers the conditions of the core, which load on first use', async () => {
+		const app = await mount(new GwAppElement());
+		for (const alias of ['Gw.Condition.EditorFocused', 'Gw.Condition.Setting']) {
+			const { default: factory } = await app.registry.get<GwConditionManifest>(alias)!.api();
+			expect(factory).toBeTypeOf('function');
+		}
+	});
+
+	it('runs a keybinding that needs the focus in the editor only while the editor has it', async () => {
+		const app = await mount(new GwAppElement());
+		const execute = vi.fn();
+		const area = document.createElement('input');
+		const engine = document.createElement('div');
+		engine.append(area);
+		app.registry.registerMany([
+			{ type: 'command', alias: 'Cmd', name: 'Cmd', api: async () => ({ default: { execute } }) },
+			{
+				type: 'keybinding',
+				alias: 'Kb',
+				name: 'Kb',
+				conditions: [{ alias: 'Gw.Condition.EditorFocused' }],
+				meta: { key: 'F2', command: 'Cmd' },
+			},
+		]);
+		app.editor.current.set({
+			text: new State(''),
+			getText: () => '',
+			element: engine,
+			editing: new State(true),
+		} as unknown as GwEditorApi);
+		const main = app.shadowRoot!.querySelector('main')!;
+		main.append(engine);
+		await settle();
+		const press = (target: HTMLElement) =>
+			target.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true }));
+		// The condition loads lazily: keep pressing until it applies.
+		area.focus();
+		await vi.waitFor(() => {
+			press(area);
+			expect(execute).toHaveBeenCalled();
+		});
+		execute.mockClear();
+		area.blur();
+		press(main);
+		await settle();
+		expect(execute).not.toHaveBeenCalled();
+	});
+
+	it('runs a keybinding when nothing has the focus, with a host that can reach the contexts', async () => {
+		const app = await mount(new GwAppElement());
+		let reached: unknown;
+		const execute = vi.fn((ctx: GwCommandContext) => {
+			reached = ctx.consume(GW_COMMANDS_CONTEXT);
+		});
+		app.registry.registerMany([
+			{ type: 'command', alias: 'Cmd', name: 'Cmd', api: async () => ({ default: { execute } }) },
+			{ type: 'keybinding', alias: 'Kb', name: 'Kb', meta: { key: 'F2', command: 'Cmd' } },
+		]);
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+		await settle();
+		expect(execute).toHaveBeenCalledOnce();
+		expect(reached).toBe(app.commands);
+	});
+
+	it('runs a keybinding with the app as host when nothing has the focus before the first render', () => {
+		const app = new GwAppElement();
+		let host: unknown;
+		app.registry.registerMany([
+			{
+				type: 'command',
+				alias: 'Cmd',
+				name: 'Cmd',
+				api: async () => ({
+					default: {
+						execute: (ctx: GwCommandContext) => {
+							host = ctx.host;
+						},
+					},
+				}),
+			},
+			{ type: 'keybinding', alias: 'Kb', name: 'Kb', meta: { key: 'F2', command: 'Cmd' } },
+		]);
+		document.body.append(app);
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+		return vi.waitFor(() => expect(host).toBe(app)).finally(() => app.remove());
+	});
+
+	it('says in the footer which chord waits for its second key', async () => {
+		const app = await mount(new GwAppElement());
+		app.registry.register({
+			type: 'keybinding',
+			alias: 'Kb',
+			name: 'Kb',
+			meta: { key: 'Alt+K Alt+S', command: 'Cmd' },
+		});
+		const footer = app.shadowRoot!.querySelector('footer')!;
+		expect(footer.getAttribute('role')).toBe('status');
+		expect(footer.textContent!.trim()).toBe('');
+		const press = (key: string) =>
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }));
+		press('k');
+		await vi.waitFor(() => expect(footer.textContent).toContain('Alt+K pressed. Waiting for the second key.'));
+		press('x');
+		await vi.waitFor(() => expect(footer.textContent!.trim()).toBe(''));
 	});
 
 	it('registers its own English terms', async () => {

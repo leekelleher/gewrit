@@ -1,6 +1,6 @@
 # 35. Conditions are deferred
 
-Status: accepted (12-12-2026)
+Status: superseded (18-12-2026). ADR 67 adds conditions.
 
 ## Context
 

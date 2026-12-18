@@ -1,6 +1,6 @@
 # 48. Keybindings can be scoped to the editor
 
-Status: accepted (12-12-2026)
+Status: superseded (18-12-2026). ADR 68 replaces the scope with a condition.
 
 ## Context
 

@@ -1,4 +1,4 @@
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts';
 import { GwKeybindingsController } from '../commands/keybindings.controller.ts';
 import type { GewritConfig } from '../config/config.ts';
@@ -6,6 +6,7 @@ import { ContextProvider } from '../context/context.ts';
 import type { GwContext } from '../context/context.ts';
 import { GW_DOCUMENT_CONTEXT, GwDocumentManager } from '../document/document-manager.ts';
 import { GwEntryPointsManager } from '../entry-points/entry-points.ts';
+import { GwObserveController } from '../observe/observe.controller.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
@@ -119,10 +120,16 @@ export class GwAppElement extends LitElement {
 			display: flex;
 		}
 
-		/* Empty for now: it keeps the workspace off the bottom edge of the window. */
+		/* It keeps the workspace off the bottom edge of the window. It says which chord waits for its second key. */
 		footer {
 			flex: none;
 			height: var(--gw-footer-height, 1rem);
+			padding: 0 1rem;
+			font-size: 0.75rem;
+			line-height: var(--gw-footer-height, 1rem);
+			opacity: 0.7;
+			white-space: nowrap;
+			overflow: hidden;
 		}
 	`;
 
@@ -138,8 +145,19 @@ export class GwAppElement extends LitElement {
 		this.#provide(GW_SETTINGS_CONTEXT, this.settings),
 	];
 
-	// Key presses inside the app run `keybinding` extensions.
-	protected readonly keybindings = new GwKeybindingsController(this, this.registry, this.commands, this.editor);
+	// Key presses on the page run `keybinding` extensions.
+	protected readonly keybindings: GwKeybindingsController = new GwKeybindingsController(
+		this,
+		this.registry,
+		this.commands,
+		this.#context,
+		() => {
+			return this.renderRoot.querySelector('main') ?? this;
+		},
+	);
+
+	// The first step of a chord that waits for its second step.
+	readonly #pending = new GwObserveController(this, this.keybindings.pending);
 
 	#provide<T>(context: GwContext<string, T>, value: T): ContextProvider<GwContext<string, T>> {
 		this.#provided.set(context, value);
@@ -157,6 +175,19 @@ export class GwAppElement extends LitElement {
 				weight: -100,
 				meta: { culture: 'en' },
 				localizations: () => import('../localization/core.en.ts'),
+			},
+			// The conditions that core offers.
+			{
+				type: 'condition',
+				alias: 'Gw.Condition.EditorFocused',
+				name: 'Editor focused',
+				api: () => import('../conditions/editor-focused.condition.ts'),
+			},
+			{
+				type: 'condition',
+				alias: 'Gw.Condition.Setting',
+				name: 'Setting',
+				api: () => import('../conditions/setting.condition.ts'),
 			},
 			// The question that `confirm()` asks.
 			{
@@ -188,7 +219,9 @@ export class GwAppElement extends LitElement {
 				<div class="workspace"><gw-extension-slot type="editor" single></gw-extension-slot></div>
 				<gw-panel-host></gw-panel-host>
 			</main>
-			<footer></footer>
+			<footer role="status">
+				${this.#pending.value ? this.#localize.term('gw_chord_pending', this.#pending.value) : nothing}
+			</footer>
 			<gw-modal-host></gw-modal-host>
 			<gw-notification-host></gw-notification-host>
 		`;

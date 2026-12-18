@@ -17,12 +17,13 @@ const command = (alias: string, title: string, exportName: CommandName): GwComma
 	api: async () => ({ default: commands[exportName] }),
 });
 
-/** `scope: 'editor'` keeps the keys away from the toolbar and the modals. */
+/** The condition keeps the keys away from the toolbar and the modals. */
 const keybinding = (alias: string, key: string, commandAlias: string): GwKeybindingManifest => ({
 	type: 'keybinding',
 	alias: `Gw.Keybinding.Markdown.${alias}`,
 	name: key,
-	meta: { key, command: `Gw.Command.Markdown.${commandAlias}`, scope: 'editor' },
+	conditions: [{ alias: 'Gw.Condition.EditorFocused' }],
+	meta: { key, command: `Gw.Command.Markdown.${commandAlias}` },
 });
 
 export const extensions: GwAnyManifest[] = [

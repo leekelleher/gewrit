@@ -1,6 +1,8 @@
 import { css, html, LitElement } from 'lit';
 import type { PropertyValues } from 'lit';
+import { observeActive } from '../conditions/conditions.ts';
 import { ContextConsumer } from '../context/context.ts';
+import { consumeOnce } from '../context/consume-once.ts';
 import type { GwManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
@@ -18,6 +20,7 @@ const DEFAULT_ELEMENT_NAMES = new Map([['toolbarItem', 'gw-toolbar-button']]);
 /**
  * Renders an element for every registered manifest of one type, highest weight first.
  * With `single`, it renders only the first one. Each element gets its manifest as `.manifest`.
+ * A manifest whose `conditions` are not all true is left out, until they are.
  */
 export class GwExtensionSlotElement extends LitElement {
 	static override properties = {
@@ -70,7 +73,14 @@ export class GwExtensionSlotElement extends LitElement {
 	}
 
 	#follow(): void {
-		this.#manifests.observe(this.#registry && this.type ? this.#registry.byType<GwSlotManifest>(this.type) : undefined);
+		this.#manifests.observe(
+			this.#registry && this.type
+				? observeActive<GwSlotManifest>(this.#registry, this.type, {
+						host: this,
+						consume: (context) => consumeOnce(this, context),
+					})
+				: undefined,
+		);
 	}
 
 	async #build(manifests: readonly GwSlotManifest[]): Promise<void> {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { State } from '../state/state.ts';
 import { mount, provider, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwExtensionSlotElement } from './extension-slot.element.ts';
 
@@ -139,6 +140,69 @@ describe('gw-extension-slot', () => {
 		release();
 		await settle();
 		expect(aliases(slot)).toEqual(['Fast']);
+	});
+
+	describe('conditions', () => {
+		function withFlag(registry: GwExtensionRegistry): State<boolean> {
+			const flag = new State(true);
+			registry.register({
+				type: 'condition',
+				alias: 'Test.Flag',
+				name: 'Flag',
+				api: async () => ({ default: () => flag }),
+			});
+			return flag;
+		}
+
+		it('leaves out a manifest until its conditions are true, and takes it out when they turn false', async () => {
+			const registry = new GwExtensionRegistry();
+			const flag = withFlag(registry);
+			flag.set(false);
+			registry.registerMany([manifest('Always'), manifest('Sometimes', { conditions: [{ alias: 'Test.Flag' }] })]);
+			const slot = await mountSlot(registry);
+			expect(aliases(slot)).toEqual(['Always']);
+			flag.set(true);
+			await settle();
+			expect(aliases(slot)).toEqual(['Always', 'Sometimes']);
+			flag.set(false);
+			await settle();
+			expect(aliases(slot)).toEqual(['Always']);
+		});
+
+		it('gives the conditions the slot as host, so they can reach the contexts', async () => {
+			const registry = new GwExtensionRegistry();
+			let consumed: unknown;
+			registry.register({
+				type: 'condition',
+				alias: 'Test.Context',
+				name: 'Context',
+				api: async () => ({
+					default: ({ consume }) => {
+						consumed = consume(GW_EXTENSION_REGISTRY_CONTEXT);
+						return new State(true);
+					},
+				}),
+			});
+			registry.register(manifest('A', { conditions: [{ alias: 'Test.Context' }] }));
+			const slot = await mountSlot(registry);
+			expect(consumed).toBe(registry);
+			expect(aliases(slot)).toEqual(['A']);
+		});
+
+		it('picks the first manifest whose conditions are true with `single`', async () => {
+			const registry = new GwExtensionRegistry();
+			const flag = withFlag(registry);
+			flag.set(false);
+			registry.registerMany([
+				manifest('First', { weight: 5, conditions: [{ alias: 'Test.Flag' }] }),
+				manifest('Second'),
+			]);
+			const slot = await mountSlot(registry, { type: 'item', single: '' });
+			expect(aliases(slot)).toEqual(['Second']);
+			flag.set(true);
+			await settle();
+			expect(aliases(slot)).toEqual(['First']);
+		});
 	});
 
 	it('renders nothing without a registry, or without a type', async () => {

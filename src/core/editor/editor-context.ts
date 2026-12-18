@@ -23,13 +23,13 @@ export interface GwEditorApi {
 	/** Replace the selection with `text`, and put the caret after it. The browser's undo stack keeps it. */
 	replaceSelection(text: string): void;
 	focus(): void;
-	/** The element of the engine. A `keybinding` with `scope: 'editor'` only matches key presses from inside it. */
+	/** The element of the engine. `Gw.Condition.EditorFocused` is true while the focus is inside it. */
 	readonly element: HTMLElement;
 	/**
 	 * Is Tab meant for the text? An engine that uses Tab to indent says `false` after the user presses Escape,
 	 * so that Tab moves the focus on and the editor is not a keyboard trap. Any other key or a click says `true` again.
 	 */
-	isEditing(): boolean;
+	readonly editing: Observable<boolean>;
 }
 
 /**

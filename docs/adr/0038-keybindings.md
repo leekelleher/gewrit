@@ -1,6 +1,6 @@
 # 38. Keybindings
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 69 and 70 change where it listens, and add chords.
 
 ## Context
 

@@ -1,7 +1,7 @@
 import type { GwContext } from '../context/context.ts';
 import type { Observable } from '../state/observable.ts';
 import type { GwStorageProviderApi } from '../storage/storage.ts';
-import type { GwElementManifest, GwManifest } from './manifest.ts';
+import type { GwConditionConfig, GwElementManifest, GwManifest } from './manifest.ts';
 import type { GwExtensionRegistry } from './registry.ts';
 
 /** What a command receives when it runs. */
@@ -43,12 +43,30 @@ export interface GwToolbarItemManifest extends GwManifest {
 
 /**
  * Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS.
- * With `scope: 'editor'` the binding only matches while the key press comes from the active editor and the editor
- * is in edit mode (see `GwEditorApi.isEditing`). Use it for keys the editor needs, such as Tab and Enter.
+ * Two steps with a space between them make a chord: `Mod+K Mod+S`. The key for the space bar is `Space`.
+ * Add `conditions` to limit where the binding applies. Use `Gw.Condition.EditorFocused` for keys the editor
+ * needs, such as Tab and Enter.
  */
 export interface GwKeybindingManifest extends GwManifest {
 	type: 'keybinding';
-	meta: { key: string; command: string; scope?: 'editor' };
+	meta: { key: string; command: string };
+}
+
+/** What a condition receives when it starts: the command context, and its own entry in `conditions`. */
+export interface GwConditionContext extends GwCommandContext {
+	readonly config: GwConditionConfig;
+}
+
+/** Makes the observable of a condition. It runs again for each extension that uses the condition. */
+export type GwConditionFactory = (ctx: GwConditionContext) => Observable<boolean>;
+
+/**
+ * Says whether something is true, as it changes. Extensions name it by alias in `conditions`.
+ * The module loads on first use. Its default export is a `GwConditionFactory`.
+ */
+export interface GwConditionManifest extends GwManifest {
+	type: 'condition';
+	api: () => Promise<{ default: GwConditionFactory }>;
 }
 
 /** The element of a modal. Open it with `openModal()` and a `GwModalToken` that has the same alias. */
@@ -146,6 +164,7 @@ export interface GwLocalizationManifest extends GwManifest {
  */
 export interface GwManifestTypes {
 	command: GwCommandManifest;
+	condition: GwConditionManifest;
 	editor: GwEditorManifest;
 	entryPoint: GwEntryPointManifest;
 	icons: GwIconsManifest;
