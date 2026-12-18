@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GwAppElement } from '../shell/app.element.ts';
+import { GwAppElement } from '../app/app.element.ts';
 import { mount, unmountAll } from '../test-utils.ts';
 import { GwNotificationElement } from './notification.element.ts';
 import { PEEK_DURATION, peek, stay } from './notify.ts';

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 import type { GwModalManifest } from '../extension-registry/manifest-types.ts';
-import { GwAppElement } from '../shell/app.element.ts';
+import { GwAppElement } from '../app/app.element.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwModalToken, openModal } from './open-modal.ts';
 import type { GwModalContext } from './open-modal.ts';

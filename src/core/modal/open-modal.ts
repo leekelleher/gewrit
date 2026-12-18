@@ -1,8 +1,8 @@
 import { consumeOnce } from '../context/consume-once.ts';
 import type { GwModalManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
-import { GW_MODAL_MANAGER_CONTEXT } from '../shell/modal-manager.ts';
-import type { GwModalLayout } from '../shell/modal-manager.ts';
+import { GW_MODAL_MANAGER_CONTEXT } from '../app/modal-manager.ts';
+import type { GwModalLayout } from '../app/modal-manager.ts';
 
 export interface GwModalDefaults {
 	/** `dialog` is centred. `drawer` is full height, on the right. Default: `dialog`. */

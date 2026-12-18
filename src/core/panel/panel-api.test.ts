@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { GwPanelManifest } from '../extension-registry/manifest-types.ts';
-import { GwAppElement } from '../shell/app.element.ts';
+import { GwAppElement } from '../app/app.element.ts';
 import { mount, uniqueTag, unmountAll } from '../test-utils.ts';
 import { closePanel, openPanel, togglePanel } from './panel-api.ts';
 

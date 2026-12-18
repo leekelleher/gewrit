@@ -1,8 +1,8 @@
 import { consumeOnce } from '../context/consume-once.ts';
 import type { GwPanelManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
-import { GW_PANEL_MANAGER_CONTEXT } from '../shell/panel-manager.ts';
-import type { GwOverlayHandle } from '../shell/overlay.ts';
+import { GW_PANEL_MANAGER_CONTEXT } from '../app/panel-manager.ts';
+import type { GwOverlayHandle } from '../app/overlay.ts';
 
 /** What the panel manager sets on a panel element as `.panel`. */
 export interface GwPanelContext {
