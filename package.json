@@ -1,6 +1,6 @@
 {
 	"name": "gewrit",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"private": true,
 	"description": "An extensible editor shell. Everything is an extension.",
 	"license": "MIT",
