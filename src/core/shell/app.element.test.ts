@@ -114,11 +114,11 @@ describe('gw-app', () => {
 
 	it('docks a panel and shrinks the editor beside it', async () => {
 		const app = await mount(new GwAppElement());
-		const main = app.shadowRoot!.querySelector('main')!;
-		const before = main.offsetWidth;
+		const workspace = app.shadowRoot!.querySelector<HTMLElement>('.workspace')!;
+		const before = workspace.offsetWidth;
 		app.panels.open(document.createElement('div'));
 		await app.shadowRoot!.querySelector('gw-panel-host')!.updateComplete;
-		expect(main.offsetWidth).toBeLessThan(before);
+		expect(workspace.offsetWidth).toBeLessThan(before);
 	});
 
 	it('gives entry points the app contexts, even though the app cannot request its own', async () => {

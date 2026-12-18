@@ -107,16 +107,22 @@ export class GwAppElement extends LitElement {
 			gap: 0.5rem;
 		}
 
-		.body {
+		main {
 			flex: 1;
 			display: flex;
 			min-height: 0;
 		}
 
-		main {
+		.workspace {
 			flex: 1;
 			min-width: 0;
 			display: flex;
+		}
+
+		/* Empty for now: it keeps the workspace off the bottom edge of the window. */
+		footer {
+			flex: none;
+			height: var(--gw-footer-height, 1rem);
 		}
 	`;
 
@@ -178,10 +184,11 @@ export class GwAppElement extends LitElement {
 			<header>
 				<nav id="toolbar" aria-label="Toolbar"><gw-extension-slot type="toolbarItem"></gw-extension-slot></nav>
 			</header>
-			<div class="body">
-				<main><gw-extension-slot type="editor" single></gw-extension-slot></main>
+			<main>
+				<div class="workspace"><gw-extension-slot type="editor" single></gw-extension-slot></div>
 				<gw-panel-host></gw-panel-host>
-			</div>
+			</main>
+			<footer></footer>
 			<gw-modal-host></gw-modal-host>
 			<gw-notification-host></gw-notification-host>
 		`;
