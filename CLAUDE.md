@@ -19,7 +19,7 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 The repository root holds only configuration and docs. Vite's root is `src/` (`index.html`, `public/`).
 
 - `src/core/`: the core. Public API is the barrel `src/core/index.ts`.
-- `src/packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-http`, `storage-local`, `document-browser`). They import from `@gewrit/core` only. A relative import into `src/core` fails lint. Each `index.ts` exports `name` and `extensions` (manifests only), is a build entry (`packages/<name>.js`), and is listed in `src/public/gewrit.config.json`. A new package folder needs a line there.
+- `src/packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-http`, `storage-local`, `document-browser`, `utilities`). They import from `@gewrit/core` only. A relative import into `src/core` fails lint. Each `index.ts` exports `name` and `extensions` (manifests only), is a build entry (`packages/<name>.js`), and is listed in `src/public/gewrit.config.json`. A new package folder needs a line there.
 - `examples/`: example extension packages in plain JavaScript, written the way an external author would. `docs/extending.md` is the author guide.
 - `src/api/openapi.yaml`: the source of truth for the server contract. `src/mocks/` holds the MSW handlers and fixtures for it.
 - `src/e2e/`: Playwright tests. `src/e2e/serve-fixtures.ts` serves `examples/` and `src/e2e/fixtures/` from another origin, so the tests load packages from a URL. `src/public/gewrit.config.json` lists the extension packages loaded at boot.

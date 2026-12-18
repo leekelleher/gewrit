@@ -68,17 +68,25 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 **Exit:** a package loaded from a URL adds a conditional toolbar button and a chord, and the end-to-end tests cover them (`conditions`).
 
+## Phase 8: navigation and editing — done
+
+- The document is in the URL hash (`#collection/id`): a reload or a link opens it, and Back and Forward switch documents ([ADR 71](adr/0071-url-hash.md)).
+- New slot types `headerItem` and `footerItem`. The header names the open document, with a mark for unsaved changes. The pending chord is a footer item ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
+- Enter on an empty list item ends the list. Indent, unindent and Tab work on every selected line ([ADR 74](adr/0074-lists-and-multi-line-indent.md)).
+- The `utilities` package inserts the date and time (`Mod+K D`) and a UUID (`Mod+K U`) ([ADR 75](adr/0075-utilities-package.md)).
+
+**Exit:** the end-to-end tests cover the hash, the header, list ending, multi-line indent and the utilities chords (`navigation`).
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
 
-| #   | Phase                                                                                                                                                                                                                                                                                                                |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 8   | Navigation and editing: the URL hash (`#collection/id`: reload and links reopen a document, back and forward switch), a visible document name and unsaved marker in the header, Enter on an empty list item ends the list, indent and unindent for several lines, utility commands (insert date/time, generate UUID) |
-| 9   | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel, a command palette                                                                                                                                                                                           |
-| 10  | A PHP reference server that passes the OpenAPI contract                                                                                                                                                                                                                                                              |
-| 11  | A front matter editor, media upload, custom schemas                                                                                                                                                                                                                                                                  |
-| 12  | Using Gewrit on leekelleher.com                                                                                                                                                                                                                                                                                      |
+| #   | Phase                                                                                                                      |
+| --- | -------------------------------------------------------------------------------------------------------------------------- |
+| 9   | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel, a command palette |
+| 10  | A PHP reference server that passes the OpenAPI contract                                                                    |
+| 11  | A front matter editor, media upload, custom schemas                                                                        |
+| 12  | Using Gewrit on leekelleher.com                                                                                            |
 
 ## Later (to assess)
 

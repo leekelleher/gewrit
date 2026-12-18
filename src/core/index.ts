@@ -18,6 +18,8 @@ export type {
 	GwEntryPointContext,
 	GwEntryPointManifest,
 	GwEntryPointRegistry,
+	GwFooterItemManifest,
+	GwHeaderItemManifest,
 	GwIconsManifest,
 	GwConditionContext,
 	GwConditionFactory,
@@ -45,7 +47,8 @@ export type { GwNotificationEntry, GwNotificationOptions } from './app/notificat
 export type { GwOverlayHandle } from './app/overlay.ts';
 export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
 export { observeActive, observeConditions } from './conditions/conditions.ts';
-export { GwKeybindingsController, matchesKey } from './commands/keybindings.controller.ts';
+export { GW_KEYBINDINGS_CONTEXT, GwKeybindingsController, matchesKey } from './commands/keybindings.controller.ts';
+export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
 export { GwEntryPointsManager } from './entry-points/entry-points.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
 export { GW_DOCUMENT_CONTEXT, GwDocumentManager } from './document/document-manager.ts';

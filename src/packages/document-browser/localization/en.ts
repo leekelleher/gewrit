@@ -6,6 +6,7 @@ export default {
 	doc_filter: 'Filter documents…',
 	doc_empty: 'No documents.',
 	doc_loading: 'Loading…',
+	doc_unsaved: 'Unsaved changes',
 	doc_saved: 'Saved.',
 	doc_no_changes: 'No changes to save.',
 	doc_discard_headline: 'Unsaved changes',

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
+import { GW_KEYBINDINGS_CONTEXT } from '../commands/keybindings.controller.ts';
 import { consumeOnce } from '../context/consume-once.ts';
 import { GW_DOCUMENT_CONTEXT } from '../document/document-manager.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
@@ -199,13 +200,41 @@ describe('gw-app', () => {
 		});
 		const footer = app.shadowRoot!.querySelector('footer')!;
 		expect(footer.getAttribute('role')).toBe('status');
-		expect(footer.textContent!.trim()).toBe('');
+		// The text is in the footer item, which the footer slot renders.
+		const status = () =>
+			footer
+				.querySelector('gw-extension-slot')!
+				.shadowRoot!.querySelector('gw-pending-chord')
+				?.shadowRoot?.textContent?.trim() ?? '';
 		const press = (key: string) =>
 			document.body.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }));
+		await vi.waitFor(() => expect(footer.querySelector('gw-extension-slot')!.shadowRoot!.children).toHaveLength(1));
+		expect(status()).toBe('');
 		press('k');
-		await vi.waitFor(() => expect(footer.textContent).toContain('Alt+K pressed. Waiting for the second key.'));
+		await vi.waitFor(() => expect(status()).toContain('Alt+K pressed. Waiting for the second key.'));
 		press('x');
-		await vi.waitFor(() => expect(footer.textContent!.trim()).toBe(''));
+		await vi.waitFor(() => expect(status()).toBe(''));
+	});
+
+	it('fills the header and the footer from registered manifests', async () => {
+		const app = await mount(new GwAppElement());
+		app.registry.registerMany([item('Header.One', 'headerItem'), item('Footer.One', 'footerItem', 5)]);
+		await settle();
+		const aliases = (selector: string) =>
+			[...app.shadowRoot!.querySelector(selector)!.shadowRoot!.children].map(
+				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
+			);
+		expect(aliases('header .items gw-extension-slot')).toEqual(['Header.One']);
+		await vi.waitFor(() =>
+			expect(aliases('footer gw-extension-slot')).toEqual(['Footer.One', 'Gw.FooterItem.PendingChord']),
+		);
+	});
+
+	it('provides the keybindings to its descendants', async () => {
+		const app = await mount(new GwAppElement());
+		const child = document.createElement('div');
+		app.shadowRoot!.querySelector('main')!.append(child);
+		expect(consumeOnce(child, GW_KEYBINDINGS_CONTEXT).pending.get()).toBeUndefined();
 	});
 
 	it('registers its own English terms', async () => {

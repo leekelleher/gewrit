@@ -41,6 +41,19 @@ export const extensions: GwAnyManifest[] = [
 		meta: { key: 'Mod+S', command: 'Gw.Command.Document.Save' },
 	},
 	{
+		type: 'headerItem',
+		alias: 'Gw.HeaderItem.Document.Name',
+		name: 'Document name',
+		elementName: 'gw-document-name',
+		element: () => import('./document-name.element.ts'),
+	},
+	{
+		type: 'entryPoint',
+		alias: 'Gw.EntryPoint.Document.UrlHash',
+		name: 'Document in the URL',
+		api: () => import('./url-hash.entry.ts'),
+	},
+	{
 		type: 'modal',
 		alias: DOCUMENT_BROWSER_MODAL.alias,
 		name: 'Document browser',

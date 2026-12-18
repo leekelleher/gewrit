@@ -1,0 +1,115 @@
+import { GW_DOCUMENT_CONTEXT, GW_EDITOR_CONTEXT } from '@gewrit/core';
+import type { GwDocumentState, GwEntryPointApi, Unsubscribe } from '@gewrit/core';
+import { discardUnsaved, report, startNewDocument } from './actions.ts';
+
+/** Where the hash of the URL points. No hash means a new document. */
+export type HashTarget = { kind: 'new' } | { kind: 'open'; collection: string; id: string } | { kind: 'invalid' };
+
+/** Read `#collection/id`. */
+export function parseHash(hash: string): HashTarget {
+	if (hash === '' || hash === '#') return { kind: 'new' };
+	const parts = hash.slice(1).split('/');
+	if (parts.length !== 2 || !parts[0] || !parts[1]) return { kind: 'invalid' };
+	try {
+		return { kind: 'open', collection: decodeURIComponent(parts[0]), id: decodeURIComponent(parts[1]) };
+	} catch {
+		// A percent sign that is not part of an escape.
+		return { kind: 'invalid' };
+	}
+}
+
+/** The hash of a document that was saved or opened. A new document has none. */
+export function hashOf({ collection, id }: GwDocumentState): string {
+	return collection !== undefined && id !== undefined
+		? `#${encodeURIComponent(collection)}/${encodeURIComponent(id)}`
+		: '';
+}
+
+/** Does the hash name the document that is open? */
+function matches(target: HashTarget, { collection, id }: GwDocumentState): boolean {
+	if (target.kind === 'new') return id === undefined;
+	return target.kind === 'open' && target.collection === collection && target.id === id;
+}
+
+const urlOf = (state: GwDocumentState): string => `${location.pathname}${location.search}${hashOf(state)}`;
+
+/**
+ * Keeps the hash of the URL and the open document the same. A document that is opened or first saved adds a history
+ * entry, so Back and Forward switch documents. A link or a reload with a hash opens that document. Unsaved changes
+ * are asked about first; when the user keeps them, the hash goes back to the open document.
+ */
+const entry: GwEntryPointApi = {
+	onInit({ consume }) {
+		const documents = consume(GW_DOCUMENT_CONTEXT);
+		const editors = consume(GW_EDITOR_CONTEXT);
+		const stops: Unsubscribe[] = [];
+		let stopped = false;
+
+		const restore = (): void => history.replaceState(null, '', urlOf(documents.state.get()));
+
+		// A change of the hash, by Back, Forward, a link or the address bar.
+		const follow = async (): Promise<void> => {
+			const editor = editors.current.get();
+			const target = parseHash(location.hash);
+			if (!editor || matches(target, documents.state.get())) return;
+			// A message and a question need an element inside the app. The engine is one.
+			const host = editor.element;
+			if (target.kind === 'invalid' || !(await discardUnsaved(host, documents))) return restore();
+			try {
+				if (target.kind === 'open') await documents.open(target.collection, target.id);
+				else startNewDocument(documents, editor);
+			} catch (error) {
+				report(host, error);
+				restore();
+			}
+		};
+
+		// The first document waits for the engine: there is nowhere to put the text before.
+		const start = async (): Promise<void> => {
+			if (!editors.current.get()) {
+				await new Promise<void>((resolve) => {
+					// The first change is to an engine: the holder starts empty.
+					const stop = editors.current.subscribe(
+						() => {
+							stop();
+							resolve();
+						},
+						{ immediate: false },
+					);
+					stops.push(stop);
+				});
+			}
+			const target = parseHash(location.hash);
+			if (target.kind === 'open') {
+				try {
+					await documents.open(target.collection, target.id);
+				} catch (error) {
+					report(editors.current.get()!.element, error);
+				}
+			}
+			if (stopped) return;
+			// A hash that did not open, or that makes no sense, must not stay in the URL.
+			if (!matches(parseHash(location.hash), documents.state.get())) restore();
+
+			stops.push(
+				documents.state.subscribe(
+					(state) => {
+						if (!matches(parseHash(location.hash), state)) history.pushState(null, '', urlOf(state));
+					},
+					{ immediate: false },
+				),
+			);
+			const onHashChange = (): void => void follow();
+			window.addEventListener('hashchange', onHashChange);
+			stops.push(() => window.removeEventListener('hashchange', onHashChange));
+		};
+		void start();
+
+		return () => {
+			stopped = true;
+			for (const stop of stops) stop();
+		};
+	},
+};
+
+export default entry;

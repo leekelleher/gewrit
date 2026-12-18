@@ -61,7 +61,7 @@ test('marks unsaved changes in the title, and saves with Ctrl+S', async ({ page 
 
 test('creates a document with the id from its front matter', async ({ page }) => {
 	await open(page, /2008-03-09-an-old-post/);
-	await page.getByRole('button', { name: 'New document' }).click();
+	await page.getByRole('button', { name: 'New document', exact: true }).click();
 	await expect(editor(page)).toHaveValue(/^---\ntitle: \ndate: \d{4}-\d{2}-\d{2}\nslug: \ntags: \n---\n\n$/);
 	await page.keyboard.type('My new post');
 	await page.keyboard.press('ControlOrMeta+S');
@@ -92,14 +92,14 @@ test('asks for a collection and an id when there is no front matter', async ({ p
 
 test('asks before it throws unsaved changes away', async ({ page }) => {
 	await page.keyboard.type('Precious text');
-	await page.getByRole('button', { name: 'New document' }).click();
+	await page.getByRole('button', { name: 'New document', exact: true }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Discard your unsaved changes?')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(editor(page)).toHaveValue('Precious text');
 
-	await page.getByRole('button', { name: 'New document' }).click();
+	await page.getByRole('button', { name: 'New document', exact: true }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
 	await expect(editor(page)).toHaveValue(/^---\ntitle: /);
 });

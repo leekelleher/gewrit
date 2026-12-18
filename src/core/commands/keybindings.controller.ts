@@ -1,7 +1,9 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { observeActive } from '../conditions/conditions.ts';
+import { createGwContext } from '../context/context.ts';
 import type { GwCommandContext, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
+import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
 import type { Unsubscribe } from '../state/state.ts';
 import type { GwCommandsManager } from './commands.ts';
@@ -40,6 +42,14 @@ export function describeStep(step: string, isMac = IS_MAC): string {
 	return step.replace(/\bmod\b/i, isMac ? 'Cmd' : 'Ctrl');
 }
 
+/** What the app tells about the keybindings. */
+export interface GwKeybindingsApi {
+	/** The first step of the chord that waits for its second step, such as `Ctrl+K`. `undefined` when none does. */
+	readonly pending: Observable<string | undefined>;
+}
+
+export const GW_KEYBINDINGS_CONTEXT = createGwContext<GwKeybindingsApi>('Gw.Context.Keybindings');
+
 /** A keybinding, parsed once: its command, and its one or two steps. */
 interface ParsedBinding {
 	readonly command: string;
@@ -58,7 +68,7 @@ interface PendingChord {
  * A binding of two steps (`Mod+K Mod+S`) is a chord: its first step waits for the second. `pending` says
  * which first step waits, so the app can show it. Any key that does not finish the chord ends it.
  */
-export class GwKeybindingsController implements ReactiveController {
+export class GwKeybindingsController implements ReactiveController, GwKeybindingsApi {
 	readonly #host: ReactiveControllerHost & HTMLElement;
 	readonly #registry: GwExtensionRegistry;
 	readonly #commands: GwCommandsManager;
@@ -89,7 +99,6 @@ export class GwKeybindingsController implements ReactiveController {
 		host.addController(this);
 	}
 
-	/** The first step of the chord that waits for its second step, such as `Ctrl+K`. `undefined` when none does. */
 	get pending(): State<string | undefined> {
 		return this.#pending;
 	}

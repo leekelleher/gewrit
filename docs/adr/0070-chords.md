@@ -1,6 +1,6 @@
 # 70. Shortcut chords
 
-Status: accepted (18-12-2026). Amends ADR 38.
+Status: accepted (18-12-2026). Amends ADR 38. Amended by ADR 73.
 
 ## Context
 

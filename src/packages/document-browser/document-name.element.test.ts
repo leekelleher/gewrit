@@ -1,0 +1,84 @@
+import type { GwAppElement, GwEditorApi } from '@gewrit/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deepQuery, mockServerApi, mountApp, unmountApps } from '../test-utils.ts';
+import { extensions as storageHttp } from '../storage-http/index.ts';
+import { extensions as textarea } from '../textarea/index.ts';
+import { extensions as documentBrowser } from './index.ts';
+import type { GwDocumentNameElement } from './document-name.element.ts';
+
+let app: GwAppElement;
+let editor: GwEditorApi;
+let server: ReturnType<typeof mockServerApi>;
+
+beforeEach(async () => {
+	server = mockServerApi();
+	app = await mountApp(...textarea, ...storageHttp, ...documentBrowser);
+	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+	editor = app.editor.current.get()!;
+});
+
+afterEach(() => {
+	unmountApps();
+	server.restore();
+});
+
+/** The item in the header, once the slot rendered it. */
+const item = () =>
+	vi.waitFor(() => {
+		const found = deepQuery<GwDocumentNameElement>(app.shadowRoot!.querySelector('header')!, 'gw-document-name');
+		expect(found).not.toBeNull();
+		return found!;
+	});
+
+const label = (element: GwDocumentNameElement) => element.shadowRoot!.querySelector('button')?.textContent?.trim();
+
+describe('the document name in the header', () => {
+	it('shows nothing while there is no document and no text', async () => {
+		const name = await item();
+		await name.updateComplete;
+		expect(name.shadowRoot!.querySelector('button')).toBeNull();
+	});
+
+	it('shows the collection and the id of the open document', async () => {
+		const name = await item();
+		await app.documents.open('blog', '2026-09-02-hello-gewrit');
+		await vi.waitFor(() => expect(label(name)).toBe('blog / 2026-09-02-hello-gewrit'));
+		expect(name.shadowRoot!.querySelector('[role="img"]')).toBeNull();
+	});
+
+	it('marks unsaved changes, and says what the mark means', async () => {
+		const name = await item();
+		await app.documents.open('blog', '2026-09-02-hello-gewrit');
+		editor.setText('changed');
+		await vi.waitFor(() => expect(label(name)).toBe('blog / 2026-09-02-hello-gewrit ●'));
+		await vi.waitFor(() =>
+			expect(name.shadowRoot!.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Unsaved changes'),
+		);
+	});
+
+	it('calls a new document with text "New document"', async () => {
+		const name = await item();
+		app.documents.newDocument('blog', 'text');
+		editor.setText('more text');
+		// The terms load lazily.
+		await vi.waitFor(() => expect(label(name)).toBe('New document ●'));
+	});
+
+	it('shows nothing outside an app', async () => {
+		const element = document.createElement('gw-document-name') as GwDocumentNameElement;
+		document.body.append(element);
+		await element.updateComplete;
+		expect(element.shadowRoot!.querySelector('button')).toBeNull();
+		element.remove();
+	});
+
+	it('opens the document browser when it is clicked', async () => {
+		const name = await item();
+		await app.documents.open('blog', '2026-09-02-hello-gewrit');
+		await vi.waitFor(() => expect(name.shadowRoot!.querySelector('button')).not.toBeNull());
+		name.shadowRoot!.querySelector('button')!.click();
+		await vi.waitFor(() =>
+			expect(app.modals.entries.get().some((entry) => entry.element.localName === 'gw-document-browser')).toBe(true),
+		);
+	});
+});

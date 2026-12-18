@@ -1,5 +1,4 @@
 import {
-	confirm,
 	GW_DOCUMENT_CONTEXT,
 	GW_EDITOR_CONTEXT,
 	GW_MODAL_MANAGER_CONTEXT,
@@ -7,30 +6,12 @@ import {
 	openModal,
 	peek,
 	select,
-	stay,
 } from '@gewrit/core';
 import type { GwCommandApi, GwCommandContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
-import { messageOf } from './errors.ts';
-import { deriveId, newDocumentTemplate, suggestId } from './front-matter.ts';
+import { discardUnsaved, report, startNewDocument } from './actions.ts';
+import { deriveId, suggestId } from './front-matter.ts';
 import type { TextRange } from './front-matter.ts';
 import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
-
-/** Say what went wrong, and keep saying it until the user closes the message. */
-function report(host: HTMLElement, error: unknown): void {
-	if (!(error instanceof GwStorageError)) console.error(error);
-	stay(host, { message: messageOf(error), color: 'danger' });
-}
-
-/** Can the unsaved changes go? There is nothing to ask when there are none. */
-async function discardUnsaved(host: HTMLElement, documents: GwDocumentManager): Promise<boolean> {
-	if (!documents.dirty.get()) return true;
-	return confirm(host, {
-		headline: '#doc_discard_headline',
-		message: '#doc_discard_message',
-		confirmLabel: '#doc_discard',
-		color: 'danger',
-	});
-}
 
 /** Commands that act on the editor are only enabled while there is one. */
 const needsEditor: GwCommandApi['isEnabled'] = ({ consume }) =>
@@ -65,10 +46,7 @@ export const newDocument: GwCommandApi = {
 		const documents = consume(GW_DOCUMENT_CONTEXT);
 		const editor = consume(GW_EDITOR_CONTEXT).current.get();
 		if (!editor || !(await discardUnsaved(host, documents))) return;
-		const { text, caret } = newDocumentTemplate(new Date().toLocaleDateString('en-CA'));
-		documents.newDocument(documents.state.get().collection, text);
-		editor.setSelection(caret, caret);
-		editor.focus();
+		startNewDocument(documents, editor);
 	},
 	isEnabled: needsEditor,
 };

@@ -41,6 +41,16 @@ export interface GwToolbarItemManifest extends GwManifest {
 	meta: { command?: string; label?: string; icon?: string; [key: string]: unknown };
 }
 
+/** An element at the left of the header, such as the name of the document. */
+export interface GwHeaderItemManifest extends GwElementManifest {
+	type: 'headerItem';
+}
+
+/** An element in the footer. The footer is a status line: assistive technology reads what changes in it. */
+export interface GwFooterItemManifest extends GwElementManifest {
+	type: 'footerItem';
+}
+
 /**
  * Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS.
  * Two steps with a space between them make a chord: `Mod+K Mod+S`. The key for the space bar is `Space`.
@@ -167,6 +177,8 @@ export interface GwManifestTypes {
 	condition: GwConditionManifest;
 	editor: GwEditorManifest;
 	entryPoint: GwEntryPointManifest;
+	footerItem: GwFooterItemManifest;
+	headerItem: GwHeaderItemManifest;
 	icons: GwIconsManifest;
 	keybinding: GwKeybindingManifest;
 	localization: GwLocalizationManifest;

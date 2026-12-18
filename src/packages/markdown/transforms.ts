@@ -26,8 +26,27 @@ export interface TextEdit {
 /** The indent step: two spaces. */
 export const INDENT = '  ';
 
+/** The text before the caret on a list item that has no text yet. */
+const EMPTY_ITEM = /^\s*(?:[-*]|\d+\.)\s+$/;
+
 function lineStart(text: string, position: number): number {
-	return text.lastIndexOf('\n', position - 1) + 1;
+	return position === 0 ? 0 : text.lastIndexOf('\n', position - 1) + 1;
+}
+
+function lineEnd(text: string, position: number): number {
+	const index = text.indexOf('\n', position);
+	return index === -1 ? text.length : index;
+}
+
+/**
+ * The lines that a selection touches. A selection that ends at the start of a line does not touch that line.
+ * `from` and `to` bound the lines in the text.
+ */
+function touchedLines(text: string, { start, end }: GwEditorSelection) {
+	const from = lineStart(text, start);
+	const last = end > start && text[end - 1] === '\n' ? end - 1 : end;
+	const to = lineEnd(text, last);
+	return { from, to, lines: text.slice(from, to).split('\n') };
 }
 
 /**
@@ -54,27 +73,53 @@ export function toggleWrap(text: string, { start, end }: GwEditorSelection, wrap
 	};
 }
 
-/** Insert one indent step at the start of the line of the selection. The selection moves with the text. */
-export function indentLine(text: string, { start, end }: GwEditorSelection): TextEdit {
-	const from = lineStart(text, start);
-	return { from, to: from, insert: INDENT, selection: { start: start + INDENT.length, end: end + INDENT.length } };
-}
-
-/** Take up to one indent step of spaces off the start of the line of the selection. `undefined` when there is none. */
-export function unindentLine(text: string, { start, end }: GwEditorSelection): TextEdit | undefined {
-	const from = lineStart(text, start);
-	const removed = /^ {1,2}/.exec(text.slice(from, from + INDENT.length))?.[0].length ?? 0;
-	if (removed === 0) return undefined;
+/**
+ * Insert one indent step at the start of each line of the selection. A blank line stays blank, unless it is the
+ * only line. The selection moves with the text.
+ */
+export function indentLine(text: string, selection: GwEditorSelection): TextEdit {
+	const { from, to, lines } = touchedLines(text, selection);
+	const indented = lines.map((line) => (line === '' && lines.length > 1 ? line : INDENT + line));
+	const count = indented.filter((line, index) => line !== lines[index]).length;
 	return {
 		from,
-		to: from + removed,
-		insert: '',
-		selection: { start: Math.max(start - removed, from), end: Math.max(end - removed, from) },
+		to,
+		insert: indented.join('\n'),
+		selection: {
+			start: selection.start + (indented[0] === lines[0] ? 0 : INDENT.length),
+			end: selection.end + count * INDENT.length,
+		},
 	};
 }
 
-/** Put one indent step at the start of the selection (Tab). A selected text stays where it is. */
-export function insertTab(_text: string, { start }: GwEditorSelection): TextEdit {
+/**
+ * Take up to one indent step of spaces off the start of each line of the selection. `undefined` when no line has any.
+ */
+export function unindentLine(text: string, selection: GwEditorSelection): TextEdit | undefined {
+	const { from, to, lines } = touchedLines(text, selection);
+	const removed = lines.map((line) => /^ {1,2}/.exec(line)?.[0].length ?? 0);
+	const total = removed.reduce((sum, count) => sum + count, 0);
+	if (total === 0) return undefined;
+	// Where the last touched line starts once the spaces are gone.
+	const lastStart = from + lines.slice(0, -1).reduce((sum, line, index) => sum + line.length - removed[index]! + 1, 0);
+	return {
+		from,
+		to,
+		insert: lines.map((line, index) => line.slice(removed[index]!)).join('\n'),
+		selection: {
+			start: Math.max(selection.start - removed[0]!, from),
+			end: Math.max(selection.end - total, lastStart),
+		},
+	};
+}
+
+/**
+ * Tab. A selection across lines indents them. Otherwise it puts one indent step at the start of the selection,
+ * and a selected text stays where it is.
+ */
+export function insertTab(text: string, selection: GwEditorSelection): TextEdit {
+	const { start, end } = selection;
+	if (text.slice(start, end).includes('\n')) return indentLine(text, selection);
 	return {
 		from: start,
 		to: start,
@@ -87,9 +132,15 @@ export function insertTab(_text: string, { start }: GwEditorSelection): TextEdit
  * A new line (Enter). The new line keeps the indent of the line before it, and continues a list there:
  * `- ` and `* ` bullets, and numbered items (`1. ` then `2. `). The selection, if any, is replaced.
  * The text before the caret decides. A line that is blank up to the caret starts a plain new line.
+ * On a list item with no text, Enter ends the list: it takes the marker off, and starts no new line.
  */
 export function newLine(text: string, { start, end }: GwEditorSelection): TextEdit {
-	const before = text.slice(lineStart(text, start), start);
+	const from = lineStart(text, start);
+	const before = text.slice(from, start);
+	if (start === end && EMPTY_ITEM.test(before)) {
+		const to = lineEnd(text, end);
+		if (text.slice(end, to).trim() === '') return { from, to, insert: '', selection: { start: from, end: from } };
+	}
 	let insert = '\n';
 	if (before.trim().length > 0) {
 		const rest = before.trimStart();

@@ -583,7 +583,7 @@ describe('the toolbar', () => {
 	it('has a button for each command, with a label', async () => {
 		await vi.waitFor(() => {
 			const labels = [
-				...app.shadowRoot!.querySelector('gw-extension-slot')!.shadowRoot!.querySelectorAll('gw-toolbar-button'),
+				...app.shadowRoot!.querySelector('nav gw-extension-slot')!.shadowRoot!.querySelectorAll('gw-toolbar-button'),
 			].map((button) => button.shadowRoot?.querySelector('button')?.getAttribute('aria-label'));
 			expect(labels).toEqual(['Documents', 'New document', 'Save']);
 		});
@@ -592,7 +592,7 @@ describe('the toolbar', () => {
 	it('runs the command of a button', async () => {
 		await vi.waitFor(() => expect(deepQuery(app.shadowRoot!, 'gw-toolbar-button')).not.toBeNull());
 		const buttons = [
-			...app.shadowRoot!.querySelector('gw-extension-slot')!.shadowRoot!.querySelectorAll('gw-toolbar-button'),
+			...app.shadowRoot!.querySelector('nav gw-extension-slot')!.shadowRoot!.querySelectorAll('gw-toolbar-button'),
 		];
 		await vi.waitFor(() => expect(buttons[1]!.shadowRoot?.querySelector('button')?.disabled).toBe(false));
 		buttons[1]!.shadowRoot!.querySelector('button')!.click();
