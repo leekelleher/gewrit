@@ -1,40 +1,104 @@
 import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest, GwMenuItemManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
-/** Small commands that put text in the document: the date and time, and a UUID. */
+/** Small commands that put text in the document or change it. Each has an entry in the menu. */
 export const name = 'Utilities';
 
-const command = (alias: string, title: string, exportName: keyof typeof commands): GwCommandManifest => ({
+interface Tool {
+	/** The end of the aliases: `Gw.Command.Utilities.<alias>`. */
+	alias: string;
+	title: string;
+	/** The key of the term for the menu label, and the export of `commands.ts` to run. */
+	term: string;
+	command: keyof typeof commands;
+	icon: string;
+	/** A chord that starts with `Mod+K`. It works in the editor only. */
+	key?: string;
+}
+
+const tools: Tool[] = [
+	{
+		alias: 'InsertDateTime',
+		title: 'Insert date and time',
+		term: '#utilities_insert_date_time',
+		command: 'insertDateTime',
+		icon: 'clock',
+		key: 'Mod+K D',
+	},
+	{
+		alias: 'InsertUuid',
+		title: 'Insert UUID',
+		term: '#utilities_insert_uuid',
+		command: 'insertUuid',
+		icon: 'hash',
+		key: 'Mod+K U',
+	},
+	{
+		alias: 'InsertPassword',
+		title: 'Insert password',
+		term: '#utilities_insert_password',
+		command: 'insertPassword',
+		icon: 'key',
+	},
+	{
+		alias: 'InsertPassphrase',
+		title: 'Insert passphrase',
+		term: '#utilities_insert_passphrase',
+		command: 'insertPassphrase',
+		icon: 'words',
+	},
+	{
+		alias: 'EncodeBase64',
+		title: 'Encode to Base64',
+		term: '#utilities_encode_base64',
+		command: 'encodeBase64',
+		icon: 'lock',
+	},
+	{
+		alias: 'DecodeBase64',
+		title: 'Decode from Base64',
+		term: '#utilities_decode_base64',
+		command: 'decodeBase64',
+		icon: 'unlock',
+	},
+	{ alias: 'SortLines', title: 'Sort lines', term: '#utilities_sort_lines', command: 'sortLines', icon: 'sort' },
+	{
+		alias: 'ShuffleLines',
+		title: 'Shuffle lines',
+		term: '#utilities_shuffle_lines',
+		command: 'shuffleLines',
+		icon: 'shuffle',
+	},
+];
+
+const command = ({ alias, title, command }: Tool): GwCommandManifest => ({
 	type: 'command',
 	alias: `Gw.Command.Utilities.${alias}`,
 	name: title,
-	api: async () => ({ default: commands[exportName] }),
+	api: async () => ({ default: commands[command] }),
 });
 
 /** Chords that start with `Mod+K`, in the editor only. */
-const keybinding = (alias: string, key: string): GwKeybindingManifest => ({
+const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
 	type: 'keybinding',
 	alias: `Gw.Keybinding.Utilities.${alias}`,
-	name: key,
+	name: key!,
 	conditions: [{ alias: 'Gw.Condition.EditorFocused' }],
-	meta: { key, command: `Gw.Command.Utilities.${alias}` },
+	meta: { key: key!, command: `Gw.Command.Utilities.${alias}` },
 });
 
 /** An entry in the menu, for the command with the same alias. */
-const menuItem = (alias: string, title: string, label: string, icon: string): GwMenuItemManifest => ({
+const menuItem = ({ alias, title, term, icon }: Tool): GwMenuItemManifest => ({
 	type: 'menuItem',
 	alias: `Gw.MenuItem.Utilities.${alias}`,
 	name: title,
-	meta: { command: `Gw.Command.Utilities.${alias}`, label, icon },
+	meta: { command: `Gw.Command.Utilities.${alias}`, label: term, icon },
 });
 
 export const extensions: GwAnyManifest[] = [
-	command('InsertDateTime', 'Insert date and time', 'insertDateTime'),
-	command('InsertUuid', 'Insert UUID', 'insertUuid'),
-	keybinding('InsertDateTime', 'Mod+K D'),
-	keybinding('InsertUuid', 'Mod+K U'),
-	menuItem('InsertDateTime', 'Insert date and time', '#utilities_insert_date_time', 'clock'),
-	menuItem('InsertUuid', 'Insert UUID', '#utilities_insert_uuid', 'hash'),
+	...tools.map(command),
+	...tools.filter((tool) => tool.key).map(keybinding),
+	...tools.map(menuItem),
 	{
 		type: 'icons',
 		alias: 'Gw.Icons.Utilities',
@@ -52,6 +116,30 @@ export const extensions: GwAnyManifest[] = [
 			scope: 'user',
 			options: ['iso', 'date', 'locale'],
 			label: '#utilities_date_format',
+		},
+	},
+	{
+		type: 'setting',
+		alias: 'Gw.Setting.Utilities.PasswordLength',
+		name: 'Password length',
+		meta: {
+			key: 'utilities.passwordLength',
+			valueType: 'number',
+			default: 12,
+			scope: 'user',
+			label: '#utilities_password_length',
+		},
+	},
+	{
+		type: 'setting',
+		alias: 'Gw.Setting.Utilities.PassphraseWords',
+		name: 'Passphrase words',
+		meta: {
+			key: 'utilities.passphraseWords',
+			valueType: 'number',
+			default: 6,
+			scope: 'user',
+			label: '#utilities_passphrase_words',
 		},
 	},
 	{

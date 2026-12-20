@@ -82,6 +82,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - New type `menuItem`: any package adds an entry to a menu panel ([ADR 76](adr/0076-menu.md)).
 - The `menu` package adds the panel and a toolbar button. An entry shows the shortcut of its command, and the focus returns to the editor after it ran.
 - `utilities` has an entry for each of its commands.
+- Follow-up: more tools from Scratchpad in `utilities`: password, passphrase, Base64 encode and decode, sort and shuffle ([ADR 77](adr/0077-more-utilities.md)). Left out: JSON format, JWT decode, HTML format, copy as HTML and write-good.
 
 **Exit:** the end-to-end tests cover the menu (`menu`).
 

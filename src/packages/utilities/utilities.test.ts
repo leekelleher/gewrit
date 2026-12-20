@@ -1,3 +1,4 @@
+import { State } from '@gewrit/core';
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountApp, unmountApps } from '../test-utils.ts';
@@ -59,6 +60,93 @@ describe('Insert UUID', () => {
 		editor.setText('');
 		await run('InsertUuid');
 		expect(editor.getText()).not.toBe(first);
+	});
+});
+
+describe('Insert password', () => {
+	it('writes a password of the length of the setting', async () => {
+		await run('InsertPassword');
+		expect(editor.getText()).toMatch(/^[a-zA-Z0-9%+\-./:=@_]{12}$/);
+		editor.setText('');
+		app.settings.set('utilities.passwordLength', 30);
+		await run('InsertPassword');
+		expect(editor.getText()).toHaveLength(30);
+	});
+});
+
+describe('Insert passphrase', () => {
+	it('writes the number of words of the setting, from the word list', async () => {
+		await run('InsertPassphrase');
+		expect(editor.getText().split(' ')).toHaveLength(6);
+		editor.setText('');
+		app.settings.set('utilities.passphraseWords', 3);
+		await run('InsertPassphrase');
+		expect(editor.getText()).toMatch(/^[\w-]+ [\w-]+ [\w-]+$/);
+	});
+});
+
+describe('the commands that change text', () => {
+	const select = (text: string, start: number, end: number) => {
+		editor.setText(text);
+		editor.setSelection(start, end);
+	};
+
+	it('change all of the text when there is only a caret', async () => {
+		select('b\na\nc', 2, 2);
+		await run('SortLines');
+		expect(editor.getText()).toBe('a\nb\nc');
+	});
+
+	it('change the selected text alone', async () => {
+		select('keep\nc\nb\na\nkeep', 5, 10);
+		await run('SortLines');
+		expect(editor.getText()).toBe('keep\na\nb\nc\nkeep');
+	});
+
+	it('sort in the order of the language of the page', async () => {
+		document.documentElement.lang = 'da';
+		select('å\nz\na', 0, 0);
+		await run('SortLines');
+		document.documentElement.lang = '';
+		expect(editor.getText()).toBe('a\nz\nå');
+	});
+
+	it('shuffle the lines', async () => {
+		const lines = Array.from({ length: 20 }, (_, index) => `line ${index}`);
+		select(lines.join('\n'), 0, 0);
+		await run('ShuffleLines');
+		expect(editor.getText()).not.toBe(lines.join('\n'));
+		expect(editor.getText().split('\n').sort()).toEqual([...lines].sort());
+	});
+
+	it('encode to Base64 and decode from it', async () => {
+		select('Hello', 0, 0);
+		await run('EncodeBase64');
+		expect(editor.getText()).toBe('SGVsbG8=');
+		await run('DecodeBase64');
+		expect(editor.getText()).toBe('Hello');
+	});
+
+	it('leave text that is not Base64 as it is, and tell the user', async () => {
+		select('not base64!', 4, 11);
+		await run('DecodeBase64');
+		expect(editor.getText()).toBe('not base64!');
+		const [toast] = app.notifications.entries.get();
+		expect(toast?.element).toHaveProperty('message', '#utilities_base64_invalid');
+		expect(toast?.element).toHaveProperty('color', 'danger');
+	});
+
+	it('do nothing without an editor', async () => {
+		select('b\na', 0, 0);
+		app.editor.current.set(undefined);
+		await run('SortLines');
+		expect(editor.getText()).toBe('b\na');
+	});
+
+	it('do nothing when they are run by hand without an editor', async () => {
+		const { sortLines } = await import('./commands.ts');
+		const consume = () => ({ current: new State<GwEditorApi | undefined>(undefined) });
+		expect(await sortLines.execute({ host: editor.element, consume: consume as never })).toBeUndefined();
 	});
 });
 

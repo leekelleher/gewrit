@@ -41,3 +41,36 @@ test('the close button closes the menu', async ({ page }) => {
 	await panel(page).getByRole('button', { name: 'Close' }).click();
 	await expect(panel(page)).toHaveCount(0);
 });
+
+test('the menu sorts and encodes the text, decodes it, and inserts a password', async ({ page }) => {
+	await editor(page).fill('pear\napple\nfig');
+	await toolbarButton(page).click();
+	await panel(page)
+		.getByRole('button', { name: /^Sort lines/ })
+		.click();
+	await expect(editor(page)).toHaveValue('apple\nfig\npear');
+	await panel(page)
+		.getByRole('button', { name: /^Encode to Base64/ })
+		.click();
+	await expect(editor(page)).toHaveValue('YXBwbGUKZmlnCnBlYXI=');
+	await panel(page)
+		.getByRole('button', { name: /^Decode from Base64/ })
+		.click();
+	await expect(editor(page)).toHaveValue('apple\nfig\npear');
+	await panel(page)
+		.getByRole('button', { name: /^Insert password/ })
+		.click();
+	await expect(editor(page)).toHaveValue(/^apple\nfig\npear[a-zA-Z0-9%+\-./:=@_]{12}$/);
+});
+
+test('text that is not Base64 stays as it is, and the user is told', async ({ page }) => {
+	await editor(page).fill('not base64!');
+	await toolbarButton(page).click();
+	await panel(page)
+		.getByRole('button', { name: /^Decode from Base64/ })
+		.click();
+	await expect(page.locator('gw-notification-host [aria-live="polite"]')).toContainText(
+		'This is not valid Base64 text.',
+	);
+	await expect(editor(page)).toHaveValue('not base64!');
+});

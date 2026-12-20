@@ -8,6 +8,9 @@ import { extensions as menu } from './index.ts';
 import { GwMenuEntryElement } from './menu-entry.element.ts';
 import { GwMenuPanelElement } from './menu-panel.element.ts';
 
+/** The entries that the utilities package adds to the menu. */
+const UTILITIES = 8;
+
 let app: GwAppElement;
 
 beforeEach(async () => {
@@ -26,7 +29,7 @@ const entries = (panel: GwMenuPanelElement) => [...panel.renderRoot.querySelecto
 const button = (entry: Element) => (entry as GwMenuEntryElement).renderRoot.querySelector('button')!;
 const text = (entry: Element) => button(entry).textContent!.replace(/\s+/g, ' ').trim();
 
-async function openMenu(count = 2): Promise<GwMenuPanelElement> {
+async function openMenu(count = UTILITIES): Promise<GwMenuPanelElement> {
 	await toggle();
 	const panel = app.panels.current.get()!.element as GwMenuPanelElement;
 	await vi.waitFor(() => expect(entries(panel)).toHaveLength(count));
@@ -76,18 +79,30 @@ describe('the menu panel', () => {
 			expect(entries(panel).map(text)).toEqual([
 				expect.stringMatching(/^Insert date and time (Ctrl|Cmd)\+K D$/),
 				expect.stringMatching(/^Insert UUID (Ctrl|Cmd)\+K U$/),
+				'Insert password',
+				'Insert passphrase',
+				'Encode to Base64',
+				'Decode from Base64',
+				'Sort lines',
+				'Shuffle lines',
 			]),
 		);
 		expect(entries(panel).map((entry) => entry.renderRoot.querySelector('gw-icon')?.getAttribute('name'))).toEqual([
 			'clock',
 			'hash',
+			'key',
+			'words',
+			'lock',
+			'unlock',
+			'sort',
+			'shuffle',
 		]);
 		expect(panel.renderRoot.querySelector('h2')?.textContent).toBe('Menu');
 	});
 
 	it('shows an item from any package, with its name when it has no label and no shortcut', async () => {
 		app.registry.register(item('Test.Plain', { command: 'Gw.Command.Menu.Toggle' }, { name: 'Plain' }));
-		const panel = await openMenu(3);
+		const panel = await openMenu(UTILITIES + 1);
 		expect(entries(panel).map(text)).toContain('Plain');
 		expect(entries(panel).at(-1)!.renderRoot.querySelector('gw-icon')).toBeNull();
 	});
@@ -110,9 +125,9 @@ describe('the menu panel', () => {
 			item('Test.Hidden', {}, { name: 'Hidden', conditions: [{ alias: 'Test.Flag' }] }),
 		]);
 		const panel = await openMenu();
-		expect(entries(panel)).toHaveLength(2);
+		expect(entries(panel)).toHaveLength(UTILITIES);
 		flag.set(true);
-		await vi.waitFor(() => expect(entries(panel)).toHaveLength(3));
+		await vi.waitFor(() => expect(entries(panel)).toHaveLength(UTILITIES + 1));
 		expect(entries(panel).map(text)).toContainEqual(expect.stringMatching(/^Hidden/));
 	});
 

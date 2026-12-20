@@ -55,7 +55,14 @@ export class GwMenuEntryElement extends LitElement {
 
 		kbd {
 			font: inherit;
-			opacity: 0.6;
+			font-size: 0.75em;
+			line-height: 1;
+			padding: 0.2em 0.4em;
+			white-space: nowrap;
+			border: 1px solid var(--gw-border, currentColor);
+			border-bottom-width: 2px;
+			border-radius: 0.25rem;
+			opacity: 0.7;
 		}
 	`;
 
