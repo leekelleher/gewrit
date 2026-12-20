@@ -1,4 +1,4 @@
-import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
+import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest, GwMenuItemManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
 /** Small commands that put text in the document: the date and time, and a UUID. */
@@ -20,11 +20,27 @@ const keybinding = (alias: string, key: string): GwKeybindingManifest => ({
 	meta: { key, command: `Gw.Command.Utilities.${alias}` },
 });
 
+/** An entry in the menu, for the command with the same alias. */
+const menuItem = (alias: string, title: string, label: string, icon: string): GwMenuItemManifest => ({
+	type: 'menuItem',
+	alias: `Gw.MenuItem.Utilities.${alias}`,
+	name: title,
+	meta: { command: `Gw.Command.Utilities.${alias}`, label, icon },
+});
+
 export const extensions: GwAnyManifest[] = [
 	command('InsertDateTime', 'Insert date and time', 'insertDateTime'),
 	command('InsertUuid', 'Insert UUID', 'insertUuid'),
 	keybinding('InsertDateTime', 'Mod+K D'),
 	keybinding('InsertUuid', 'Mod+K U'),
+	menuItem('InsertDateTime', 'Insert date and time', '#utilities_insert_date_time', 'clock'),
+	menuItem('InsertUuid', 'Insert UUID', '#utilities_insert_uuid', 'hash'),
+	{
+		type: 'icons',
+		alias: 'Gw.Icons.Utilities',
+		name: 'Utilities icons',
+		icons: () => import('./icons.ts'),
+	},
 	{
 		type: 'setting',
 		alias: 'Gw.Setting.Utilities.DateFormat',

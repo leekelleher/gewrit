@@ -63,6 +63,7 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | `toolbarItem`     | A toolbar button              | `meta: { command, label, icon? }`                     |
 | `headerItem`      | An element in the header      | `elementName`, `element?`                             |
 | `footerItem`      | An element in the footer      | `elementName`, `element?`                             |
+| `menuItem`        | An entry in the menu panel    | `meta: { command, label?, icon? }`                    |
 | `keybinding`      | A shortcut for a command      | `meta: { key, command }`                              |
 | `condition`       | True or false, as it changes  | `api: () => import(…)`, default export is a factory   |
 | `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
@@ -101,6 +102,19 @@ A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows th
 ### Header and footer items
 
 A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is a status line, so text that changes in a footer item is announced. Both honour `conditions`. The built-in `document-browser` package uses a header item for the name of the open document. Core uses a footer item for the pending chord, and gives it the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
+
+### Menu items
+
+The `menu` package adds a toolbar button that opens a panel. Any package adds an entry to it with a `menuItem`. The entry is a button that runs `meta.command`. `meta.label` is its text (a `#key` is a term, and `name` is the fallback), and `meta.icon` is an icon name. The entry shows the first keybinding of the command, and is disabled while the command is not enabled. `conditions` hide it. After the command ran, the focus goes back to the editor ([ADR 76](adr/0076-menu.md)).
+
+```js
+{
+	type: 'menuItem',
+	alias: 'My.MenuItem.Shout',
+	name: 'Shout',
+	meta: { command: 'My.Command.Shout', label: 'Shout', icon: 'megaphone' },
+}
+```
 
 ### Keybindings
 

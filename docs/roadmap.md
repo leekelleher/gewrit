@@ -77,16 +77,26 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 **Exit:** the end-to-end tests cover the hash, the header, list ending, multi-line indent and the utilities chords (`navigation`).
 
+## Phase 9: menu — done
+
+- New type `menuItem`: any package adds an entry to a menu panel ([ADR 76](adr/0076-menu.md)).
+- The `menu` package adds the panel and a toolbar button. An entry shows the shortcut of its command, and the focus returns to the editor after it ran.
+- `utilities` has an entry for each of its commands.
+
+**Exit:** the end-to-end tests cover the menu (`menu`).
+
 ## Next phases
 
-Each phase gets its own planning session when it starts.
+Each phase gets its own planning session when it starts. Phase 10 was planned together with phase 9.
 
-| #   | Phase                                                                                                                      |
-| --- | -------------------------------------------------------------------------------------------------------------------------- |
-| 9   | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel, a command palette |
-| 10  | A PHP reference server that passes the OpenAPI contract                                                                    |
-| 11  | A front matter editor, media upload, custom schemas                                                                        |
-| 12  | Using Gewrit on leekelleher.com                                                                                            |
+| #   | Phase                                                                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10  | Storage and boot review: no OpenAPI and no MSW, `storage-local` as the default with a collections setting, the `storageProvider` contract as the repository layer, `app.boot(config)` |
+| 11  | A command palette                                                                                                                                                                     |
+| 12  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel                                                                               |
+| 13  | A front matter editor, media upload, custom schemas                                                                                                                                   |
+| 14  | A PHP server package: a `storageProvider` package and its PHP server                                                                                                                  |
+| 15  | Using Gewrit on leekelleher.com                                                                                                                                                       |
 
 ## Later (to assess)
 

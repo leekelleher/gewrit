@@ -52,6 +52,16 @@ export interface GwFooterItemManifest extends GwElementManifest {
 }
 
 /**
+ * An entry in the menu panel (the `menu` package): a button that runs `meta.command`.
+ * `meta.label` is its text, and can be a term key (`#key`); it falls back to `name`. `meta.icon` is an icon name.
+ * The entry shows the shortcut of the command, if a keybinding has one. Honours `conditions` and weight.
+ */
+export interface GwMenuItemManifest extends GwManifest {
+	type: 'menuItem';
+	meta: { command: string; label?: string; icon?: string };
+}
+
+/**
  * Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS.
  * Two steps with a space between them make a chord: `Mod+K Mod+S`. The key for the space bar is `Space`.
  * Add `conditions` to limit where the binding applies. Use `Gw.Condition.EditorFocused` for keys the editor
@@ -182,6 +192,7 @@ export interface GwManifestTypes {
 	icons: GwIconsManifest;
 	keybinding: GwKeybindingManifest;
 	localization: GwLocalizationManifest;
+	menuItem: GwMenuItemManifest;
 	modal: GwModalManifest;
 	panel: GwPanelManifest;
 	setting: GwSettingManifest;
