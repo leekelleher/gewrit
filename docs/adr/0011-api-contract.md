@@ -1,6 +1,6 @@
 # 11. The server API is defined in OpenAPI and mocked with MSW
 
-Status: accepted (12-12-2026)
+Status: superseded by ADR 78 (20-12-2026)
 
 ## Context
 

@@ -1,7 +1,7 @@
 import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockServerApi, mountApp, settle, unmountApps } from '../test-utils.ts';
-import { extensions as storageHttp } from '../storage-http/index.ts';
+import type { FakeStorage } from '../test-utils.ts';
+import { fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documentBrowser } from './index.ts';
 import { hashOf, parseHash } from './url-hash.entry.ts';
@@ -10,25 +10,24 @@ const HELLO = '2026-09-02-hello-gewrit';
 const OLD = '2008-03-09-an-old-post';
 
 let app: GwAppElement;
-let server: ReturnType<typeof mockServerApi>;
+let storage: FakeStorage;
 
 const resetUrl = () => history.replaceState(null, '', `${location.pathname}${location.search}`);
 
 beforeEach(() => {
 	resetUrl();
-	server = mockServerApi();
+	storage = fakeStorage();
 });
 
 afterEach(async () => {
 	await app?.entryPoints.stop();
 	unmountApps();
-	server.restore();
 	resetUrl();
 });
 
 /** Mount the app with the document browser, and run its entry points. */
 async function boot(): Promise<GwEditorApi> {
-	app = await mountApp(...textarea, ...storageHttp, ...documentBrowser);
+	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
 	await app.entryPoints.start();
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	return app.editor.current.get()!;
@@ -88,7 +87,7 @@ describe('the URL hash', () => {
 
 	it('waits for the engine before it opens the document', async () => {
 		location.hash = `#blog/${OLD}`;
-		app = await mountApp(...storageHttp, ...documentBrowser);
+		app = await mountApp(...storage.extensions, ...documentBrowser);
 		await app.entryPoints.start();
 		await settle();
 		expect(state().id).toBeUndefined();
@@ -225,11 +224,7 @@ describe('the URL hash', () => {
 	});
 
 	it('does not start when the entry point ends while the first document loads', async () => {
-		const real = window.fetch;
-		window.fetch = async (...args) => {
-			await new Promise((resolve) => setTimeout(resolve, 50));
-			return real(...args);
-		};
+		storage.delay = 50;
 		location.hash = `#blog/${OLD}`;
 		await boot();
 		await app.entryPoints.stop();

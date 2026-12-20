@@ -21,6 +21,7 @@ export default mergeConfig(
 					'src/core/**/index.ts',
 					'src/packages/test-utils.ts',
 					'src/packages/*/index.ts',
+					'src/test-fixtures/**',
 				],
 				thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
 			},
@@ -31,22 +32,13 @@ export default mergeConfig(
 					test: {
 						name: 'browser',
 						include: ['src/**/*.test.ts'],
-						exclude: ['src/mocks/**', 'node_modules/**'],
+						exclude: ['node_modules/**'],
 						browser: {
 							enabled: true,
 							headless: true,
 							provider: playwright(),
 							instances: [{ browser: 'chromium' }],
 						},
-					},
-				},
-				{
-					// The API mock handlers are plain Request -> Response functions, so Node is enough.
-					extends: true,
-					test: {
-						name: 'mocks',
-						include: ['src/mocks/**/*.test.ts'],
-						environment: 'node',
 					},
 				},
 			],

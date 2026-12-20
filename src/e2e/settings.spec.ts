@@ -27,11 +27,10 @@ test('the value of the user wins over the value of the site', async ({ page }) =
 	await expect(toast(page)).toContainText('Hello, Grace!');
 });
 
-test('storage-http reads its server URL from the site settings', async ({ page }) => {
-	const requested = page.waitForRequest((request) => request.url().endsWith('/other-api/collections'));
-	await openApp(page, ['packages/textarea.js', 'packages/storage-http.js', 'packages/document-browser.js'], {
-		'storage-http.url': '/other-api/',
+test('storage-local reads its collections from the site settings', async ({ page }) => {
+	await openApp(page, ['packages/textarea.js', 'packages/storage-local.js', 'packages/document-browser.js'], {
+		'storage-local.collections': 'drafts, ideas',
 	});
 	await page.getByRole('button', { name: 'Documents' }).click();
-	await requested;
+	await expect(page.getByRole('combobox', { name: 'Collection' }).getByRole('option')).toHaveText(['drafts', 'ideas']);
 });

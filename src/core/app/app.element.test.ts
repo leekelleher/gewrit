@@ -318,6 +318,62 @@ describe('gw-app', () => {
 		error.mockRestore();
 	});
 
+	describe('boot', () => {
+		const packageUrl = (alias: string, withSetting = false) => {
+			const extensions = [
+				{ type: 'command', alias, name: alias },
+				...(withSetting
+					? [
+							{
+								type: 'setting',
+								alias: `${alias}.Setting`,
+								name: 'S',
+								meta: { key: 'test.boot', valueType: 'string', default: 'x', scope: 'site' },
+							},
+						]
+					: []),
+			];
+			const url = URL.createObjectURL(
+				new Blob([`export const name = 'p'; export const extensions = ${JSON.stringify(extensions)};`], {
+					type: 'text/javascript',
+				}),
+			);
+			return url;
+		};
+
+		it('configures the settings, loads the packages and starts the entry points, then sets the config', async () => {
+			const app = await mount(new GwAppElement());
+			const url = packageUrl('Test.Boot', true);
+			const order: string[] = [];
+			app.registry.register({
+				type: 'entryPoint',
+				alias: 'Test.Boot.Entry',
+				name: 'Entry',
+				api: async () => ({
+					default: {
+						onInit() {
+							order.push(`entry:${String(app.settings.get('test.boot'))}:${String(app.config)}`);
+						},
+					},
+				}),
+			});
+			const config = { packages: [url], settings: { 'test.boot': 'from-site' } };
+			await app.boot(config);
+			expect(app.registry.get('Test.Boot')).toBeDefined();
+			expect(order).toEqual(['entry:from-site:undefined']);
+			expect(app.config).toBe(config);
+			await app.entryPoints.stop();
+			URL.revokeObjectURL(url);
+		});
+
+		it('rejects a second boot', async () => {
+			const app = await mount(new GwAppElement());
+			await app.boot({ packages: [], settings: {} });
+			await expect(app.boot({ packages: [], settings: {} })).rejects.toThrow('The app has booted already.');
+			await app.entryPoints.stop();
+		});
+	});
+
 	it('shows notifications in the notification host', async () => {
 		const app = await mount(new GwAppElement());
 		app.notifications.add(document.createElement('div'));

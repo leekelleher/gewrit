@@ -3,10 +3,12 @@
 		"packages/textarea.js",
 		"packages/markdown.js",
 		"packages/theme.js",
-		"packages/storage-http.js",
 		"packages/storage-local.js",
 		"packages/document-browser.js",
 		"packages/utilities.js",
 		"packages/menu.js"
-	]
+	],
+	"settings": {
+		"storage-local.collections": "blog, notes"
+	}
 }

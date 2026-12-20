@@ -86,20 +86,29 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 **Exit:** the end-to-end tests cover the menu (`menu`).
 
+## Phase 10: storage and boot review — done
+
+- No server contract: OpenAPI, MSW and `storage-http` are gone. A back end is a `storageProvider` package ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
+- `storage-local` is the default. It reads its collections from the site setting `storage-local.collections` ([ADR 79](adr/0079-storage-local-collections.md)).
+- `app.boot(config)` runs the boot steps ([ADR 80](adr/0080-app-boot.md)).
+- Tests: a fake in-memory provider for unit tests, and localStorage seeds for end-to-end tests, from `src/test-fixtures/`.
+
+**Exit:** all tests pass on `storage-local` with seeded documents, and no code mentions MSW or OpenAPI.
+
 ## Next phases
 
-Each phase gets its own planning session when it starts. Phase 10 was planned together with phase 9.
+Each phase gets its own planning session when it starts.
 
-| #   | Phase                                                                                                                                                                                 |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10  | Storage and boot review: no OpenAPI and no MSW, `storage-local` as the default with a collections setting, the `storageProvider` contract as the repository layer, `app.boot(config)` |
-| 11  | A command palette                                                                                                                                                                     |
-| 12  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel                                                                               |
-| 13  | A front matter editor, media upload, custom schemas                                                                                                                                   |
-| 14  | A PHP server package: a `storageProvider` package and its PHP server                                                                                                                  |
-| 15  | Using Gewrit on leekelleher.com                                                                                                                                                       |
+| #   | Phase                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------- |
+| 11  | A command palette                                                                                       |
+| 12  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
+| 13  | A front matter editor, media upload, custom schemas                                                     |
+| 14  | A PHP server package: a `storageProvider` package and its PHP server                                    |
+| 15  | Using Gewrit on leekelleher.com                                                                         |
 
 ## Later (to assess)
 
 - Kinds (deferred from Phase 4, [ADR 36](adr/0036-no-kinds-yet.md)): there is no consumer yet.
 - A settings screen that renders the `setting` manifests.
+- Delete a document. The `storageProvider` contract has no `delete()` yet ([ADR 51](adr/0051-storage-provider-type.md)), so it needs a new ADR, a document manager method, a command with a confirm, and an implementation in each provider.

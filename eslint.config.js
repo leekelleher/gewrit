@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-	{ ignores: ['dist', 'coverage', 'test-results', 'playwright-report', 'src/public/mockServiceWorker.js'] },
+	{ ignores: ['dist', 'coverage', 'test-results', 'playwright-report'] },
 	js.configs.recommended,
 	tseslint.configs.recommended,
 	lit.configs['flat/recommended'],
@@ -12,7 +12,7 @@ export default tseslint.config(
 		languageOptions: { globals: { ...globals.browser } },
 	},
 	{
-		files: ['*.ts', '*.js', 'src/e2e/**/*.ts', 'src/mocks/**/*.ts'],
+		files: ['*.ts', '*.js', 'src/e2e/**/*.ts'],
 		languageOptions: { globals: { ...globals.node, ...globals.browser } },
 	},
 	{

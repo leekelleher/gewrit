@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { seedDocuments, storedIds } from './seed.ts';
 
 test.beforeEach(async ({ page }) => {
+	await seedDocuments(page);
 	await page.goto('/');
 	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
 	// The editor loads lazily, and takes the focus when it is ready.
@@ -15,12 +17,6 @@ async function open(page: Page, id: RegExp) {
 	await page.getByRole('button', { name: 'Documents' }).click();
 	await page.getByRole('button', { name: id }).click();
 }
-
-const ids = (page: Page, collection: string) =>
-	page.evaluate(
-		async (c) => ((await (await fetch(`/api/collections/${c}/documents`)).json()) as { id: string }[]).map((d) => d.id),
-		collection,
-	);
 
 test('browses the documents, opens one, and names it in the page title', async ({ page }) => {
 	await page.getByRole('button', { name: 'Documents' }).click();
@@ -67,7 +63,7 @@ test('creates a document with the id from its front matter', async ({ page }) =>
 	await page.keyboard.press('ControlOrMeta+S');
 	await expect(page.getByText('Saved.')).toBeVisible();
 	await expect(editor(page)).toHaveValue(/slug: my-new-post\n/);
-	expect(await ids(page, 'blog')).toEqual(
+	expect(await storedIds(page, 'blog')).toEqual(
 		expect.arrayContaining([expect.stringMatching(/^\d{4}-\d{2}-\d{2}-my-new-post$/)]),
 	);
 });
@@ -86,7 +82,7 @@ test('asks for a collection and an id when there is no front matter', async ({ p
 	await dialog.getByRole('textbox', { name: 'Id' }).fill('just-a-note');
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Saved.')).toBeVisible();
-	expect(await ids(page, 'notes')).toContain('just-a-note');
+	expect(await storedIds(page, 'notes')).toContain('just-a-note');
 	await expect(page).toHaveTitle('just-a-note — Gewrit');
 });
 
@@ -104,14 +100,13 @@ test('asks before it throws unsaved changes away', async ({ page }) => {
 	await expect(editor(page)).toHaveValue(/^---\ntitle: /);
 });
 
-test('asks what to do when the document changed on the server', async ({ page }) => {
+test('asks what to do when the document changed in the storage', async ({ page }) => {
 	await open(page, /2008-03-09-an-old-post/);
 	await page.evaluate(() =>
-		fetch('/api/collections/blog/documents/2008-03-09-an-old-post', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json', 'If-Match': '*' },
-			body: JSON.stringify({ text: 'Someone else was here.' }),
-		}),
+		localStorage.setItem(
+			'gewrit:local:blog/2008-03-09-an-old-post',
+			JSON.stringify({ text: 'Someone else was here.', version: 2 }),
+		),
 	);
 	await editor(page).click();
 	await page.keyboard.type('My text. ');
@@ -122,7 +117,7 @@ test('asks what to do when the document changed on the server', async ({ page })
 	await dialog.getByRole('button', { name: 'Overwrite' }).click();
 	await expect(page.getByText('Saved.')).toBeVisible();
 	const text = await page.evaluate(
-		async () => (await (await fetch('/api/collections/blog/documents/2008-03-09-an-old-post')).json()).text as string,
+		() => JSON.parse(localStorage.getItem('gewrit:local:blog/2008-03-09-an-old-post')!).text as string,
 	);
 	expect(text).toContain('My text. ');
 });

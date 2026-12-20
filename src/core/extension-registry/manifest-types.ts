@@ -144,7 +144,7 @@ export interface GwEntryPointManifest extends GwManifest {
 export type GwSettingValue = string | number | boolean;
 
 /**
- * A setting of a package. `meta.key` is the name to read it by, such as `storage-http.url`: start it with the name of the
+ * A setting of a package. `meta.key` is the name to read it by, such as `storage-local.collections`: start it with the name of the
  * package. The site owner sets the value in `gewrit.config.json` (`settings`). `scope: 'site'` means only the site owner
  * can; with `scope: 'user'` the user's own value wins. `meta.options` limits the allowed values.
  * `meta.label` is a term key (`#key`) for a settings screen.

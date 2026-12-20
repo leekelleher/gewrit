@@ -10,4 +10,11 @@ export const extensions: GwAnyManifest[] = [
 		name: 'This browser',
 		api: () => import('./local-provider.ts'),
 	},
+	{
+		type: 'setting',
+		alias: 'Gw.Setting.StorageLocal.Collections',
+		name: 'Collections',
+		// The site owner sets it in gewrit.config.json: the ids of the collections, separated by commas.
+		meta: { key: 'storage-local.collections', valueType: 'string', default: 'notes', scope: 'site' },
+	},
 ];

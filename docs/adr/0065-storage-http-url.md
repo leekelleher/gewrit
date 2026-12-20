@@ -1,6 +1,6 @@
 # 65. The server URL of storage-http is a setting
 
-Status: accepted (12-12-2026). Amends ADR 52.
+Status: superseded by ADR 78 (20-12-2026). Amended ADR 52.
 
 ## Context
 

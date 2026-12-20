@@ -6,7 +6,7 @@ An extensible editor shell. The core is an empty toolbar and an extension system
 
 ## Ideas
 
-- **A static client.** HTML, CSS and JavaScript only. The server is optional and can be written in any language. The HTTP contract is [`openapi.yaml`](src/api/openapi.yaml).
+- **A static client.** HTML, CSS and JavaScript only. The server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. Without one, documents stay in the browser.
 - **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, panels, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
 - **Minimal UI.** A full-window editor with a small toolbar at the top right, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
 
@@ -20,8 +20,8 @@ Requires Node 26 (see `.nvmrc`).
 npm install
 npx playwright install chromium   # once, for the tests
 
-npm run dev          # Vite, with the mock API (MSW)
-npm test             # unit tests (Vitest browser mode, plus Node for the mocks)
+npm run dev          # Vite
+npm test             # unit tests (Vitest browser mode)
 npm run test:coverage # the same, with the 100% coverage gate on src/core and src/packages
 npm run test:e2e     # end-to-end tests against the built app
 npm run lint

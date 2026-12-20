@@ -1,25 +1,24 @@
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deepQuery, mockServerApi, mountApp, unmountApps } from '../test-utils.ts';
-import { extensions as storageHttp } from '../storage-http/index.ts';
+import type { FakeStorage } from '../test-utils.ts';
+import { deepQuery, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documentBrowser } from './index.ts';
 import type { GwDocumentNameElement } from './document-name.element.ts';
 
 let app: GwAppElement;
 let editor: GwEditorApi;
-let server: ReturnType<typeof mockServerApi>;
+let storage: FakeStorage;
 
 beforeEach(async () => {
-	server = mockServerApi();
-	app = await mountApp(...textarea, ...storageHttp, ...documentBrowser);
+	storage = fakeStorage();
+	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;
 });
 
 afterEach(() => {
 	unmountApps();
-	server.restore();
 });
 
 /** The item in the header, once the slot rendered it. */

@@ -1,9 +1,14 @@
-import { GW_SETTINGS_CONTEXT, GwAppElement, GwExtensionRegistry, GwSettingsManager } from '@gewrit/core';
-import type { GwCommandContext, GwManifest, GwSettingValue } from '@gewrit/core';
-import { getResponse } from 'msw';
-import { seed } from '../mocks/fixtures.ts';
-import { createHandlers } from '../mocks/handlers.ts';
-import { MockStore } from '../mocks/store.ts';
+import {
+	GW_ANY_VERSION,
+	GW_SETTINGS_CONTEXT,
+	GwAppElement,
+	GwExtensionRegistry,
+	GwSettingsManager,
+	GwStorageError,
+	isDocumentId,
+} from '@gewrit/core';
+import type { GwAnyManifest, GwCommandContext, GwDocumentSummary, GwManifest, GwSettingValue } from '@gewrit/core';
+import { documents } from '../test-fixtures/documents.ts';
 
 /** Wait for pending microtasks and a frame, for example after a lazy element loader. */
 export function settle(): Promise<void> {
@@ -53,28 +58,87 @@ export function deepQuery<T extends Element = Element>(root: ParentNode, selecto
 	return null;
 }
 
-/**
- * Answer `fetch()` with the mock server API (`src/mocks`), over a fresh store. The page's base URL is the origin,
- * as it is for the real app. Returns the store and a function that undoes it.
- */
-export function mockServerApi(): { store: MockStore; restore: () => void } {
-	const store = new MockStore(seed);
-	const handlers = createHandlers(store);
-	const base = document.createElement('base');
-	base.href = `${location.origin}/`;
-	document.head.append(base);
-	const original = window.fetch;
-	window.fetch = async (input, init) => {
-		const response = await getResponse(handlers, new Request(input, init));
-		return response ?? Response.error();
+/** The message of the error that a failing fake storage throws. */
+export const FAKE_STORAGE_FAILURE = 'The fake storage failed.';
+
+export interface FakeStorage {
+	/** The manifests to register: a `storageProvider`. */
+	extensions: GwAnyManifest[];
+	/** The documents by collection and id. Tests read and change them. */
+	store: Map<string, Map<string, { text: string; version: number }>>;
+	/** While true, every call fails with a `failed` error that says `FAKE_STORAGE_FAILURE`. */
+	failing: boolean;
+	/** Every call waits this many milliseconds first. */
+	delay: number;
+}
+
+/** An in-memory `storageProvider`, with the documents of `src/test-fixtures`, for tests of code that uses storage. */
+export function fakeStorage(): FakeStorage {
+	const store: FakeStorage['store'] = new Map(
+		Object.entries(documents).map(([collection, docs]) => [
+			collection,
+			new Map(Object.entries(docs).map(([id, text]) => [id, { text, version: 1 }])),
+		]),
+	);
+	const fake: FakeStorage = { extensions: [], store, failing: false, delay: 0 };
+
+	/** Every call starts here: it waits, and fails when told to. */
+	const enter = async (collection?: string) => {
+		if (fake.delay) await new Promise((resolve) => setTimeout(resolve, fake.delay));
+		if (fake.failing) throw new GwStorageError('failed', FAKE_STORAGE_FAILURE);
+		if (collection !== undefined && !store.has(collection))
+			throw new GwStorageError('not-found', 'Collection not found');
+		return collection === undefined ? undefined : store.get(collection)!;
 	};
-	return {
-		store,
-		restore: () => {
-			window.fetch = original;
-			base.remove();
+
+	const provider = {
+		async collections() {
+			await enter();
+			return [...store.keys()].map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1) }));
+		},
+		async list(collection: string) {
+			const docs = (await enter(collection))!;
+			return [...docs]
+				.map(([id, { text }]): GwDocumentSummary => {
+					const date = id.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+					return { id, title: /^title:[ \t]*(.*)$/m.exec(text)?.[1] ?? '', ...(date ? { date } : {}) };
+				})
+				.sort((a, b) => b.id.localeCompare(a.id));
+		},
+		async read(collection: string, id: string) {
+			const doc = (await enter(collection))!.get(id);
+			if (!doc) throw new GwStorageError('not-found', 'Document not found');
+			return { id, text: doc.text, version: String(doc.version) };
+		},
+		async create(collection: string, id: string, text: string) {
+			const docs = (await enter(collection))!;
+			if (!isDocumentId(id))
+				throw new GwStorageError('invalid', 'The id may use letters, digits, dot, underscore and hyphen.');
+			if (docs.has(id)) throw new GwStorageError('exists', `Document already exists: ${id}`);
+			docs.set(id, { text, version: 1 });
+			return { version: '1' };
+		},
+		async save(collection: string, id: string, text: string, version: string) {
+			const doc = (await enter(collection))!.get(id);
+			if (!doc) throw new GwStorageError('not-found', 'Document not found');
+			if (version !== GW_ANY_VERSION && version !== String(doc.version)) {
+				throw new GwStorageError('conflict', 'It changed since it was read. Reload it.');
+			}
+			doc.text = text;
+			doc.version += 1;
+			return { version: String(doc.version) };
 		},
 	};
+
+	fake.extensions = [
+		{
+			type: 'storageProvider',
+			alias: 'Test.StorageProvider.Fake',
+			name: 'Fake storage',
+			api: async () => ({ default: () => provider }),
+		},
+	];
+	return fake;
 }
 
 /** Remove the apps added with `mountApp()`. Call it in `afterEach`. */

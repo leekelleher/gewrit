@@ -1,16 +1,13 @@
-import { GW_ANY_VERSION, GwStorageError, isDocumentId } from '@gewrit/core';
+import { GW_ANY_VERSION, GW_SETTINGS_CONTEXT, GwStorageError, isDocumentId } from '@gewrit/core';
 import type { GwCollection, GwDocumentSummary, GwStorageProviderApi, GwStorageProviderFactory } from '@gewrit/core';
 
 /**
  * Documents in `localStorage`, one entry per document: `gewrit:local:<collection>/<id>` holds `{ text, version }`.
- * The collections are the same two the mock server has, so that the app behaves the same with or without a server.
+ * The site names the collections with the `storage-local.collections` setting.
  */
 
 const PREFIX = 'gewrit:local:';
-const COLLECTIONS: GwCollection[] = [
-	{ id: 'blog', label: 'Blog' },
-	{ id: 'notes', label: 'Notes' },
-];
+const DEFAULT_COLLECTION = 'notes';
 
 interface Entry {
 	text: string;
@@ -19,8 +16,22 @@ interface Entry {
 
 const key = (collection: string, id: string): string => `${PREFIX}${collection}/${id}`;
 
-function requireCollection(collection: string): void {
-	if (!COLLECTIONS.some((c) => c.id === collection)) throw new GwStorageError('not-found', 'Collection not found');
+/** The collections of the setting: ids separated by commas. An id that cannot be in a URL is dropped. */
+function parseCollections(value: string): GwCollection[] {
+	const ids = new Set<string>();
+	for (const part of value.split(',')) {
+		const id = part.trim();
+		if (!id) continue;
+		if (isDocumentId(id)) ids.add(id);
+		else console.warn(`storage-local: the collection id "${id}" is not valid, and is ignored.`);
+	}
+	if (ids.size === 0) ids.add(DEFAULT_COLLECTION);
+	return [...ids].map((id) => ({ id, label: id }));
+}
+
+/** The provider fails with not-found for a collection the site did not name. */
+function requireCollection(collections: GwCollection[], collection: string): void {
+	if (!collections.some((c) => c.id === collection)) throw new GwStorageError('not-found', 'Collection not found');
 }
 
 /** The entry of a document. Whatever is in the browser storage may not be ours: it is checked. */
@@ -58,13 +69,13 @@ function summarise(id: string, text: string): GwDocumentSummary {
 	return { id, title: field(text, 'title'), ...(date ? { date } : {}) };
 }
 
-const api: GwStorageProviderApi = {
+const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 	async collections() {
-		return COLLECTIONS.map((c) => ({ ...c }));
+		return collections.map((c) => ({ ...c }));
 	},
 
 	async list(collection) {
-		requireCollection(collection);
+		requireCollection(collections, collection);
 		const prefix = key(collection, '');
 		const summaries: GwDocumentSummary[] = [];
 		for (let index = 0; index < localStorage.length; index++) {
@@ -81,14 +92,14 @@ const api: GwStorageProviderApi = {
 	},
 
 	async read(collection, id) {
-		requireCollection(collection);
+		requireCollection(collections, collection);
 		const entry = readEntry(collection, id);
 		if (!entry) throw new GwStorageError('not-found', 'Document not found');
 		return { id, text: entry.text, version: String(entry.version) };
 	},
 
 	async create(collection, id, text) {
-		requireCollection(collection);
+		requireCollection(collections, collection);
 		if (!isDocumentId(id)) {
 			throw new GwStorageError('invalid', 'The id may use letters, digits, dot, underscore and hyphen.');
 		}
@@ -98,7 +109,7 @@ const api: GwStorageProviderApi = {
 	},
 
 	async save(collection, id, text, version) {
-		requireCollection(collection);
+		requireCollection(collections, collection);
 		const entry = readEntry(collection, id);
 		if (!entry) throw new GwStorageError('not-found', 'Document not found');
 		if (version !== GW_ANY_VERSION && version !== String(entry.version)) {
@@ -107,8 +118,9 @@ const api: GwStorageProviderApi = {
 		writeEntry(collection, id, { text, version: entry.version + 1 });
 		return { version: String(entry.version + 1) };
 	},
-};
+});
 
-const create: GwStorageProviderFactory = () => api;
+const create: GwStorageProviderFactory = (ctx) =>
+	api(parseCollections(String(ctx.consume(GW_SETTINGS_CONTEXT).get('storage-local.collections'))));
 
 export default create;

@@ -8,10 +8,10 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 
 ## Commands
 
-- `npm run dev`: Vite dev server, with the mock API (MSW).
+- `npm run dev`: Vite dev server. Documents are kept in the browser (`storage-local`).
 - `npm run test:coverage`: the same tests, with a 100% coverage gate on `src/core` and `src/packages` (not the manifest-only `index.ts` files). Keep new code fully covered.
-- `npm test`: Vitest. The `browser` project (`src/**/*.test.ts`) runs in Chromium. The `mocks` project (`src/mocks/**/*.test.ts`) runs in Node.
-- `npm run test:e2e`: Playwright, against the built app with `VITE_MOCK_API=true`.
+- `npm test`: Vitest. It runs `src/**/*.test.ts` in Chromium.
+- `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`src/e2e/seed.ts`).
 - `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.
 
 ## Structure
@@ -19,9 +19,9 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 The repository root holds only configuration and docs. Vite's root is `src/` (`index.html`, `public/`).
 
 - `src/core/`: the core. Public API is the barrel `src/core/index.ts`.
-- `src/packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-http`, `storage-local`, `document-browser`, `utilities`, `menu`). They import from `@gewrit/core` only. A relative import into `src/core` fails lint. Each `index.ts` exports `name` and `extensions` (manifests only), is a build entry (`packages/<name>.js`), and is listed in `src/public/gewrit.config.json`. A new package folder needs a line there.
+- `src/packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-local`, `document-browser`, `utilities`, `menu`). They import from `@gewrit/core` only. A relative import into `src/core` fails lint. Each `index.ts` exports `name` and `extensions` (manifests only), is a build entry (`packages/<name>.js`), and is listed in `src/public/gewrit.config.json`. A new package folder needs a line there.
 - `examples/`: example extension packages in plain JavaScript, written the way an external author would. `docs/extending.md` is the author guide.
-- `src/api/openapi.yaml`: the source of truth for the server contract. `src/mocks/` holds the MSW handlers and fixtures for it.
+- `src/test-fixtures/`: the documents that unit tests (`fakeStorage()` in `src/packages/test-utils.ts`) and e2e tests (`seedDocuments()`) start with. There is no server contract: a back end is a `storageProvider` package (ADR 78).
 - `src/e2e/`: Playwright tests. `src/e2e/serve-fixtures.ts` serves `examples/` and `src/e2e/fixtures/` from another origin, so the tests load packages from a URL. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
 - `docs/adr/`: one short decision record per decision. Add a new ADR for a new decision; do not rewrite old ones (supersede them).
 

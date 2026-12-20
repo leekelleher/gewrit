@@ -34,7 +34,7 @@ export const extensions = [
 A complete example is in [`examples/hello/`](../examples/hello/index.js). [`examples/greeter/`](../examples/greeter/index.js) adds a setting and an entry point. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
 
 ```json
-{ "packages": ["https://example.com/hello/index.js"], "settings": { "storage-http.url": "/api/" } }
+{ "packages": ["https://example.com/hello/index.js"], "settings": { "storage-local.collections": "blog, notes" } }
 ```
 
 `settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped ([ADR 33](adr/0033-package-loading.md)).
@@ -243,7 +243,7 @@ const create: GwStorageProviderFactory = (ctx) => ({
 export default create;
 ```
 
-Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in providers are [`storage-http`](../src/packages/storage-http/) (the server API in [`openapi.yaml`](../src/api/openapi.yaml)) and [`storage-local`](../src/packages/storage-local/) (the browser).
+Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../src/packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 
 Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)` gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()` and `save()` ([ADR 50](adr/0050-document-manager.md)).
 

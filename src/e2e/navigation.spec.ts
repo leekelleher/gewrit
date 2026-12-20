@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { seedDocuments } from './seed.ts';
 
 // The exit test of Phase 8: the document is in the URL, the header names it, lists end on Enter, Tab indents
 // several lines, and the utilities package inserts text with chords.
@@ -10,6 +11,7 @@ const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
 const header = (page: Page) => page.locator('gw-app header .items');
 
 async function boot(page: Page, path = '/') {
+	await seedDocuments(page);
 	await page.goto(path);
 	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
 	// The editor loads lazily, and takes the focus when it is ready.
@@ -41,6 +43,7 @@ test.describe('the URL', () => {
 	});
 
 	test('a document that is not there is reported, and the hash goes', async ({ page }) => {
+		await seedDocuments(page);
 		await page.goto('/#blog/nope');
 		await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
 		await expect(page.locator('gw-notification-host [aria-live="polite"]')).toContainText('Document not found');

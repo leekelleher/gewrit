@@ -16,10 +16,9 @@ export default defineConfig({
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: [
 		{
-			// The build enables the MSW mock API, so the end-to-end tests need no server.
+			// The app keeps its documents in the browser (storage-local), so the end-to-end tests need no server.
 			command: `npm run build && npm run preview -- --port ${port} --strictPort`,
 			url: `http://localhost:${port}`,
-			env: { VITE_MOCK_API: 'true' },
 			reuseExistingServer: !process.env.CI,
 			timeout: 120_000,
 		},

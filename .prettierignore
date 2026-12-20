@@ -4,4 +4,3 @@ coverage
 test-results
 playwright-report
 package-lock.json
-src/public/mockServiceWorker.js

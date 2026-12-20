@@ -13,6 +13,7 @@ import type { GwCommandContext } from '../extension-registry/manifest-types.ts';
 import '../extension-slot/extension-slot.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
+import { loadPackages } from '../packages/load-packages.ts';
 import { showNotification } from '../notification/notify.ts';
 import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts';
 import { State } from '../state/state.ts';
@@ -213,6 +214,23 @@ export class GwAppElement extends LitElement {
 				element: () => import('../modal/confirm-modal.element.ts'),
 			},
 		]);
+	}
+
+	#booted = false;
+
+	/**
+	 * Start the app from its config: the settings, then the packages, then the entry points. Setting `config` last
+	 * tells the page that boot is done. An app boots once.
+	 */
+	async boot(config: GewritConfig): Promise<void> {
+		if (this.#booted) throw new Error('The app has booted already.');
+		this.#booted = true;
+		// The settings come first: the entry points and the providers read them.
+		this.settings.configure(config.settings);
+		await loadPackages(this.registry, config.packages);
+		// Wait for the entry points, so the page does not show before they ran (the theme, for example).
+		await this.entryPoints.start();
+		this.config = config;
 	}
 
 	override connectedCallback(): void {

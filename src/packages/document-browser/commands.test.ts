@@ -1,8 +1,8 @@
 import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { deepQuery, mockServerApi, mountApp, unmountApps } from '../test-utils.ts';
-import { extensions as storageHttp } from '../storage-http/index.ts';
+import type { FakeStorage } from '../test-utils.ts';
+import { deepQuery, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documentBrowser } from './index.ts';
 
@@ -10,11 +10,11 @@ const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
 
 let app: GwAppElement;
 let editor: GwEditorApi;
-let server: ReturnType<typeof mockServerApi>;
+let storage: FakeStorage;
 
 beforeEach(async () => {
-	server = mockServerApi();
-	app = await mountApp(...textarea, ...storageHttp, ...documentBrowser);
+	storage = fakeStorage();
+	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
 	// The engine loads lazily.
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;
@@ -22,7 +22,6 @@ beforeEach(async () => {
 
 afterEach(() => {
 	unmountApps();
-	server.restore();
 });
 
 const run = (alias: string) => app.commands.execute(`Gw.Command.Document.${alias}`, editor.element);
@@ -46,7 +45,7 @@ async function answerConfirm(button: 'confirm' | 'cancel') {
 
 const toasts = () => app.notifications.entries.get().map((e) => e.element as GwNotificationElement);
 
-const serverDocument = (collection: string, id: string) => server.store.collection(collection)!.documents.get(id);
+const serverDocument = (collection: string, id: string) => storage.store.get(collection)!.get(id);
 
 describe('Browse', () => {
 	it('lists the collections and the documents, and opens the one the user picks', async () => {
@@ -201,7 +200,7 @@ describe('Browse', () => {
 		const done = run('Browse');
 		const drawer = await modal('gw-document-browser');
 		await vi.waitFor(() => expect(drawer.shadowRoot!.querySelectorAll('li')).toHaveLength(3));
-		server.store.collection('blog')!.documents.delete('2026-09-02-hello-gewrit');
+		storage.store.get('blog')!.delete('2026-09-02-hello-gewrit');
 		drawer.shadowRoot!.querySelector<HTMLElement>('li button')!.click();
 		await done;
 		expect(toasts()).toHaveLength(1);
@@ -209,11 +208,11 @@ describe('Browse', () => {
 	});
 
 	it('shows the error when the documents cannot be listed', async () => {
-		window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+		storage.failing = true;
 		void run('Browse');
 		const drawer = await modal('gw-document-browser');
 		await vi.waitFor(() =>
-			expect(drawer.shadowRoot!.querySelector('.error')?.textContent).toContain('Could not reach the server.'),
+			expect(drawer.shadowRoot!.querySelector('.error')?.textContent).toContain(FAKE_STORAGE_FAILURE),
 		);
 		expect(drawer.shadowRoot!.querySelectorAll('li')).toHaveLength(0);
 	});
@@ -223,8 +222,7 @@ describe('Browse', () => {
 		const drawer = await modal('gw-document-browser');
 		await vi.waitFor(() => expect(drawer.shadowRoot!.querySelectorAll('li')).toHaveLength(3));
 		const select = drawer.shadowRoot!.querySelector('select')!;
-		server.store.collection('notes');
-		window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+		storage.failing = true;
 		select.value = 'notes';
 		select.dispatchEvent(new Event('change'));
 		await vi.waitFor(() => expect(drawer.shadowRoot!.querySelector('.error')).not.toBeNull());
@@ -377,7 +375,7 @@ describe('Save', () => {
 		const dialog = await modal('gw-document-save-as');
 		click(dialog, 'button[type=button]');
 		await done;
-		expect(server.store.collection('notes')!.documents.size).toBe(1);
+		expect(storage.store.get('notes')!.size).toBe(1);
 		expect(toasts()).toHaveLength(0);
 		expect(app.documents.state.get().id).toBeUndefined();
 	});
@@ -400,7 +398,7 @@ describe('Save', () => {
 	});
 
 	it('does not accept a question without a collection', async () => {
-		window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+		storage.failing = true;
 		editor.setText('Just a note');
 		void run('Save');
 		const dialog = await modal('gw-document-save-as');
@@ -492,9 +490,9 @@ describe('Save', () => {
 	it('says so when the server cannot be reached, and keeps the changes', async () => {
 		await app.documents.open('notes', 'scratch');
 		editor.setText('Changed text');
-		window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+		storage.failing = true;
 		await run('Save');
-		expect(toasts()[0]).toMatchObject({ message: 'Could not reach the server.', color: 'danger' });
+		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
 		expect(app.documents.dirty.get()).toBe(true);
 	});
 
@@ -503,9 +501,9 @@ describe('Save', () => {
 		await run('New');
 		const text = '---\ntitle: T\ndate: 2026-12-12\nslug: given\n---\n';
 		app.documents.newDocument('blog', text);
-		window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+		storage.failing = true;
 		await run('Save');
-		expect(toasts()[0]).toMatchObject({ message: 'Could not reach the server.', color: 'danger' });
+		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
 		expect(app.modals.entries.get()).toHaveLength(0);
 		expect(editor.getText()).toBe(text);
 	});

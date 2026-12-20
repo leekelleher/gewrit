@@ -4,7 +4,10 @@ import { extensions } from './index.ts';
 import { settingsContext } from '../test-utils.ts';
 import create from './local-provider.ts';
 
-const api = create(settingsContext([]));
+const COLLECTIONS = 'storage-local.collections';
+const providerWith = (value?: string) =>
+	create(settingsContext(extensions, value === undefined ? {} : { [COLLECTIONS]: value }));
+const api = providerWith('blog, notes');
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -13,17 +16,53 @@ afterEach(() => {
 });
 
 describe('storage-local', () => {
-	it('is a storage provider with the default weight, below storage-http', () => {
-		expect(extensions).toHaveLength(1);
+	it('is a storage provider with the default weight, and a site setting for its collections', () => {
+		expect(extensions).toHaveLength(2);
 		expect(extensions[0]).toMatchObject({ type: 'storageProvider', alias: 'Gw.StorageProvider.Local' });
 		expect(extensions[0]!.weight).toBeUndefined();
+		expect(extensions[1]).toMatchObject({
+			type: 'setting',
+			meta: { key: COLLECTIONS, valueType: 'string', default: 'notes', scope: 'site' },
+		});
 	});
 
-	it('has the collections of the mock server', async () => {
+	it('has the collections of the setting, labelled with their ids', async () => {
 		expect(await api.collections()).toEqual([
-			{ id: 'blog', label: 'Blog' },
-			{ id: 'notes', label: 'Notes' },
+			{ id: 'blog', label: 'blog' },
+			{ id: 'notes', label: 'notes' },
 		]);
+	});
+
+	it('has only the notes collection by default', async () => {
+		expect(await providerWith().collections()).toEqual([{ id: 'notes', label: 'notes' }]);
+		await expect(providerWith().list('blog')).rejects.toMatchObject({ kind: 'not-found' });
+	});
+
+	it('trims the ids, and drops empty and repeated ones', async () => {
+		expect(await providerWith(' b ,, a,b , ').collections()).toEqual([
+			{ id: 'b', label: 'b' },
+			{ id: 'a', label: 'a' },
+		]);
+	});
+
+	it('drops an id that cannot be in a URL, with a warning', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		expect(await providerWith('blog, my/bad, ..').collections()).toEqual([{ id: 'blog', label: 'blog' }]);
+		expect(warn).toHaveBeenCalledTimes(2);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('my/bad'));
+	});
+
+	it('falls back to notes when no id is left', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		expect(await providerWith(' , ').collections()).toEqual([{ id: 'notes', label: 'notes' }]);
+		expect(await providerWith('a/b').collections()).toEqual([{ id: 'notes', label: 'notes' }]);
+	});
+
+	it('lets two providers have different collections', async () => {
+		const other = providerWith('x');
+		await other.create('x', 'doc', 'In x');
+		expect((await other.list('x')).map((d) => d.id)).toEqual(['doc']);
+		await expect(api.list('x')).rejects.toMatchObject({ kind: 'not-found' });
 	});
 
 	it('creates and reads a document', async () => {

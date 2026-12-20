@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('the app boots with the mock API and renders the empty shell', async ({ page }) => {
+test('the app boots from its config and renders the empty shell', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text());
@@ -11,15 +11,12 @@ test('the app boots with the mock API and renders the empty shell', async ({ pag
 
 	await expect(page.locator('gw-app').getByRole('navigation', { name: 'Toolbar' })).toBeAttached();
 
-	// Boot is done when the config is loaded, which happens after the mock worker has started.
+	// Boot is done when the config is set, which happens after the packages and the entry points.
 	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
 
-	// The mock service worker answers the API.
-	const collections = await page.evaluate(async () => (await fetch('/api/collections')).json());
-	expect(collections).toEqual([
-		{ id: 'blog', label: 'Blog' },
-		{ id: 'notes', label: 'Notes' },
-	]);
+	// The storage package has the collections of the site config.
+	await page.getByRole('button', { name: 'Documents' }).click();
+	await expect(page.getByRole('combobox', { name: 'Collection' }).getByRole('option')).toHaveText(['blog', 'notes']);
 
 	expect(errors).toEqual([]);
 });

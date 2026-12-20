@@ -4,7 +4,7 @@ import type { GwSettingValue } from '../extension-registry/manifest-types.ts';
 export interface GewritConfig {
 	/** Package module URLs. Each module exports `{ name, extensions }`. */
 	packages: string[];
-	/** The values of the site for `setting` extensions, by key (`"storage-http.url": "/api/"`). */
+	/** The values of the site for `setting` extensions, by key (`"storage-local.collections": "blog, notes"`). */
 	settings: Record<string, GwSettingValue>;
 }
 

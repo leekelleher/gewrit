@@ -1,6 +1,6 @@
 # 57. storage-local keeps documents in the browser
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 79 makes the collections a setting.
 
 ## Context
 
