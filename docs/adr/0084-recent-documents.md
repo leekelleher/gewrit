@@ -1,6 +1,6 @@
 # 84. Recent documents
 
-Status: accepted (21-12-2026)
+Status: accepted (21-12-2026). The key is `gewrit:recent-documents` since 21-12-2026, as `gewrit:recent-commands` (ADR 85). The old key is not read.
 
 ## Context
 

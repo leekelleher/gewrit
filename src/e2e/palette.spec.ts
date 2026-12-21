@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { runCommand } from './commands.ts';
 import { seedDocuments } from './seed.ts';
 
 // The exit test of Phase 11: a palette runs every command and opens documents, the recent ones first.
@@ -166,4 +167,30 @@ test('the palette sits near the top, and a click outside it closes it', async ({
 	await page.mouse.click(5, viewport.height - 5);
 	await expect(search(page)).toHaveCount(0);
 	await expect(editor(page)).toBeFocused();
+});
+
+test('the commands list starts with the recent documents, above the recently used commands', async ({ page }) => {
+	for (const text of ['scratch', 'old post']) {
+		await page.keyboard.press('ControlOrMeta+P');
+		await search(page).fill(text);
+		await expect(options(page)).toHaveCount(1);
+		await page.keyboard.press('Enter');
+		await expect(search(page)).toHaveCount(0);
+	}
+	await // A command that leaves the document clean, so opening another one does not ask.
+	await runCommand(page, 'Toggle dark mode');
+
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	const headings = page.getByRole('group');
+	await expect(headings).toHaveCount(3);
+	await expect(headings.nth(0)).toHaveAccessibleName('Recent documents');
+	await expect(headings.nth(1)).toHaveAccessibleName('Recently used');
+	await expect(headings.nth(2)).toHaveAccessibleName('Other commands');
+	// The open document is not listed, the other one is.
+	await expect(headings.nth(0).getByRole('option')).toHaveCount(1);
+	await expect(headings.nth(0).getByRole('option')).toContainText('notes/scratch');
+
+	// Choosing it opens the document.
+	await headings.nth(0).getByRole('option').click();
+	await expect(page).toHaveTitle('scratch — Gewrit');
 });

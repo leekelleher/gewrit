@@ -104,6 +104,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - The palette lists commands in the order of their manifests, and the ones chosen last first, in a group of their own ([ADR 85](adr/0085-palette-command-order-and-recents.md), [86](adr/0086-palette-groups.md)).
 - The palette sits near the top and closes on a click outside it: a `top` layout and `lightDismiss` for modals ([ADR 87](adr/0087-modal-top-layout-and-light-dismiss.md)).
 - The palette is the entry point: the document, theme and menu toolbar buttons are gone ([ADR 88](adr/0088-palette-is-the-entry-point.md)).
+- The commands list starts with the recent documents ([ADR 90](adr/0090-recent-documents-in-the-commands-list.md)).
 - The `menu` package and the `menuItem` type are removed: the palette is the one list of commands ([ADR 89](adr/0089-remove-the-menu.md)).
 - Version 0.2.0 (Phases 1–10 are tagged 0.1.0).
 

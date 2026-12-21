@@ -1,6 +1,7 @@
 export default {
 	doc_browse: 'Documents',
 	doc_new: 'New document',
+	doc_recent: 'Recent documents',
 	doc_save: 'Save',
 	doc_collection: 'Collection',
 	doc_filter: 'Filter documents…',

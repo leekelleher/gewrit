@@ -4,7 +4,7 @@ import { readRecent, remember } from './recent.ts';
 
 /**
  * Every command, with its label, its icon and its shortcut. The ones that were chosen last come first, newest first,
- * under "Recently used". The others keep the order of the manifests: highest weight first, so a package can keep its
+ * under "Recently used", and the others under "Other commands" ("All commands" when none was chosen). They keep the order of the manifests: highest weight first, so a package can keep its
  * commands together. A command that cannot run now is not enabled.
  */
 const source: GwPaletteSourceApi = {
@@ -24,8 +24,8 @@ const source: GwPaletteSourceApi = {
 			.sort((a, b) => rank(a.alias) - rank(b.alias))
 			.map(({ alias, name, meta }): GwPaletteRow => ({
 				label: meta?.label ?? name,
-				// Without recent commands there is one list, and no headings.
-				group: recent.length === 0 ? undefined : recent.includes(alias) ? '#palette_recent' : '#palette_other',
+				// Always a heading: the source of the recent documents, above this one, has its own.
+				group: recent.includes(alias) ? '#palette_recent' : recent.length === 0 ? '#palette_all' : '#palette_other',
 				translate: true,
 				icon: meta?.icon,
 				shortcut: shortcutOf(bindings, alias),

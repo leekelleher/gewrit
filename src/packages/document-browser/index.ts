@@ -27,6 +27,16 @@ const documentsSource: GwPaletteSourceManifest = {
 	api: () => import('./documents-source.ts'),
 };
 
+/** The recent documents, at the top of the commands list. */
+const recentDocumentsSource: GwPaletteSourceManifest = {
+	type: 'paletteSource',
+	alias: 'Gw.PaletteSource.Documents.Recent',
+	name: 'Recent documents',
+	weight: 100,
+	meta: { prefix: '>' },
+	api: () => import('./recent-source.ts'),
+};
+
 export const extensions: GwAnyManifest[] = [
 	command('Browse', 'Browse documents', 'browse', '#doc_browse', 'folder'),
 	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
@@ -63,6 +73,7 @@ export const extensions: GwAnyManifest[] = [
 		api: () => import('./recent.entry.ts'),
 	},
 	documentsSource,
+	recentDocumentsSource,
 	{
 		type: 'modal',
 		alias: DOCUMENT_BROWSER_MODAL.alias,

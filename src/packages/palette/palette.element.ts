@@ -34,7 +34,7 @@ export class GwCommandPaletteElement extends LitElement {
 	static override styles = css`
 		:host {
 			display: block;
-			width: min(36rem, 90vw);
+			width: min(40rem, 90vw);
 			padding: 0.75rem;
 			box-sizing: border-box;
 		}
@@ -58,7 +58,7 @@ export class GwCommandPaletteElement extends LitElement {
 		}
 
 		#list {
-			max-height: min(20rem, 50vh);
+			max-height: min(27rem, 70vh);
 			margin-block-start: 0.5rem;
 			overflow-y: auto;
 		}

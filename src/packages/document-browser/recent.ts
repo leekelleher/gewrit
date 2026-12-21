@@ -1,7 +1,7 @@
 import type { DocumentRef } from './tokens.ts';
 
 /** Where the recent documents are kept, in `localStorage`. */
-export const RECENT_KEY = 'gewrit:recent';
+export const RECENT_KEY = 'gewrit:recent-documents';
 
 /** How many documents are kept. */
 export const RECENT_LIMIT = 10;

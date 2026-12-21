@@ -1,6 +1,6 @@
 # 86. Groups in the palette
 
-Status: accepted (21-12-2026)
+Status: accepted (21-12-2026). ADR 90: the commands always have a heading.
 
 ## Context
 

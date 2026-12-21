@@ -1,11 +1,7 @@
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/core';
-import type { GwPaletteRow, GwPaletteSourceApi } from '@gewrit/core';
-import { openDocument } from './actions.ts';
+import type { GwPaletteSourceApi } from '@gewrit/core';
+import { documentRow, sameDocument } from './document-row.ts';
 import { readRecent } from './recent.ts';
-import type { DocumentRef } from './tokens.ts';
-
-const sameDocument = (a: DocumentRef, b: Partial<DocumentRef>): boolean =>
-	a.collection === b.collection && a.id === b.id;
 
 /**
  * Every document of every collection, for the command palette. The ones opened or saved last come first (not the
@@ -33,12 +29,7 @@ const source: GwPaletteSourceApi = {
 		// The sort is stable: documents that are not recent keep their order.
 		all.sort((a, b) => rank(a) - rank(b));
 
-		return all.map(({ ref, title }): GwPaletteRow => ({
-			label: title || ref.id,
-			detail: `${ref.collection}/${ref.id}`,
-			icon: 'file',
-			run: (ctx) => openDocument(ctx.host, ctx.consume(GW_DOCUMENT_CONTEXT), ref),
-		}));
+		return all.map(({ ref, title }) => documentRow(ref, title));
 	},
 };
 

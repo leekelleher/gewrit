@@ -167,12 +167,12 @@ describe('the commands', () => {
 		openPalettes()[0]!.close();
 	});
 
-	it('has no headings when no command was chosen yet', async () => {
+	it('has one list, "All commands", when no command was chosen yet', async () => {
 		void openCommands();
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
-		expect(headings(element)).toEqual([]);
-		expect(element.renderRoot.querySelectorAll('ul[role="group"]')).toHaveLength(0);
+		expect(headings(element)).toEqual(['All commands']);
+		expect(element.renderRoot.querySelectorAll('ul[role="group"]')).toHaveLength(1);
 		openPalettes()[0]!.close();
 	});
 
