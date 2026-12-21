@@ -1,6 +1,6 @@
 export default {
 	palette_commands: 'Command palette',
-	palette_documents: 'Go to document',
+	palette_documents: 'Open document',
 	palette_empty: 'No matches.',
 	palette_failed: 'Some results could not be loaded.',
 	palette_loading: 'Loading…',

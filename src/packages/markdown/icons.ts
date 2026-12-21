@@ -1,0 +1,18 @@
+// The Markdown icons are from Lucide.
+// Lucide (https://lucide.dev) is licensed under the ISC licence, copyright (c) 2026 Lucide Icons and Contributors.
+// Derived from Feather (MIT licence, copyright (c) 2013-present Cole Bemis): "italic", "corner-down-left".
+// The full notices are in src/public/THIRD-PARTY-NOTICES.md.
+// Lucide draws with strokes: the svg has `fill="none"`, which the icon element leaves alone.
+const lucide = (body: string): string =>
+	`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
+export default {
+	bold: lucide('<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>'), // letter-b
+	italic: lucide(
+		'<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+	), // italic
+	indent: lucide('<path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m3 8 4 4-4 4"/>'), // list-indent-increase
+	unindent: lucide('<path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m7 8-4 4 4 4"/>'), // list-indent-decrease
+	tab: lucide('<path d="M17 12H3"/><path d="m11 18 6-6-6-6"/><path d="M21 5v14"/>'), // arrow-right-to-line
+	enter: lucide('<path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/>'), // corner-down-left
+};

@@ -28,7 +28,7 @@ const ALL_COMMANDS = [
 	'New document',
 	'Save',
 	'Command palette',
-	'Go to document',
+	'Open document',
 ];
 
 let app: GwAppElement;
@@ -395,8 +395,8 @@ describe('the commands', () => {
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
 		app.editor.current.set(undefined);
-		type(element, '>go to');
-		await listed(element, ['Go to document']);
+		type(element, '>open doc');
+		await listed(element, ['Open document']);
 		press(element, 'Enter');
 		// The row runs after the first palette closed: it opens the palette for documents.
 		await vi.waitFor(() => expect(openPalettes()).toHaveLength(1));

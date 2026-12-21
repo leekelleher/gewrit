@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountApp, settingsContext, unmountApps } from '../test-utils.ts';
 import entryPoint from './entry-point.ts';
+import icons from './icons.ts';
 import { extensions } from './index.ts';
 import { SCHEME_KEY } from './theme.ts';
 import toggle from './toggle-command.ts';
@@ -49,6 +50,13 @@ describe('the theme package, in the app', () => {
 		expect(getComputedStyle(app).colorScheme).toBe(token());
 		expect(app.settings.get(SCHEME_KEY)).toBe(token());
 		await app.entryPoints.stop();
+	});
+
+	it('has the icon of its command', () => {
+		expect(icons.moon).toContain('<svg');
+		expect(extensions.find((manifest) => manifest.alias === 'Gw.Command.Theme.Toggle')).toMatchObject({
+			meta: { icon: 'moon' },
+		});
 	});
 
 	it('has a command that toggles', () => {

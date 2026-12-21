@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { extensions as textarea } from '../textarea/index.ts';
 import { mountApp, unmountApps } from '../test-utils.ts';
 import { bold, enter } from './commands.ts';
+import icons from './icons.ts';
 import { extensions as markdown } from './index.ts';
 
 const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
@@ -115,5 +116,13 @@ describe('the markdown commands', () => {
 		} as unknown as GwCommandContext;
 		expect(() => bold.execute(ctx)).not.toThrow();
 		expect(() => enter.execute(ctx)).not.toThrow();
+	});
+});
+
+describe('the icons of the markdown commands', () => {
+	it('has an icon for each command, and all of them are drawn', () => {
+		const used = markdown.flatMap((manifest) => (manifest.type === 'command' ? [manifest.meta?.icon] : []));
+		expect(used).toEqual(['bold', 'italic', 'indent', 'unindent', 'tab', 'enter']);
+		for (const name of used) expect(icons[name as keyof typeof icons]).toContain('<svg');
 	});
 });

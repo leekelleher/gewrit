@@ -1,0 +1,58 @@
+# Third-party notices
+
+Gewrit is licensed under the MIT licence (see `LICENSE`). It contains the following work of others.
+
+## Lucide icons
+
+The icons in `src/packages/*/icons.ts` are from [Lucide](https://lucide.dev), apart from any that a file says it drew itself. The artwork is unchanged.
+
+```
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+### Icons derived from Feather
+
+Some Lucide icons are derived from [Feather](https://feathericons.com). Of those, Gewrit uses `plus`, `moon`, `clock`, `hash`, `key`, `lock`, `search`, `italic` and `corner-down-left`.
+
+```
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+## Scratchpad
+
+Some text transforms are ported from [Scratchpad](https://github.com/sesh/scratchpad), copyright 2017 Brenton Cleeland, under the ISC licence. The notice is in `src/packages/markdown/transforms.ts`.
+
+## EFF short word list
+
+The passphrase word list is the short word list #1 of the [Electronic Frontier Foundation](https://www.eff.org/dice), under a Creative Commons Attribution licence (CC BY 3.0 US). It is copied from Scratchpad without changes. The licence version is not checked against eff.org/copyright yet.

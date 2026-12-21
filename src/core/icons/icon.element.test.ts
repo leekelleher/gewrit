@@ -43,6 +43,19 @@ describe('GwIconElement', () => {
 		expect(icon.getAttribute('aria-hidden')).toBe('true');
 	});
 
+	it('fills an icon, unless its svg has a fill attribute', async () => {
+		registry.register(
+			icons('Set', {
+				filled: svg('filled'),
+				stroked: svg('stroked').replace('<svg', '<svg fill="none" stroke="currentColor"'),
+			}),
+		);
+		const fill = async (name: string) =>
+			getComputedStyle((await mountIcon(name)).renderRoot.querySelector('svg')!).fill;
+		expect(await fill('filled')).not.toBe('none');
+		expect(await fill('stroked')).toBe('none');
+	});
+
 	it('renders nothing for an unknown name', async () => {
 		registry.register(icons('Set', { bold: svg('bold') }));
 		const icon = await mountIcon('constructor');

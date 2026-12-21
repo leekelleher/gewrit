@@ -1,14 +1,28 @@
-// Drawn for Gewrit.
+// The icons of the utilities are from Lucide.
+// Lucide (https://lucide.dev) is licensed under the ISC licence, copyright (c) 2026 Lucide Icons and Contributors.
+// Derived from Feather (MIT licence, copyright (c) 2013-present Cole Bemis): "clock", "hash", "key", "lock".
+// The full notices are in src/public/THIRD-PARTY-NOTICES.md.
+// Lucide draws with strokes: the svg has `fill="none"`, which the icon element leaves alone.
+const lucide = (body: string): string =>
+	`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
 export default {
-	clock:
-		'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-1 3v6l4.2 2.5.8-1.4-3.5-2.1V7z"/></svg>',
-	hash: '<svg viewBox="0 0 24 24"><path d="M9.5 3 9 7H5v2h3.8l-.5 6H4v2h4.1l-.4 4h2l.4-4h4l-.4 4h2l.4-4H20v-2h-3.8l.5-6H21V7h-4.1l.4-4h-2l-.4 4h-4l.4-4zM10.8 9h4l-.5 6h-4z"/></svg>',
-	key: '<svg viewBox="0 0 24 24"><path d="M7 14a5 5 0 1 1 4.9-6H22v4h-2v3h-3v-3h-5.1A5 5 0 0 1 7 14zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>',
-	words: '<svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h8v2H3zm10 0h8v2h-8zM3 16h12v2H3z"/></svg>',
-	lock: '<svg viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9zM9 7a3 3 0 0 1 6 0v2H9zm-2 4h10v8H7z"/></svg>',
-	unlock:
-		'<svg viewBox="0 0 24 24"><path d="M17 9H9V7a3 3 0 0 1 5.8-1.1l1.9-.7A5 5 0 0 0 7 7v2H5v12h14V9zm0 2v8H7v-8z"/></svg>',
-	sort: '<svg viewBox="0 0 24 24"><path d="M8 3 4 7h3v10h2V7h3zm8 18 4-4h-3V7h-2v10h-3z"/></svg>',
-	shuffle:
-		'<svg viewBox="0 0 24 24"><path d="M4 6h3.6l8 10H20v-2l3 3-3 3v-2h-5.4l-8-10H4zm0 10h3.6l2-2.5 1.2 1.5L8.6 18H4zm11.6-8H20V6l3 3-3 3v-2h-4.4l-1.4 1.8-1.2-1.5z"/></svg>',
+	clock: lucide('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'), // clock
+	hash: lucide(
+		'<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
+	), // hash
+	key: lucide(
+		'<path d="m2 21 9.6-9.6"/><path d="m7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19"/><circle cx="15.5" cy="7.5" r="5.5"/>',
+	), // key
+	words: lucide(
+		'<circle cx="7" cy="12" r="3"/><path d="M10 9v6"/><circle cx="17" cy="12" r="3"/><path d="M14 7v8"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/>',
+	), // whole-word
+	lock: lucide('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'), // lock
+	unlock: lucide('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>'), // lock-open
+	sort: lucide(
+		'<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/><path d="M15 14h5l-5 6h5"/>',
+	), // arrow-down-a-z
+	shuffle: lucide(
+		'<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/>',
+	), // shuffle
 };

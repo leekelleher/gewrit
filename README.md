@@ -32,3 +32,7 @@ npm run build
 ## Licence
 
 [MIT](LICENSE)
+
+### Third-party notices
+
+The icons are from [Lucide](https://lucide.dev) (ISC, with some derived from Feather, MIT). Some text transforms are from [Scratchpad](https://github.com/sesh/scratchpad) (ISC), and the passphrase word list is the EFF's (CC BY 3.0 US). The notices are in [THIRD-PARTY-NOTICES.md](src/public/THIRD-PARTY-NOTICES.md), which the build copies to the site.

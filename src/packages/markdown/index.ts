@@ -10,11 +10,17 @@ type CommandName = keyof typeof commands;
  * The commands are small, so they load with the package. A command that edits text on Enter or Tab has to finish
  * before the next key press: a download in between would put the next characters in the wrong place.
  */
-const command = (alias: string, title: string, exportName: CommandName, label: string): GwCommandManifest => ({
+const command = (
+	alias: string,
+	title: string,
+	exportName: CommandName,
+	label: string,
+	icon: string,
+): GwCommandManifest => ({
 	type: 'command',
 	alias: `Gw.Command.Markdown.${alias}`,
 	name: title,
-	meta: { label },
+	meta: { label, icon },
 	api: async () => ({ default: commands[exportName] }),
 });
 
@@ -28,12 +34,12 @@ const keybinding = (alias: string, key: string, commandAlias: string): GwKeybind
 });
 
 export const extensions: GwAnyManifest[] = [
-	command('Bold', 'Bold', 'bold', '#markdown_bold'),
-	command('Italic', 'Italic', 'italic', '#markdown_italic'),
-	command('Indent', 'Indent line', 'indent', '#markdown_indent'),
-	command('Unindent', 'Unindent line', 'unindent', '#markdown_unindent'),
-	command('Tab', 'Insert indent', 'tab', '#markdown_tab'),
-	command('Enter', 'New line', 'enter', '#markdown_enter'),
+	command('Bold', 'Bold', 'bold', '#markdown_bold', 'bold'),
+	command('Italic', 'Italic', 'italic', '#markdown_italic', 'italic'),
+	command('Indent', 'Indent line', 'indent', '#markdown_indent', 'indent'),
+	command('Unindent', 'Unindent line', 'unindent', '#markdown_unindent', 'unindent'),
+	command('Tab', 'Insert indent', 'tab', '#markdown_tab', 'tab'),
+	command('Enter', 'New line', 'enter', '#markdown_enter', 'enter'),
 	keybinding('Bold', 'Mod+B', 'Bold'),
 	keybinding('Italic', 'Mod+I', 'Italic'),
 	keybinding('Indent', 'Mod+]', 'Indent'),
@@ -41,6 +47,12 @@ export const extensions: GwAnyManifest[] = [
 	keybinding('Tab', 'Tab', 'Tab'),
 	keybinding('UnindentTab', 'Shift+Tab', 'Unindent'),
 	keybinding('Enter', 'Enter', 'Enter'),
+	{
+		type: 'icons',
+		alias: 'Gw.Icons.Markdown',
+		name: 'Markdown icons',
+		icons: () => import('./icons.ts'),
+	},
 	{
 		type: 'localization',
 		alias: 'Gw.Localization.Markdown.En',
