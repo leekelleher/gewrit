@@ -20,15 +20,15 @@ export class GwConfirmModalElement extends LitElement {
 		}
 
 		:host([color='positive']) {
-			--gw-confirm-accent: #859900;
+			--gw-confirm-accent: var(--gw-positive);
 		}
 
 		:host([color='warning']) {
-			--gw-confirm-accent: #b58900;
+			--gw-confirm-accent: var(--gw-warning);
 		}
 
 		:host([color='danger']) {
-			--gw-confirm-accent: #dc322f;
+			--gw-confirm-accent: var(--gw-danger);
 		}
 
 		strong {

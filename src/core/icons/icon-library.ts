@@ -1,21 +1,7 @@
+import { loadOnce } from '../extension-registry/load-once.ts';
 import type { GwIconsManifest } from '../extension-registry/manifest-types.ts';
 
-const loaded = new WeakMap<GwIconsManifest, Promise<Record<string, string>>>();
-
-function load(manifest: GwIconsManifest): Promise<Record<string, string>> {
-	let pending = loaded.get(manifest);
-	if (!pending) {
-		pending = manifest.icons().then(
-			(module) => module.default,
-			(error: unknown) => {
-				console.error(`Could not load the icons "${manifest.alias}".`, error);
-				return {};
-			},
-		);
-		loaded.set(manifest, pending);
-	}
-	return pending;
-}
+const load = loadOnce<GwIconsManifest, Record<string, string>>('icons', (manifest) => manifest.icons(), {});
 
 /**
  * Load icon sets and merge them into one name → SVG map. Each set loads once.

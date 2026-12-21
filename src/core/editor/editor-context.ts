@@ -33,7 +33,7 @@ export interface GwEditorApi {
 }
 
 /**
- * Holds the active editor. The editor lives in the main region, but commands run from the toolbar and from keys,
+ * Holds the active editor. The editor lives in the main region, but commands run from the command palette, the toolbar and keys,
  * so the app provides this holder. An engine sets `current` when it connects, and clears it when it disconnects.
  * Read it with `consumeOnce(host, GW_EDITOR_CONTEXT).current.get()`: it is `undefined` while there is no editor.
  */

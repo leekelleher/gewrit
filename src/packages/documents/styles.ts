@@ -54,6 +54,6 @@ export const modalStyles = css`
 
 	.error {
 		margin: 0 0 0.75rem;
-		color: #dc322f;
+		color: var(--gw-danger);
 	}
 `;

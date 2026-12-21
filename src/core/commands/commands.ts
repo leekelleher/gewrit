@@ -3,6 +3,7 @@ import { createGwContext } from '../context/context.ts';
 import { hostContext } from '../context/host-context.ts';
 import type { GwCommandApi, GwHostContext, GwCommandManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { observeWhile } from '../state/observable.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
 import type { Unsubscribe } from '../state/state.ts';
@@ -45,29 +46,24 @@ export class GwCommandsManager {
 	 */
 	isEnabled(alias: string, host: HTMLElement): Observable<boolean> {
 		const state = new State(true);
-		return {
-			get: () => state.get(),
-			subscribe: (observer, options) => {
-				let stopped = false;
-				let stopInner: Unsubscribe | undefined;
-				void this.#api(alias).then((api) => {
-					if (stopped) return;
-					if (!api) return state.set(false);
-					try {
-						stopInner = api.isEnabled?.(this.#context(host)).subscribe((value) => state.set(value));
-					} catch (error) {
-						console.error(`The command "${alias}" could not report whether it is enabled.`, error);
-						state.set(false);
-					}
-				});
-				const stop = state.subscribe(observer, options);
-				return () => {
-					stopped = true;
-					stopInner?.();
-					stop();
-				};
-			},
-		};
+		return observeWhile(state, () => {
+			let stopped = false;
+			let stopInner: Unsubscribe | undefined;
+			void this.#api(alias).then((api) => {
+				if (stopped) return;
+				if (!api) return state.set(false);
+				try {
+					stopInner = api.isEnabled?.(this.#context(host)).subscribe((value) => state.set(value));
+				} catch (error) {
+					console.error(`The command "${alias}" could not report whether it is enabled.`, error);
+					state.set(false);
+				}
+			});
+			return () => {
+				stopped = true;
+				stopInner?.();
+			};
+		});
 	}
 
 	/**

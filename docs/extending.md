@@ -354,4 +354,4 @@ Shared APIs reach an element through contexts, not through singletons. `<gw-app>
 
 ### Colours
 
-The shell's colours are tokens: `--gw-bg`, `--gw-fg`, `--gw-surface` and `--gw-border`. Use them in your styles. The shell follows the system's light or dark scheme. A theme extension picks one by setting `--gw-color-scheme` (`light` or `dark`) on the page ([ADR 56](adr/0056-theme.md)).
+The shell's colours are tokens: `--gw-bg`, `--gw-fg`, `--gw-surface` and `--gw-border`, and the accents `--gw-positive`, `--gw-warning` and `--gw-danger` for what is good, risky or wrong. Use them in your styles. The shell follows the system's light or dark scheme. A theme extension picks one by setting `--gw-color-scheme` (`light` or `dark`) on the page ([ADR 56](adr/0056-theme.md)).

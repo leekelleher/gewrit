@@ -1,6 +1,6 @@
 import { createGwContext } from '../context/context.ts';
-import { GwOverlayList } from './overlay.ts';
-import type { GwOverlayEntry, GwOverlayHandle } from './overlay.ts';
+import { GwOverlayList } from '../app/overlay.ts';
+import type { GwOverlayEntry, GwOverlayHandle } from '../app/overlay.ts';
 
 /** `dialog` is centred. `top` is centred across, near the top. */
 export type GwModalLayout = 'dialog' | 'top';

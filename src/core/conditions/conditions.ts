@@ -1,7 +1,7 @@
 import type { GwConditionConfig, GwConditional, GwManifest } from '../extension-registry/manifest.ts';
 import type { GwHostContext, GwConditionManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
-import { shallowArrayEqual } from '../state/observable.ts';
+import { observeWhile, shallowArrayEqual } from '../state/observable.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
 import type { Unsubscribe } from '../state/state.ts';
@@ -16,49 +16,44 @@ function observeCondition(
 	ctx: GwHostContext,
 ): Observable<boolean> {
 	const state = new State(false);
-	return {
-		get: () => state.get(),
-		subscribe(observer, options) {
-			let current: GwConditionManifest | undefined;
-			let stopInner: Unsubscribe | undefined;
-			let generation = 0;
-			let warned = false;
-			const reset = (): void => {
-				generation++;
-				stopInner?.();
-				stopInner = undefined;
-				state.set(false);
-			};
-			const stopRegistry = registry.byType('condition').subscribe((manifests) => {
-				const next = manifests.find((manifest) => manifest.alias === config.alias);
-				if (next && next === current) return;
-				current = next;
-				reset();
-				if (!next) {
-					if (!warned) console.warn(`There is no condition "${config.alias}".`);
-					warned = true;
-					return;
-				}
-				const id = generation;
-				// Not `.then(a, b)`: a throw from the factory must fail closed as well.
-				void next
-					.api()
-					.then(({ default: factory }) => {
-						if (id === generation) stopInner = factory({ ...ctx, config }).subscribe((value) => state.set(value));
-					})
-					.catch((error: unknown) => {
-						console.error(`The condition "${config.alias}" failed.`, error);
-					});
-			});
-			const stop = state.subscribe(observer, options);
-			return () => {
-				generation++;
-				stopInner?.();
-				stopRegistry();
-				stop();
-			};
-		},
-	};
+	return observeWhile(state, () => {
+		let current: GwConditionManifest | undefined;
+		let stopInner: Unsubscribe | undefined;
+		let generation = 0;
+		let warned = false;
+		const reset = (): void => {
+			generation++;
+			stopInner?.();
+			stopInner = undefined;
+			state.set(false);
+		};
+		const stopRegistry = registry.byType('condition').subscribe((manifests) => {
+			const next = manifests.find((manifest) => manifest.alias === config.alias);
+			if (next && next === current) return;
+			current = next;
+			reset();
+			if (!next) {
+				if (!warned) console.warn(`There is no condition "${config.alias}".`);
+				warned = true;
+				return;
+			}
+			const id = generation;
+			// Not `.then(a, b)`: a throw from the factory must fail closed as well.
+			void next
+				.api()
+				.then(({ default: factory }) => {
+					if (id === generation) stopInner = factory({ ...ctx, config }).subscribe((value) => state.set(value));
+				})
+				.catch((error: unknown) => {
+					console.error(`The condition "${config.alias}" failed.`, error);
+				});
+		});
+		return () => {
+			generation++;
+			stopInner?.();
+			stopRegistry();
+		};
+	});
 }
 
 const hasConditions = (manifest: GwConditional): boolean => !!manifest.conditions?.length;
@@ -75,19 +70,14 @@ export function observeConditions(
 	if (!conditions?.length) return new State(true);
 	const each = conditions.map((config) => observeCondition(registry, config, ctx));
 	const state = new State(false);
-	return {
-		get: () => state.get(),
-		subscribe(observer, options) {
-			const update = (): void => state.set(each.every((condition) => condition.get()));
-			const stops = each.map((condition) => condition.subscribe(update, { immediate: false }));
-			update();
-			const stop = state.subscribe(observer, options);
-			return () => {
-				stop();
-				for (const stopCondition of stops) stopCondition();
-			};
-		},
-	};
+	return observeWhile(state, () => {
+		const update = (): void => state.set(each.every((condition) => condition.get()));
+		const stops = each.map((condition) => condition.subscribe(update, { immediate: false }));
+		update();
+		return () => {
+			for (const stopCondition of stops) stopCondition();
+		};
+	});
 }
 
 /**
@@ -105,47 +95,42 @@ export function observeActive<T extends GwManifest & GwConditional>(
 			.get()
 			.filter((manifest) => !hasConditions(manifest)),
 	);
-	return {
-		get: () => state.get(),
-		subscribe(observer, options) {
-			// A manifest with conditions has an entry. It stays hidden until its conditions say true.
-			const stops = new Map<T, Unsubscribe>();
-			const visible = new Map<T, boolean>();
-			let list: readonly T[] = [];
-			const publish = (): void => {
-				const next = list.filter((manifest) => visible.get(manifest) ?? true);
-				if (!shallowArrayEqual(state.get(), next)) state.set(next);
-			};
-			const stopRegistry = registry.byType<T>(type).subscribe((manifests) => {
-				list = manifests;
-				for (const [manifest, stop] of stops) {
-					if (manifests.includes(manifest)) continue;
-					stop();
-					stops.delete(manifest);
-					visible.delete(manifest);
-				}
-				for (const manifest of manifests) {
-					if (!hasConditions(manifest) || stops.has(manifest)) continue;
-					// Hidden until the conditions answer. The first answer arrives before `subscribe` returns.
-					visible.set(manifest, false);
-					stops.set(
-						manifest,
-						observeConditions(registry, manifest.conditions, ctx).subscribe((value) => {
-							visible.set(manifest, value);
-							publish();
-						}),
-					);
-				}
-				publish();
-			});
-			const stop = state.subscribe(observer, options);
-			return () => {
+	return observeWhile(state, () => {
+		// A manifest with conditions has an entry. It stays hidden until its conditions say true.
+		const stops = new Map<T, Unsubscribe>();
+		const visible = new Map<T, boolean>();
+		let list: readonly T[] = [];
+		const publish = (): void => {
+			const next = list.filter((manifest) => visible.get(manifest) ?? true);
+			if (!shallowArrayEqual(state.get(), next)) state.set(next);
+		};
+		const stopRegistry = registry.byType<T>(type).subscribe((manifests) => {
+			list = manifests;
+			for (const [manifest, stop] of stops) {
+				if (manifests.includes(manifest)) continue;
 				stop();
-				stopRegistry();
-				for (const stopConditions of stops.values()) stopConditions();
-			};
-		},
-	};
+				stops.delete(manifest);
+				visible.delete(manifest);
+			}
+			for (const manifest of manifests) {
+				if (!hasConditions(manifest) || stops.has(manifest)) continue;
+				// Hidden until the conditions answer. The first answer arrives before `subscribe` returns.
+				visible.set(manifest, false);
+				stops.set(
+					manifest,
+					observeConditions(registry, manifest.conditions, ctx).subscribe((value) => {
+						visible.set(manifest, value);
+						publish();
+					}),
+				);
+			}
+			publish();
+		});
+		return () => {
+			stopRegistry();
+			for (const stopConditions of stops.values()) stopConditions();
+		};
+	});
 }
 
 /**

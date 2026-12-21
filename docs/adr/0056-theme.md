@@ -1,6 +1,6 @@
 # 56. The theme package and the color-scheme token
 
-Status: accepted (12-12-2026). ADR 64 replaces the toolbar element and the storage key.
+Status: accepted (12-12-2026). ADR 64 replaces the toolbar element and the storage key. ADR 99 adds the accent tokens.
 
 ## Context
 

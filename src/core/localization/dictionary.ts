@@ -1,23 +1,9 @@
+import { loadOnce } from '../extension-registry/load-once.ts';
 import type { GwLocalizationManifest, GwLocalizationTerm } from '../extension-registry/manifest-types.ts';
 
 export type GwDictionary = Record<string, GwLocalizationTerm>;
 
-const loaded = new WeakMap<GwLocalizationManifest, Promise<GwDictionary>>();
-
-function load(manifest: GwLocalizationManifest): Promise<GwDictionary> {
-	let pending = loaded.get(manifest);
-	if (!pending) {
-		pending = manifest.localizations().then(
-			(module) => module.default,
-			(error: unknown) => {
-				console.error(`Could not load the localization "${manifest.alias}".`, error);
-				return {};
-			},
-		);
-		loaded.set(manifest, pending);
-	}
-	return pending;
-}
+const load = loadOnce<GwLocalizationManifest, GwDictionary>('localization', (manifest) => manifest.localizations(), {});
 
 /** The cultures to try for `da-DK`, most specific first: `da-dk`, `da`, then the fallback `en`. */
 export function cultureChain(culture: string): string[] {

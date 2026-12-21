@@ -25,15 +25,15 @@ export class GwNotificationElement extends LitElement {
 		}
 
 		:host([color='positive']) {
-			--gw-notification-accent: #859900;
+			--gw-notification-accent: var(--gw-positive);
 		}
 
 		:host([color='warning']) {
-			--gw-notification-accent: #b58900;
+			--gw-notification-accent: var(--gw-warning);
 		}
 
 		:host([color='danger']) {
-			--gw-notification-accent: #dc322f;
+			--gw-notification-accent: var(--gw-danger);
 		}
 
 		.text {

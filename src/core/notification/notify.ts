@@ -1,6 +1,6 @@
 import { consumeOnce } from '../context/consume-once.ts';
-import { GW_NOTIFICATION_MANAGER_CONTEXT } from '../app/notification-manager.ts';
-import type { GwNotificationManager } from '../app/notification-manager.ts';
+import { GW_NOTIFICATION_MANAGER_CONTEXT } from './notification-manager.ts';
+import type { GwNotificationManager } from './notification-manager.ts';
 import type { GwOverlayHandle } from '../app/overlay.ts';
 import { GwNotificationElement } from './notification.element.ts';
 import type { GwNotificationColor } from './notification.element.ts';

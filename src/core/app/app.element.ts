@@ -18,14 +18,14 @@ import { loadPackages } from '../packages/load-packages.ts';
 import { showNotification } from '../notification/notify.ts';
 import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts';
 import { State } from '../state/state.ts';
-import './modal-host.element.ts';
-import './notification-host.element.ts';
-import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './modal-manager.ts';
-import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './notification-manager.ts';
+import '../modal/modal-host.element.ts';
+import '../notification/notification-host.element.ts';
+import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from '../modal/modal-manager.ts';
+import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from '../notification/notification-manager.ts';
 
 /**
  * The app shell. It owns the registry, the commands and the overlay managers, and provides them as contexts.
- * Its regions are extension slots: a toolbar, an editor, and the modal and notification hosts.
+ * Its regions are extension slots: a header, a toolbar, an editor and a footer. The modal and notification hosts sit on top.
  */
 export class GwAppElement extends LitElement {
 	static override properties = {
@@ -79,6 +79,10 @@ export class GwAppElement extends LitElement {
 			--gw-fg: light-dark(#002b36, #eee8d5);
 			--gw-surface: light-dark(#fdf6e3, #073642);
 			--gw-border: light-dark(#93a1a1, #586e75);
+			/* The Solarized accents read well on both backgrounds. They colour what is good, risky or wrong. */
+			--gw-positive: #859900;
+			--gw-warning: #b58900;
+			--gw-danger: #dc322f;
 
 			display: flex;
 			flex-direction: column;

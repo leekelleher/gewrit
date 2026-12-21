@@ -130,7 +130,7 @@ export class GwCommandPaletteElement extends LitElement {
 		}
 
 		.error {
-			color: #dc322f;
+			color: var(--gw-danger);
 			opacity: 1;
 		}
 	`;

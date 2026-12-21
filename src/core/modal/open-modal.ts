@@ -1,8 +1,8 @@
 import { consumeOnce } from '../context/consume-once.ts';
 import type { GwModalManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
-import { GW_MODAL_MANAGER_CONTEXT } from '../app/modal-manager.ts';
-import type { GwModalEntry, GwModalOptions } from '../app/modal-manager.ts';
+import { GW_MODAL_MANAGER_CONTEXT } from './modal-manager.ts';
+import type { GwModalEntry, GwModalOptions } from './modal-manager.ts';
 
 /**
  * Names a `modal` extension, and carries the types of its data and its result.

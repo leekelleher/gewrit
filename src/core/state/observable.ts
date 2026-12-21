@@ -13,6 +13,24 @@ export function shallowArrayEqual<T>(a: readonly T[], b: readonly T[]): boolean 
 }
 
 /**
+ * An observable of `state` that does some work while it has an observer. `start` runs for each subscription, before
+ * the observer gets the first value, and returns the function that ends the work.
+ */
+export function observeWhile<T>(state: State<T>, start: () => Unsubscribe): Observable<T> {
+	return {
+		get: () => state.get(),
+		subscribe(observer, options) {
+			const end = start();
+			const stop = state.subscribe(observer, options);
+			return () => {
+				stop();
+				end();
+			};
+		},
+	};
+}
+
+/**
  * Derive an observable from another one. The result only notifies when `equals` says the derived value changed.
  * It reads the source lazily on `get()`, and it follows the source only while it has observers.
  */

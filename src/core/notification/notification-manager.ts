@@ -1,6 +1,6 @@
 import { createGwContext } from '../context/context.ts';
-import { GwOverlayList } from './overlay.ts';
-import type { GwOverlayEntry, GwOverlayHandle } from './overlay.ts';
+import { GwOverlayList } from '../app/overlay.ts';
+import type { GwOverlayEntry, GwOverlayHandle } from '../app/overlay.ts';
 
 export interface GwNotificationOptions {
 	/** Close after this many milliseconds. Without it, the notification stays until it is closed. */

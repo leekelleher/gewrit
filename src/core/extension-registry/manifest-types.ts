@@ -26,7 +26,7 @@ export interface GwCommandApi {
 }
 
 /**
- * Something the user can do, by alias: from a toolbar button, a keybinding, the command palette, or code.
+ * Something the user can do, by alias: from the command palette, a toolbar button, a keybinding, or code.
  * `meta.label` is its text, and can be a term key (`#key`); the palette falls back to `name`. `meta.icon` is an icon
  * name. A toolbar item that has no label or icon of its own uses these.
  */

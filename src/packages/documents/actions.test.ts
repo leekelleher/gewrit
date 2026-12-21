@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { messageOf } from './errors.ts';
+import { messageOf } from './actions.ts';
 
 describe('messageOf', () => {
 	it('takes the message of an error', () => {

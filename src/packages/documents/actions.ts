@@ -1,8 +1,10 @@
 import { confirm, GwStorageError, stay } from '@gewrit/core';
 import type { GwDocumentManager, GwEditorApi } from '@gewrit/core';
-import { messageOf } from './errors.ts';
 import { newDocumentTemplate } from './front-matter.ts';
 import type { DocumentRef } from './tokens.ts';
+
+/** The text to show for anything that was thrown. */
+export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Say what went wrong, and keep saying it until the user closes the message. */
 export function report(host: HTMLElement, error: unknown): void {
