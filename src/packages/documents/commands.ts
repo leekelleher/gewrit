@@ -1,5 +1,6 @@
 import {
 	applyEdit,
+	confirm,
 	editorCommand,
 	GW_DOCUMENT_CONTEXT,
 	GwStorageError,
@@ -99,6 +100,30 @@ async function saveNew({ host }: GwHostContext, editor: GwEditorApi, documents: 
 	await documents.save(picked);
 	return true;
 }
+
+/**
+ * Delete the open document, after the user confirms. The editor then holds a new document. A failure is reported, and
+ * nothing changes: a conflict is one too, so a document that changed on the server stays. The command is only there
+ * while a saved document is open.
+ */
+export const deleteDocument = editorCommand(async (editor, { host, consume }) => {
+	const documents = consume(GW_DOCUMENT_CONTEXT);
+	const confirmed = await confirm(host, {
+		headline: '#doc_delete_headline',
+		message: '#doc_delete_message',
+		confirmLabel: '#doc_delete_confirm',
+		color: 'danger',
+	});
+	if (!confirmed) return;
+	try {
+		await documents.delete();
+	} catch (error) {
+		report(host, error);
+		return;
+	}
+	startNewDocument(documents, editor);
+	peek(host, { message: '#doc_deleted', color: 'positive' });
+});
 
 /** Open the palette for the documents: the sources that have no prefix. */
 export const openDocument: GwCommandApi = { execute: (ctx) => openPalette(ctx, '') };

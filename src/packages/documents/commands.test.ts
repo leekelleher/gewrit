@@ -382,3 +382,69 @@ describe('Save', () => {
 		});
 	});
 });
+
+describe('Delete', () => {
+	it('is only there while a saved document is open', async () => {
+		const seen: boolean[] = [];
+		const stop = app.commands
+			.isAvailable('Gw.Command.Document.Delete', editor.element)
+			.subscribe((value) => seen.push(value));
+		await vi.waitFor(() => expect(seen.at(-1)).toBe(false));
+		expect(await run('Delete')).toBe(false);
+		await app.documents.open('notes', 'scratch');
+		await vi.waitFor(() => expect(seen.at(-1)).toBe(true));
+		app.documents.newDocument('notes');
+		await vi.waitFor(() => expect(seen.at(-1)).toBe(false));
+		stop();
+	});
+
+	it('deletes the open document after the user confirms, and puts a new one in the editor', async () => {
+		await app.documents.open('notes', 'scratch');
+		const done = run('Delete');
+		await answerConfirm('confirm');
+		await done;
+		expect(serverDocument('notes', 'scratch')).toBeUndefined();
+		expect(app.documents.state.get()).toMatchObject({ collection: 'notes' });
+		expect(app.documents.state.get().id).toBeUndefined();
+		expect(editor.getText()).toContain('title: ');
+		expect(statuses()[0]).toMatchObject({ message: '#doc_deleted', color: 'positive' });
+		expect(toasts()).toHaveLength(0);
+	});
+
+	it('asks first, in a danger question, and keeps the document when the user cancels', async () => {
+		await app.documents.open('notes', 'scratch');
+		const done = run('Delete');
+		const confirm = await modal('gw-confirm-modal');
+		expect(confirm.shadowRoot!.querySelector('button.confirm')?.textContent?.trim()).toBe('Delete');
+		await answerConfirm('cancel');
+		await done;
+		expect(serverDocument('notes', 'scratch')).toBeDefined();
+		expect(app.documents.state.get()).toMatchObject({ collection: 'notes', id: 'scratch' });
+		expect(editor.getText()).toBe('Just some text.\n');
+		expect(statuses()).toHaveLength(0);
+	});
+
+	it('reports a document that changed on the server, and keeps it', async () => {
+		await app.documents.open('notes', 'scratch');
+		serverDocument('notes', 'scratch')!.version += 1;
+		const done = run('Delete');
+		await answerConfirm('confirm');
+		await done;
+		expect(serverDocument('notes', 'scratch')).toBeDefined();
+		expect(app.documents.state.get()).toMatchObject({ id: 'scratch' });
+		expect(toasts()[0]).toMatchObject({ color: 'danger' });
+		expect(statuses()).toHaveLength(0);
+	});
+
+	it('reports a storage that fails, and keeps the document open', async () => {
+		await app.documents.open('notes', 'scratch');
+		const done = run('Delete');
+		await answerConfirm('confirm');
+		storage.failing = true;
+		await done;
+		storage.failing = false;
+		expect(serverDocument('notes', 'scratch')).toBeDefined();
+		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
+		expect(app.documents.state.get()).toMatchObject({ id: 'scratch' });
+	});
+});

@@ -30,6 +30,7 @@ function fakeProvider(): { [K in keyof GwStorageProviderApi]: ReturnType<typeof 
 		read: vi.fn().mockResolvedValue({ id: 'a', text: 'Text of a', version: 'v1' }),
 		create: vi.fn().mockResolvedValue({ version: 'v1' }),
 		save: vi.fn().mockResolvedValue({ version: 'v2' }),
+		delete: vi.fn().mockResolvedValue(undefined),
 	};
 }
 
@@ -318,6 +319,50 @@ describe('GwDocumentManager', () => {
 			provider.create.mockRejectedValue(new GwStorageError('exists', 'Taken'));
 			await expect(manager.save({ id: 'a' })).rejects.toMatchObject({ kind: 'exists' });
 			expect(manager.state.get().id).toBeUndefined();
+		});
+	});
+
+	describe('delete', () => {
+		it('deletes the open document with the version it was read at, and keeps its text as a document not saved', async () => {
+			await manager.open('blog', 'a');
+			await manager.delete();
+			expect(provider.delete).toHaveBeenCalledWith('blog', 'a', 'v1');
+			expect(manager.state.get()).toEqual({ collection: 'blog', baseline: '' });
+			expect(editor.getText()).toBe('Text of a');
+			expect(manager.dirty.get()).toBe(true);
+		});
+
+		it('skips the version check when it is forced', async () => {
+			await manager.open('blog', 'a');
+			await manager.delete({ force: true });
+			expect(provider.delete).toHaveBeenCalledWith('blog', 'a', GW_ANY_VERSION);
+		});
+
+		it('needs a saved document', async () => {
+			manager.newDocument('blog');
+			await expect(manager.delete()).rejects.toMatchObject({ kind: 'invalid' });
+			expect(provider.delete).not.toHaveBeenCalled();
+		});
+
+		it('keeps the document open when the provider refuses', async () => {
+			await manager.open('blog', 'a');
+			provider.delete.mockRejectedValue(new GwStorageError('conflict', 'Changed'));
+			await expect(manager.delete()).rejects.toMatchObject({ kind: 'conflict' });
+			expect(manager.state.get()).toMatchObject({ collection: 'blog', id: 'a', version: 'v1' });
+		});
+
+		it('leaves the state alone when another document was opened while it ran', async () => {
+			await manager.open('blog', 'a');
+			let release!: () => void;
+			provider.delete.mockReturnValue(new Promise<void>((resolve) => (release = resolve)));
+			const done = manager.delete();
+			// The provider loads first: the call to it comes a moment later.
+			await vi.waitFor(() => expect(provider.delete).toHaveBeenCalled());
+			provider.read.mockResolvedValue({ id: 'b', text: 'Text of b', version: 'v7' });
+			await manager.open('blog', 'b');
+			release();
+			await done;
+			expect(manager.state.get()).toMatchObject({ collection: 'blog', id: 'b' });
 		});
 	});
 

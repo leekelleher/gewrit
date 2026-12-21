@@ -24,7 +24,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ### Icons derived from Feather
 
-Some Lucide icons are derived from [Feather](https://feathericons.com). Of those, Gewrit uses `plus`, `moon`, `clock`, `hash`, `key`, `lock`, `search`, `italic` and `corner-down-left`.
+Some Lucide icons are derived from [Feather](https://feathericons.com). Of those, Gewrit uses `plus`, `moon`, `clock`, `hash`, `key`, `lock`, `search`, `italic`, `corner-down-left` and `trash-2`.
 
 ```
 Copyright (c) 2013-present Cole Bemis

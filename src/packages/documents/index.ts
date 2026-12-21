@@ -5,17 +5,22 @@ import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 /** Open, create and save documents, through the storage provider of the app. The command palette lists them. */
 export const name = 'Documents';
 
+/** True while the document that is open is a saved one. */
+const SAVED_CONDITION = 'Gw.Condition.Document.Saved';
+
 const command = (
 	alias: string,
 	title: string,
 	exportName: keyof typeof commands,
 	label: string,
 	icon: string,
+	conditions?: GwCommandManifest['conditions'],
 ): GwCommandManifest => ({
 	type: 'command',
 	alias: `Gw.Command.Document.${alias}`,
 	name: title,
 	meta: { label, icon },
+	...(conditions ? { conditions } : {}),
 	api: async () => ({ default: commands[exportName] }),
 });
 
@@ -41,6 +46,14 @@ export const extensions: GwAnyManifest[] = [
 	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
 	command('Save', 'Save document', 'save', '#doc_save', 'save'),
 	command('Open', 'Open document', 'openDocument', '#doc_open', 'search'),
+	// Only while a saved document is open: there is nothing to delete in a new one.
+	command('Delete', 'Delete document', 'deleteDocument', '#doc_delete', 'trash', [{ alias: SAVED_CONDITION }]),
+	{
+		type: 'condition',
+		alias: SAVED_CONDITION,
+		name: 'Document saved',
+		api: () => import('./saved.condition.ts'),
+	},
 	{
 		type: 'keybinding',
 		alias: 'Gw.Keybinding.Document.Save',

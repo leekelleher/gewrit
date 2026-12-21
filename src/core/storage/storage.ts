@@ -45,7 +45,7 @@ export interface GwStoredDocument {
 /** An id that every storage accepts: letters, digits, dot, underscore and hyphen, starting with a letter or digit. */
 export const isDocumentId = (id: string): boolean => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id);
 
-/** Pass this as the version of `save()` to overwrite the document, whatever its current version. */
+/** Pass this as the version of `save()` or `delete()` to skip the check, whatever the current version is. */
 export const GW_ANY_VERSION = '*';
 
 /**
@@ -64,4 +64,9 @@ export interface GwStorageProviderApi {
 	 * `GW_ANY_VERSION` skips the check. Returns the new version.
 	 */
 	save(collection: string, id: string, text: string, version: string): Promise<{ version: string }>;
+	/**
+	 * Remove a document. Rejects with `not-found` when it is gone, and with `conflict` when `version` is not the current
+	 * version of the document. `GW_ANY_VERSION` skips the check. A provider that cannot delete rejects with `failed`.
+	 */
+	delete(collection: string, id: string, version: string): Promise<void>;
 }

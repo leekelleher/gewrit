@@ -123,3 +123,37 @@ test('asks what to do when the document changed in the storage', async ({ page }
 	);
 	expect(text).toContain('My text. ');
 });
+
+test('deletes the open document from the palette, after a question, and starts a new one', async ({ page }) => {
+	const OLD = '2008-03-09-an-old-post';
+	// A document that is not saved cannot be deleted: the command is not listed.
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await page.getByRole('combobox').fill('>delete');
+	await expect(page.getByRole('option')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('combobox')).toHaveCount(0);
+
+	await open(page, OLD);
+	await expect(page).toHaveURL(new RegExp(`#blog/${OLD}$`));
+
+	// The question can be cancelled.
+	await runCommand(page, 'Delete document');
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toContainText('Delete the document?');
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toHaveCount(0);
+	expect(await storedIds(page, 'blog')).toContain(OLD);
+
+	await runCommand(page, 'Delete document');
+	await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+	await expect(page.locator('gw-status')).toContainText('Deleted.');
+	expect(await storedIds(page, 'blog')).not.toContain(OLD);
+	await expect(page).toHaveURL(/\/$/);
+	await expect(editor(page)).toHaveValue(/^---\ntitle: /);
+	await expect(editor(page)).toBeFocused();
+
+	// The document is gone from the list too.
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(page.getByRole('option')).toHaveCount(3);
+	await expect(page.getByRole('option').filter({ hasText: OLD })).toHaveCount(0);
+});

@@ -122,8 +122,12 @@ The roadmap phases are paused while the app is reviewed as a whole.
 - The accents are tokens: `--gw-positive`, `--gw-warning`, `--gw-danger` ([ADR 99](adr/0099-colour-tokens-for-accents.md)).
 - Both examples are palette-first, and the greeter has a palette source.
 - Panels, the `drawer` layout, `meta.sorted`, setting labels, `reset()` and `focusEditor` are removed ([ADR 93](adr/0093-remove-unused-mechanisms.md)).
+- The tests are in `tests/`, and the examples are in `src/examples/` so the dev server can run them (`npm run dev:examples`) ([ADR 100](adr/0100-tests-directory-and-examples-under-src.md)).
+- The palette has PageUp and PageDown, a count of rows for screen readers, and an axe check ([ADR 101](adr/0101-palette-accessibility.md)).
+- `peek()` shows its message in a status at the right of the footer, and the name of the document is at the left ([ADR 102](adr/0102-status-in-the-footer.md)).
+- A document can be deleted: `delete()` is on the storage contract, and "Delete document" is in the palette ([ADR 103](adr/0103-delete-a-document.md)).
 
-**Exit:** the end-to-end tests cover the palette (`palette`) and the palette source of the greeter (`settings`). Version 0.3.0.
+**Exit:** the end-to-end tests cover the palette (`palette`), the palette source of the greeter (`settings`), the deletion of a document (`documents`) and an axe check of the palette (`accessibility`). Version 0.3.0.
 
 ## Next phases
 
@@ -139,5 +143,4 @@ Each phase gets its own planning session when it starts.
 ## Later (to assess)
 
 - A settings screen that renders the `setting` manifests.
-- Delete a document. The `storageProvider` contract has no `delete()` yet ([ADR 51](adr/0051-storage-provider-type.md)), so it needs a new ADR, a document manager method, a command with a confirm, and an implementation in each provider.
 - A pass over the `gw-command-palette` element and the footer by hand with a screen reader (NVDA or Narrator). The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).

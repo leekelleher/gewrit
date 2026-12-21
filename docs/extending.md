@@ -268,9 +268,12 @@ const create: GwStorageProviderFactory = (ctx) => ({
 	async save(collection, id, text, version) {
 		return { version: '2' };
 	}, // throw GwStorageError('conflict', …) when `version` is stale; GW_ANY_VERSION skips the check
+	async delete(collection, id, version) {}, // the same checks as save(); throw 'not-found' when the document is gone
 });
 export default create;
 ```
+
+A provider that cannot delete documents throws `GwStorageError('failed', …)` from `delete()`. The built-in `documents` package has a command "Delete document" (`Gw.Command.Document.Delete`). It is in the palette only while a saved document is open, asks first, and then puts a new document in the editor ([ADR 103](adr/0103-delete-a-document.md)).
 
 Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../src/packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 

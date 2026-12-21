@@ -118,6 +118,16 @@ const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 		writeEntry(collection, id, { text, version: entry.version + 1 });
 		return { version: String(entry.version + 1) };
 	},
+
+	async delete(collection, id, version) {
+		requireCollection(collections, collection);
+		const entry = readEntry(collection, id);
+		if (!entry) throw new GwStorageError('not-found', 'Document not found');
+		if (version !== GW_ANY_VERSION && version !== String(entry.version)) {
+			throw new GwStorageError('conflict', 'It changed since it was read. Reload it.');
+		}
+		localStorage.removeItem(key(collection, id));
+	},
 });
 
 const create: GwStorageProviderFactory = (ctx) =>

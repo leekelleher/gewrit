@@ -150,6 +150,31 @@ describe('storage-local', () => {
 		await expect(api.save('nope', 'a', 'x', '1')).rejects.toMatchObject({ kind: 'not-found' });
 		await expect(api.read('notes', 'nope')).rejects.toMatchObject({ kind: 'not-found' });
 		await expect(api.save('notes', 'nope', 'x', '1')).rejects.toMatchObject({ kind: 'not-found' });
+		await expect(api.delete('nope', 'a', '1')).rejects.toMatchObject({ kind: 'not-found' });
+		await expect(api.delete('notes', 'nope', '1')).rejects.toMatchObject({ kind: 'not-found' });
+	});
+
+	it('deletes a document with its version, and only that one', async () => {
+		const { version } = await api.create('notes', 'idea', 'First');
+		await api.create('notes', 'other', 'Second');
+		await api.delete('notes', 'idea', version);
+		await expect(api.read('notes', 'idea')).rejects.toMatchObject({ kind: 'not-found' });
+		expect((await api.list('notes')).map(({ id }) => id)).toEqual(['other']);
+		expect(localStorage.getItem('gewrit:local:notes/idea')).toBeNull();
+	});
+
+	it('rejects a delete of a stale version with a conflict, and keeps the document', async () => {
+		await api.create('notes', 'idea', 'First');
+		await api.save('notes', 'idea', 'Second', '1');
+		await expect(api.delete('notes', 'idea', '1')).rejects.toMatchObject({ kind: 'conflict' });
+		expect((await api.read('notes', 'idea')).text).toBe('Second');
+	});
+
+	it('deletes with any version', async () => {
+		await api.create('notes', 'idea', 'First');
+		await api.save('notes', 'idea', 'Second', '1');
+		await api.delete('notes', 'idea', GW_ANY_VERSION);
+		await expect(api.read('notes', 'idea')).rejects.toMatchObject({ kind: 'not-found' });
 	});
 
 	it('rejects when the browser storage is full', async () => {

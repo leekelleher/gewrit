@@ -128,6 +128,15 @@ export function fakeStorage(): FakeStorage {
 			doc.version += 1;
 			return { version: String(doc.version) };
 		},
+		async delete(collection: string, id: string, version: string) {
+			const docs = (await enter(collection))!;
+			const doc = docs.get(id);
+			if (!doc) throw new GwStorageError('not-found', 'Document not found');
+			if (version !== GW_ANY_VERSION && version !== String(doc.version)) {
+				throw new GwStorageError('conflict', 'It changed since it was read. Reload it.');
+			}
+			docs.delete(id);
+		},
 	};
 
 	fake.extensions = [

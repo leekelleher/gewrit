@@ -163,6 +163,21 @@ export class GwDocumentManager {
 		this.#settle(state, { collection, id, version: created.version, baseline: text });
 	}
 
+	/**
+	 * Delete the open document, which must be a saved one. It rejects with `conflict` when the document changed on the
+	 * server since it was read; `force` deletes it anyway. The editor keeps its text, as a document that is not saved:
+	 * the caller says what to put there.
+	 */
+	async delete({ force = false }: { force?: boolean } = {}): Promise<void> {
+		const state = this.#state.get();
+		const { collection, id, version } = state;
+		if (collection === undefined || id === undefined) {
+			throw new GwStorageError('invalid', 'There is no saved document to delete.');
+		}
+		await (await this.#provider()).delete(collection, id, force ? GW_ANY_VERSION : version!);
+		this.#settle(state, { collection, baseline: '' });
+	}
+
 	/** The save is done. Note it, unless another document was opened while it ran: then it is no longer the open one. */
 	#settle(before: GwDocumentState, after: GwDocumentState): void {
 		if (this.#state.get() === before) this.#state.set(after);
