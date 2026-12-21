@@ -117,9 +117,13 @@ The roadmap phases are paused while the app is reviewed as a whole.
 - The command palette is part of the core: `openPalette(ctx, prefix)`, and the `documents` package owns the documents mode ([ADR 94](adr/0094-palette-in-core.md)).
 - `conditions` is on the types that honour it, and now also on `command`, `paletteSource` and `entryPoint` ([ADR 96](adr/0096-conditions-on-more-types.md)).
 - The modal and notification managers share one entry list, and `isModalOpen()` replaces the modal manager context in the public API ([ADR 95](adr/0095-overlay-list-and-is-modal-open.md)).
+- `GwCommandContext` is now `GwHostContext`, and the barrel exports only what authors use ([ADR 97](adr/0097-host-context-and-public-api.md)).
+- Core exports the helpers that the packages copied: `editorCommand`, `applyEdit`, `recentList`, `rankByRecent` ([ADR 98](adr/0098-shared-helpers.md)).
+- The accents are tokens: `--gw-positive`, `--gw-warning`, `--gw-danger` ([ADR 99](adr/0099-colour-tokens-for-accents.md)).
+- Both examples are palette-first, and the greeter has a palette source.
 - Panels, the `drawer` layout, `meta.sorted`, setting labels, `reset()` and `focusEditor` are removed ([ADR 93](adr/0093-remove-unused-mechanisms.md)).
 
-**Exit:** the end-to-end tests cover the palette (`palette`).
+**Exit:** the end-to-end tests cover the palette (`palette`) and the palette source of the greeter (`settings`). Version 0.3.0.
 
 ## Next phases
 
@@ -128,7 +132,7 @@ Each phase gets its own planning session when it starts.
 | #   | Phase                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------- |
 | 12  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
-| 13  | A front matter editor, media upload, custom schemas                                                     |
+| 13  | A front matter editor, media upload, custom schemas. Front matter is parsed in three places until then  |
 | 14  | A PHP server package: a `storageProvider` package and its PHP server                                    |
 | 15  | Using Gewrit on leekelleher.com                                                                         |
 
@@ -142,3 +146,4 @@ Each phase gets its own planning session when it starts.
   - Simpler notifications: a status indication (a dot or an icon) in place of the toast.
   - Move `gw-document-name` to the footer.
   - A condition that hides the "Command palette" command while the command palette is open.
+- Move the test files: `src/e2e` and `src/test-fixtures` to a root-level `tests` directory, and see whether `test-results` can go there too. Also see whether `examples` can move under `src`, so that they can be tried in the browser (the dev server serves `src` only).

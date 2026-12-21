@@ -40,3 +40,12 @@ test('storage-local reads its collections from the site settings', async ({ page
 	await expect(page.getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('option')).toContainText('ideas/first');
 });
+
+test('a palette source of the package gives rows under its own prefix', async ({ page }) => {
+	await openApp(page, [SHELL_PACKAGE, GREETER_PACKAGE]);
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await page.getByRole('combobox').fill('@gra');
+	await expect(page.getByRole('option')).toHaveCount(1);
+	await page.keyboard.press('Enter');
+	await expect(toast(page)).toContainText('Hello, Grace!');
+});

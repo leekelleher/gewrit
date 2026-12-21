@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built with Vite) whose core is an empty toolbar and an extension system. Everything else is an extension. Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for the current phase.
+Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built with Vite) whose core is an empty toolbar, a command palette and an extension system. Everything else is an extension. Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for the current phase.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 
 The repository root holds only configuration and docs. Vite's root is `src/` (`index.html`, `public/`).
 
-- `src/core/`: the core, with the command palette (`src/core/palette/`). Public API is the barrel `src/core/index.ts`.
+- `src/core/`: the core, with the command palette (`src/core/palette/`). Public API is the barrel `src/core/index.ts`: it exports only what an extension author uses (ADR 97).
 - `src/packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-local`, `documents`, `utilities`). They import from `@gewrit/core` only. A relative import into `src/core` fails lint. Each `index.ts` exports `name` and `extensions` (manifests only), is a build entry (`packages/<name>.js`), and is listed in `src/public/gewrit.config.json`. A new package folder needs a line there.
 - `examples/`: example extension packages in plain JavaScript, written the way an external author would. `docs/extending.md` is the author guide.
 - `src/test-fixtures/`: the documents that unit tests (`fakeStorage()` in `src/packages/test-utils.ts`) and e2e tests (`seedDocuments()`) start with. There is no server contract: a back end is a `storageProvider` package (ADR 78).

@@ -10,9 +10,11 @@ export const name = 'Hello';
 export const extensions = [
 	{
 		// A command is something to do. Its code loads the first time it runs.
+		// `meta.label` and `meta.icon` are how the command shows up in the command palette (Ctrl+Shift+P), and anywhere else.
 		type: 'command',
 		alias: 'Hello.Command.Greet',
 		name: 'Greet',
+		meta: { label: 'Say hello', icon: 'hand' },
 		api: async () => ({
 			default: {
 				execute: ({ host }) => {
@@ -22,12 +24,12 @@ export const extensions = [
 		}),
 	},
 	{
-		// A toolbar button for the command. The label is the tooltip and the accessible name.
+		// An extra: a toolbar button for the command. It uses the label and the icon of the command.
 		type: 'toolbarItem',
 		alias: 'Hello.ToolbarItem.Greet',
 		name: 'Greet',
 		weight: 10,
-		meta: { command: 'Hello.Command.Greet', label: 'Say hello', icon: 'hand' },
+		meta: { command: 'Hello.Command.Greet' },
 	},
 	{
 		// A shortcut for the same command. `Mod` is Ctrl, or Cmd on macOS.

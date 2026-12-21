@@ -1,4 +1,5 @@
-// A Gewrit package that shows what the hello package does not: settings, an entry point, a condition and a chord.
+// A Gewrit package that shows what the hello package does not: settings, an entry point, a condition, a chord and
+// a palette source.
 // List its URL in `gewrit.config.json`. The site owner can set a value for a setting there:
 // `{ "packages": ["https://example.com/greeter/index.js"], "settings": { "greeter.name": "Ada" } }`
 import { GW_SETTINGS_CONTEXT, peek } from '@gewrit/core';
@@ -36,6 +37,7 @@ export const extensions = [
 							type: 'command',
 							alias: 'Greeter.Command.Greet',
 							name: 'Greet by name',
+							meta: { label: 'Greet by name' },
 							api: async () => ({
 								default: {
 									execute: (ctx) => {
@@ -49,6 +51,7 @@ export const extensions = [
 							type: 'command',
 							alias: 'Greeter.Command.Shout',
 							name: 'Shout the greeting',
+							meta: { label: 'Shout the greeting' },
 							api: async () => ({
 								default: {
 									execute: (ctx) => {
@@ -62,7 +65,27 @@ export const extensions = [
 							type: 'toolbarItem',
 							alias: 'Greeter.ToolbarItem.Greet',
 							name: 'Greet by name',
-							meta: { command: 'Greeter.Command.Greet', label: 'Greet by name' },
+							meta: { command: 'Greeter.Command.Greet' },
+						},
+						{
+							// A palette source adds rows to the command palette. Its prefix is the first character the user types:
+							// Ctrl+Shift+P, then `@`, then part of a name.
+							type: 'paletteSource',
+							alias: 'Greeter.PaletteSource.Names',
+							name: 'Greet someone',
+							meta: { prefix: '@' },
+							api: async () => ({
+								default: {
+									rows: async () =>
+										['Ada', 'Grace', 'Linus'].map((who) => ({
+											label: who,
+											detail: 'Greet by name',
+											run: (ctx) => {
+												peek(ctx.host, { message: `Hello, ${who}!`, color: 'positive' });
+											},
+										})),
+								},
+							}),
 						},
 						{
 							// A condition limits an extension. A slot shows this button only while the setting is on.
@@ -71,7 +94,7 @@ export const extensions = [
 							alias: 'Greeter.ToolbarItem.Shout',
 							name: 'Shout the greeting',
 							conditions: [{ alias: 'Gw.Condition.Setting', key: 'greeter.shout', value: true }],
-							meta: { command: 'Greeter.Command.Shout', label: 'Shout the greeting' },
+							meta: { command: 'Greeter.Command.Shout' },
 						},
 						{
 							// Two steps with a space between them make a chord. It works while nothing has the focus, too.
