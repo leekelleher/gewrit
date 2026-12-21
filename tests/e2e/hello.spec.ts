@@ -3,7 +3,8 @@ import { HELLO_PACKAGE, openApp, SHELL_PACKAGE } from './packages.ts';
 
 // The exit test of the extension API: a package loaded from a URL (another origin) adds a command,
 // a toolbar button and a shortcut. The shell package only supplies an editor to focus.
-const toast = (page: import('@playwright/test').Page) => page.locator('gw-notification-host [aria-live="polite"]');
+/** The status in the footer: it shows the messages of `peek()`. */
+const toast = (page: import('@playwright/test').Page) => page.locator('gw-status');
 
 test('a package loaded from a URL adds a toolbar button that runs its command', async ({ page }) => {
 	await openApp(page, [SHELL_PACKAGE, HELLO_PACKAGE]);

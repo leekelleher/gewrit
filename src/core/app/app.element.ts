@@ -132,8 +132,11 @@ export class GwAppElement extends LitElement {
 			display: flex;
 		}
 
-		/* It keeps the workspace off the bottom edge of the window. Footer items are small and muted. */
+		/* It keeps the workspace off the bottom edge of the window. Footer items are small and muted, in a row. */
 		footer {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
 			flex: none;
 			height: var(--gw-footer-height, 1rem);
 			padding: 0 1rem;
@@ -205,6 +208,15 @@ export class GwAppElement extends LitElement {
 				name: 'Pending chord',
 				elementName: 'gw-pending-chord',
 				element: () => import('./pending-chord.element.ts'),
+			},
+			// The footer shows the message of `peek()`, at the right end.
+			{
+				type: 'footerItem',
+				alias: 'Gw.FooterItem.Status',
+				name: 'Status',
+				weight: -100,
+				elementName: 'gw-status',
+				element: () => import('../notification/status.element.ts'),
 			},
 			// The question that `confirm()` asks.
 			{

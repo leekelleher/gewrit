@@ -3,13 +3,13 @@ import type { Page } from '@playwright/test';
 import { seedDocuments } from './seed.ts';
 import { openDocument } from './commands.ts';
 
-// The exit test of Phase 8: the document is in the URL, the header names it, lists end on Enter, Tab indents
+// The exit test of Phase 8: the document is in the URL, the footer names it, lists end on Enter, Tab indents
 // several lines, and the utilities package inserts text with chords.
 const OLD = '2008-03-09-an-old-post';
 const HELLO = '2026-09-02-hello-gewrit';
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
-const header = (page: Page) => page.locator('gw-app header .items');
+const footer = (page: Page) => page.locator('gw-app footer');
 
 async function boot(page: Page, path = '/') {
 	await seedDocuments(page);
@@ -74,19 +74,19 @@ test.describe('the URL', () => {
 	});
 });
 
-test.describe('the header', () => {
+test.describe('the footer', () => {
 	test('names the document, marks unsaved changes, and opens the palette on a click', async ({ page }) => {
 		await boot(page);
-		await expect(header(page).getByRole('button')).toHaveCount(0);
+		await expect(footer(page).getByRole('button')).toHaveCount(0);
 		await open(page, OLD);
-		await expect(header(page).getByRole('button', { name: `blog / ${OLD}` })).toBeVisible();
-		await expect(header(page).getByRole('img', { name: 'Unsaved changes' })).toHaveCount(0);
+		await expect(footer(page).getByRole('button', { name: `blog / ${OLD}` })).toBeVisible();
+		await expect(footer(page).getByRole('img', { name: 'Unsaved changes' })).toHaveCount(0);
 
 		await editor(page).click();
 		await page.keyboard.type('x');
-		await expect(header(page).getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+		await expect(footer(page).getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
 
-		await header(page).getByRole('button').click();
+		await footer(page).getByRole('button').click();
 		await expect(page.getByRole('dialog')).toBeVisible();
 	});
 });

@@ -4,7 +4,8 @@ import { GREETER_PACKAGE, openApp, SHELL_PACKAGE } from './packages.ts';
 
 // The exit test of conditions, shortcuts without focus and chords: a package loaded from a URL adds a toolbar
 // button that depends on a setting, and a chord. The editor keys are covered by editor.spec.ts.
-const toast = (page: Page) => page.locator('gw-notification-host [aria-live="polite"]');
+/** The status in the footer: it shows the messages of `peek()`. */
+const toast = (page: Page) => page.locator('gw-status');
 const footer = (page: Page) => page.locator('gw-app footer');
 const toolbar = (page: Page) => page.getByRole('navigation', { name: 'Toolbar' });
 const shout = (page: Page) => toolbar(page).getByRole('button', { name: 'Shout the greeting' });
@@ -28,7 +29,7 @@ test('a chord waits for its second key, and the footer says so', async ({ page }
 	await expect(toast(page)).not.toContainText('Hello');
 	await page.keyboard.press('ControlOrMeta+G');
 	await expect(toast(page)).toContainText('Hello, world!');
-	await expect(footer(page)).toHaveText('');
+	await expect(footer(page)).not.toContainText('Waiting for the second key');
 });
 
 test('Escape ends a chord that waits', async ({ page }) => {

@@ -10,8 +10,9 @@ import type { GwDocumentState } from '@gewrit/core';
 import { css, html, LitElement, nothing } from 'lit';
 
 /**
- * The header item that names the open document, such as `blog / 2026-12-18-hello`, with a dot when it has unsaved
+ * The footer item that names the open document, such as `blog / 2026-12-18-hello`, with a dot when it has unsaved
  * changes. A new document that has no text yet has no name to show. A click opens the command palette with the documents.
+ * It sits at the left of the footer, which is one small line: the button has no box of its own.
  */
 export class GwDocumentNameElement extends LitElement {
 	static override styles = css`
@@ -27,16 +28,20 @@ export class GwDocumentNameElement extends LitElement {
 			white-space: nowrap;
 			color: inherit;
 			background: transparent;
-			border: 1px solid transparent;
-			border-radius: 0.25rem;
-			padding: 0.25rem 0.5rem;
+			border: 0;
+			padding: 0;
 			font: inherit;
 			cursor: pointer;
 		}
 
 		button:hover,
 		button:focus-visible {
-			border-color: var(--gw-border, currentColor);
+			text-decoration: underline;
+		}
+
+		button:focus-visible {
+			outline: 1px solid var(--gw-border, currentColor);
+			outline-offset: 1px;
 		}
 	`;
 

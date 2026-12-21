@@ -211,7 +211,7 @@ describe('gw-app', () => {
 				?.shadowRoot?.textContent?.trim() ?? '';
 		const press = (key: string) =>
 			document.body.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }));
-		await vi.waitFor(() => expect(footer.querySelector('gw-extension-slot')!.shadowRoot!.children).toHaveLength(1));
+		await vi.waitFor(() => expect(footer.querySelector('gw-extension-slot')!.shadowRoot!.children).toHaveLength(2));
 		expect(status()).toBe('');
 		const chord = footer.querySelector('gw-extension-slot')!.shadowRoot!.querySelector('gw-pending-chord')!;
 		expect(chord.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
@@ -231,7 +231,11 @@ describe('gw-app', () => {
 			);
 		expect(aliases('header .items gw-extension-slot')).toEqual(['Header.One']);
 		await vi.waitFor(() =>
-			expect(aliases('footer gw-extension-slot')).toEqual(['Footer.One', 'Gw.FooterItem.PendingChord']),
+			expect(aliases('footer gw-extension-slot')).toEqual([
+				'Footer.One',
+				'Gw.FooterItem.PendingChord',
+				'Gw.FooterItem.Status',
+			]),
 		);
 	});
 

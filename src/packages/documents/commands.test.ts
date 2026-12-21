@@ -44,6 +44,8 @@ async function answerConfirm(button: 'confirm' | 'cancel') {
 }
 
 const toasts = () => app.notifications.entries.get().map((e) => e.element as GwNotificationElement);
+/** The messages of `peek()`: they go to the status of the footer. */
+const statuses = () => app.notifications.statuses.get().map((entry) => entry.data);
 
 const serverDocument = (collection: string, id: string) => storage.store.get(collection)!.get(id);
 
@@ -89,7 +91,7 @@ describe('Save', () => {
 	it('says there is nothing to save when a saved document has not changed', async () => {
 		await app.documents.open('notes', 'scratch');
 		await run('Save');
-		expect(toasts()[0]).toMatchObject({ message: '#doc_no_changes' });
+		expect(statuses()[0]).toMatchObject({ message: '#doc_no_changes' });
 		expect(serverDocument('notes', 'scratch')!.version).toBe(1);
 	});
 
@@ -98,7 +100,7 @@ describe('Save', () => {
 		editor.setText('Changed text');
 		await run('Save');
 		expect(serverDocument('notes', 'scratch')).toMatchObject({ text: 'Changed text', version: 2 });
-		expect(toasts()[0]).toMatchObject({ message: '#doc_saved', color: 'positive' });
+		expect(statuses()[0]).toMatchObject({ message: '#doc_saved', color: 'positive' });
 		expect(app.documents.dirty.get()).toBe(false);
 	});
 
@@ -120,7 +122,7 @@ describe('Save', () => {
 		expect(editor.getText()).toBe(created!.text);
 		expect(editor.getSelection()).toEqual({ start: 60 + 'my-new-post'.length, end: 60 + 'my-new-post'.length });
 		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2026-12-12-my-new-post' });
-		expect(toasts()[0]).toMatchObject({ message: '#doc_saved' });
+		expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
 	});
 
 	it('keeps the caret where it was when it is before the slug', async () => {
@@ -229,7 +231,7 @@ describe('Save', () => {
 		click(dialog, 'button[type=submit]');
 		await done;
 		expect(serverDocument('blog', '2008-03-09-another')?.text).toBe(text);
-		expect(toasts()[0]).toMatchObject({ message: '#doc_saved' });
+		expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
 	});
 
 	it('says so when the user gives an id that is taken as well', async () => {
@@ -351,7 +353,7 @@ describe('Save', () => {
 			click(dialog, 'button:last-child');
 			await done;
 			expect(serverDocument('notes', 'scratch')?.text).toBe('My changes');
-			expect(toasts()[0]).toMatchObject({ message: '#doc_saved' });
+			expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
 			expect(app.documents.dirty.get()).toBe(false);
 		});
 

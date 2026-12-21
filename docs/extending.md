@@ -120,7 +120,7 @@ A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows th
 
 ### Header and footer items
 
-A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is not a live region itself: an item that reports something wraps its text in an element with `role="status"`, which is always there, so that a screen reader announces the change ([ADR 101](adr/0101-palette-accessibility.md)). Both honour `conditions`. The built-in `documents` package uses a header item for the name of the open document. Core uses a footer item for the pending chord, and gives it the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
+A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is not a live region itself: an item that reports something wraps its text in an element with `role="status"`, which is always there, so that a screen reader announces the change ([ADR 101](adr/0101-palette-accessibility.md)). Both honour `conditions`. The built-in `documents` package uses a footer item for the name of the open document (weight 100, so it is at the left). Core uses footer items for the pending chord and for the status, which is at the right end (weight -100). The status shows the message of `peek()`: a dot in the colour of the message, and the text. The chord item has the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
 
 ### The command palette
 
@@ -203,12 +203,12 @@ Register a `modal` manifest with the same alias. The element gets `.data`, and `
 ```ts
 import { peek, stay } from '@gewrit/core';
 
-peek(this, { message: 'Saved', color: 'positive' }); // closes after 4 seconds
+peek(this, { message: 'Saved', color: 'positive' }); // in the status of the footer, for 4 seconds
 const handle = stay(this, { headline: 'Offline', message: 'Changes are kept here.', color: 'warning' });
 handle.close();
 ```
 
-`color` is `default`, `positive`, `warning` or `danger` ([ADR 43](adr/0043-notifications.md)). A `message` or `headline` that starts with `#` is a localization key (`message: '#my_saved'`), so that a command can show translated text ([ADR 59](adr/0059-localized-text.md)).
+`peek()` is for a short message that needs no answer: it shows in the status at the right of the footer, a new one replaces it, and it shows the `message` and the `color` only. `stay()` is a notification at the bottom right, with a close button, for a message that must be read, such as an error ([ADR 102](adr/0102-status-in-the-footer.md)). `color` is `default`, `positive`, `warning` or `danger` ([ADR 43](adr/0043-notifications.md)). A `message` or `headline` that starts with `#` is a localization key (`message: '#my_saved'`), so that a command can show translated text ([ADR 59](adr/0059-localized-text.md)).
 
 ### Questions
 

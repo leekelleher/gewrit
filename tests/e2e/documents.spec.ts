@@ -33,7 +33,7 @@ test('lists the documents, filters them, opens one, and names it in the page tit
 	await expect(editor(page)).toBeFocused();
 });
 
-test('the name of the document in the header opens the list of documents', async ({ page }) => {
+test('the name of the document in the footer opens the list of documents', async ({ page }) => {
 	await open(page, '2008-03-09-an-old-post');
 	await page
 		.getByRole('button', { name: '● blog / 2008-03-09-an-old-post' })

@@ -54,9 +54,11 @@ export const extensions: GwAnyManifest[] = [
 		meta: { key: 'Mod+P', command: 'Gw.Command.Document.Open' },
 	},
 	{
-		type: 'headerItem',
-		alias: 'Gw.HeaderItem.Document.Name',
+		type: 'footerItem',
+		alias: 'Gw.FooterItem.Document.Name',
 		name: 'Document name',
+		// At the left of the footer.
+		weight: 100,
 		elementName: 'gw-document-name',
 		element: () => import('./document-name.element.ts'),
 	},

@@ -30,9 +30,9 @@ test('modals stack, and Escape closes the top one', async ({ page }) => {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('a toast appears in the live region and closes by itself', async ({ page }) => {
+test('a message appears in the status of the footer and closes by itself', async ({ page }) => {
 	await page.getByRole('button', { name: 'Toast' }).click();
-	const region = page.locator('gw-notification-host [aria-live="polite"]');
+	const region = page.locator('gw-status');
 	await expect(region).toContainText('A toast');
 	await expect(region).not.toContainText('A toast', { timeout: 6000 });
 });

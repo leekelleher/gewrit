@@ -49,14 +49,24 @@ describe('peek and stay', () => {
 		});
 	});
 
-	it('closes a peek by itself after a few seconds', () => {
+	it('shows a peek in the status, not as a notification, and closes it by itself after a few seconds', () => {
 		vi.useFakeTimers();
-		peek(host, { message: 'Hi' });
-		expect(entries()).toHaveLength(1);
-		vi.advanceTimersByTime(PEEK_DURATION - 1);
-		expect(entries()).toHaveLength(1);
-		vi.advanceTimersByTime(1);
+		peek(host, { message: 'Hi', color: 'positive' });
 		expect(entries()).toHaveLength(0);
+		expect(app.notifications.statuses.get().map((entry) => entry.data)).toEqual([{ message: 'Hi', color: 'positive' }]);
+		vi.advanceTimersByTime(PEEK_DURATION - 1);
+		expect(app.notifications.statuses.get()).toHaveLength(1);
+		vi.advanceTimersByTime(1);
+		expect(app.notifications.statuses.get()).toHaveLength(0);
+	});
+
+	it('replaces a peek with the next one, and the handle closes it sooner', async () => {
+		const first = peek(host, { message: 'One' });
+		const second = peek(host, { message: 'Two' });
+		await first.closed;
+		expect(app.notifications.statuses.get().map((entry) => entry.data.message)).toEqual(['Two']);
+		second.close();
+		expect(app.notifications.statuses.get()).toHaveLength(0);
 	});
 
 	it('keeps a stay until it is closed with the handle', async () => {

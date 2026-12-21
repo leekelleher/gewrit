@@ -21,17 +21,17 @@ afterEach(() => {
 	unmountApps();
 });
 
-/** The item in the header, once the slot rendered it. */
+/** The item in the footer, once the slot rendered it. */
 const item = () =>
 	vi.waitFor(() => {
-		const found = deepQuery<GwDocumentNameElement>(app.shadowRoot!.querySelector('header')!, 'gw-document-name');
+		const found = deepQuery<GwDocumentNameElement>(app.shadowRoot!.querySelector('footer')!, 'gw-document-name');
 		expect(found).not.toBeNull();
 		return found!;
 	});
 
 const label = (element: GwDocumentNameElement) => element.shadowRoot!.querySelector('button')?.textContent?.trim();
 
-describe('the document name in the header', () => {
+describe('the document name in the footer', () => {
 	it('shows nothing while there is no document and no text', async () => {
 		const name = await item();
 		await name.updateComplete;

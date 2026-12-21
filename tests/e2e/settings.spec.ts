@@ -4,7 +4,8 @@ import { GREETER_PACKAGE, openApp, SHELL_PACKAGE } from './packages.ts';
 
 // The exit test of package settings and entry points: a package loaded from a URL declares a setting and an
 // entry point. The entry point adds a command and a toolbar button, and the command reads the setting.
-const toast = (page: Page) => page.locator('gw-notification-host [aria-live="polite"]');
+/** The status in the footer: it shows the messages of `peek()`. */
+const toast = (page: Page) => page.locator('gw-status');
 const greet = (page: Page) =>
 	page.getByRole('navigation', { name: 'Toolbar' }).getByRole('button', { name: 'Greet by name' });
 

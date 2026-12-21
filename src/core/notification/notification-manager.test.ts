@@ -17,34 +17,41 @@ describe('GwNotificationManager', () => {
 		expect(manager.entries.get().map((entry) => entry.element)).toEqual([a, b]);
 	});
 
-	it('stays until it is closed, when it has no duration', async () => {
+	it('keeps a notification until it is closed, and ignores a second close', async () => {
 		const manager = new GwNotificationManager();
 		const handle = manager.open(document.createElement('div'));
 		vi.advanceTimersByTime(60_000);
 		expect(manager.entries.get()).toHaveLength(1);
 		handle.close();
+		handle.close();
 		await handle.closed;
 		expect(manager.entries.get()).toHaveLength(0);
 	});
 
-	it('closes itself after its duration', async () => {
+	it('shows a status, which closes itself after its duration', async () => {
 		const manager = new GwNotificationManager();
-		const handle = manager.open(document.createElement('div'), { duration: 3000 });
+		const handle = manager.showStatus({ message: 'Saved' }, 3000);
+		expect(manager.statuses.get().map((entry) => entry.data.message)).toEqual(['Saved']);
 		vi.advanceTimersByTime(2999);
-		expect(manager.entries.get()).toHaveLength(1);
+		expect(manager.statuses.get()).toHaveLength(1);
 		vi.advanceTimersByTime(1);
 		await handle.closed;
+		expect(manager.statuses.get()).toHaveLength(0);
+		// The status is apart from the notifications.
 		expect(manager.entries.get()).toHaveLength(0);
 	});
 
-	it('cancels the timer when it is closed early, and ignores a second close', () => {
+	it('replaces the status with the next one, and cancels the timer of the first', async () => {
 		const manager = new GwNotificationManager();
-		const handle = manager.open(document.createElement('div'), { duration: 3000 });
-		manager.open(document.createElement('div'));
-		handle.close();
-		handle.close();
+		const first = manager.showStatus({ message: 'One' }, 3000);
+		const second = manager.showStatus({ message: 'Two' }, 5000);
+		await first.closed;
+		expect(manager.statuses.get().map((entry) => entry.data.message)).toEqual(['Two']);
+		expect(vi.getTimerCount()).toBe(1);
 		vi.advanceTimersByTime(3000);
-		expect(manager.entries.get()).toHaveLength(1);
+		expect(manager.statuses.get()).toHaveLength(1);
+		second.close();
+		expect(manager.statuses.get()).toHaveLength(0);
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
