@@ -1,0 +1,53 @@
+import type { GwAnyManifest, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
+
+const keybinding = (alias: string, key: string): GwKeybindingManifest => ({
+	type: 'keybinding',
+	alias: `Gw.Keybinding.Palette.${alias}`,
+	name: key,
+	meta: { key, command: 'Gw.Command.Palette.Commands' },
+});
+
+/**
+ * The command palette: the entry point of the app. It lists the commands (`>`). Any package adds rows, and modes,
+ * with a `paletteSource`. The core registers these manifests like its own others.
+ */
+export const paletteManifests: GwAnyManifest[] = [
+	{
+		type: 'modal',
+		alias: 'Gw.Modal.Palette',
+		name: 'Command palette',
+		elementName: 'gw-command-palette',
+		element: () => import('./palette.element.ts'),
+	},
+	{
+		type: 'command',
+		alias: 'Gw.Command.Palette.Commands',
+		name: 'Command palette',
+		// Last in the list of commands: it opens what is open already.
+		weight: -100,
+		meta: { label: '#gw_palette_commands', icon: 'command-palette' },
+		api: async () => ({ default: (await import('./open-palette.ts')).openCommands }),
+	},
+	keybinding('Commands', 'Mod+Shift+P'),
+	// F1 is for the browsers that keep Ctrl+Shift+P for themselves.
+	keybinding('CommandsF1', 'F1'),
+	{
+		type: 'toolbarItem',
+		alias: 'Gw.ToolbarItem.Palette',
+		name: 'Command palette',
+		meta: { command: 'Gw.Command.Palette.Commands' },
+	},
+	{
+		type: 'paletteSource',
+		alias: 'Gw.PaletteSource.Commands',
+		name: 'Commands',
+		meta: { prefix: '>' },
+		api: () => import('./commands-source.ts'),
+	},
+	{
+		type: 'icons',
+		alias: 'Gw.Icons.Palette',
+		name: 'Palette icons',
+		icons: () => import('./icons.ts'),
+	},
+];

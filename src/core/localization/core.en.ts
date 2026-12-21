@@ -8,4 +8,12 @@ export default {
 	gw_confirm: 'Confirm',
 	gw_entry_point_failed: 'An extension could not start',
 	gw_new_document: 'New document',
+	gw_palette_all: 'All commands',
+	gw_palette_commands: 'Command palette',
+	gw_palette_empty: 'No matches.',
+	gw_palette_failed: 'Some results could not be loaded.',
+	gw_palette_loading: 'Loading…',
+	gw_palette_other: 'Other commands',
+	gw_palette_placeholder: 'Type to search. Start with > for commands.',
+	gw_palette_recent: 'Recently used',
 } satisfies GwDictionary;

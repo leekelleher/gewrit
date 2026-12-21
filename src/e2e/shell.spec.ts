@@ -8,7 +8,9 @@ test.beforeEach(async ({ page }) => {
 
 test('the toolbar and the editor render from registered manifests', async ({ page }) => {
 	const buttons = page.getByRole('navigation', { name: 'Toolbar' }).getByRole('button');
-	await expect(buttons).toHaveText(['Dialog', 'Toast']);
+	// The palette button has an icon and no text.
+	await expect(buttons).toHaveCount(3);
+	await expect(buttons.filter({ hasText: /\S/ })).toHaveText(['Dialog', 'Toast']);
 	await expect(page.getByRole('textbox', { name: 'Fixture editor' })).toBeVisible();
 });
 

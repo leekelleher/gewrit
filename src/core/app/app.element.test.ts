@@ -44,7 +44,7 @@ describe('gw-app', () => {
 			[...app.shadowRoot!.querySelector(selector)!.shadowRoot!.children].map(
 				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
 			);
-		expect(slotItems('nav gw-extension-slot')).toEqual(['Toolbar.High', 'Toolbar.Low']);
+		expect(slotItems('nav gw-extension-slot')).toEqual(['Toolbar.High', 'Gw.ToolbarItem.Palette', 'Toolbar.Low']);
 		expect(slotItems('main gw-extension-slot')).toEqual(['Editor.One']);
 	});
 

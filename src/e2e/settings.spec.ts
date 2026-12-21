@@ -33,11 +33,9 @@ test('storage-local reads its collections from the site settings', async ({ page
 		localStorage.setItem('gewrit:local:ideas/first', JSON.stringify({ text: 'A first idea', version: 1 }));
 		localStorage.setItem('gewrit:local:blog/other', JSON.stringify({ text: 'Not listed', version: 1 }));
 	});
-	await openApp(
-		page,
-		['packages/textarea.js', 'packages/storage-local.js', 'packages/documents.js', 'packages/palette.js'],
-		{ 'storage-local.collections': 'drafts, ideas' },
-	);
+	await openApp(page, ['packages/textarea.js', 'packages/storage-local.js', 'packages/documents.js'], {
+		'storage-local.collections': 'drafts, ideas',
+	});
 	await page.keyboard.press('ControlOrMeta+P');
 	await expect(page.getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('option')).toContainText('ideas/first');

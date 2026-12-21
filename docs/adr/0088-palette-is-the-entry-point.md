@@ -1,6 +1,6 @@
 # 88. The palette is the entry point
 
-Status: accepted (21-12-2026). ADR 91 removes Browse and `Mod+Shift+K`.
+Status: accepted (21-12-2026). ADR 91 removes Browse and `Mod+Shift+K`. ADR 94 moves the palette into the core.
 
 ## Context
 

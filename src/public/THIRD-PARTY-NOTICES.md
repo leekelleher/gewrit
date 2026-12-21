@@ -4,7 +4,7 @@ Gewrit is licensed under the MIT licence (see `LICENSE`). It contains the follow
 
 ## Lucide icons
 
-The icons in `src/packages/*/icons.ts` are from [Lucide](https://lucide.dev), apart from any that a file says it drew itself. The artwork is unchanged.
+The icons in `src/core/palette/icons.ts` and `src/packages/*/icons.ts` are from [Lucide](https://lucide.dev), apart from any that a file says it drew itself. The artwork is unchanged.
 
 ```
 Copyright (c) 2026 Lucide Icons and Contributors

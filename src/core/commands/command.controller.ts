@@ -4,8 +4,9 @@ import type { GwCommandManifest, GwKeybindingManifest } from '../extension-regis
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
 import { GW_COMMANDS_CONTEXT } from './commands.ts';
+import { describeCommand } from './describe-command.ts';
+import type { GwCommandDescription } from './describe-command.ts';
 import type { GwCommandsManager } from './commands.ts';
-import { shortcutOf } from './keybindings.controller.ts';
 
 /**
  * What a button that runs a command needs: whether the command can run, its label and icon, its shortcut, and a way to
@@ -61,19 +62,19 @@ export class GwCommandController {
 		return !!this.#command && this.#enabled.value !== false;
 	}
 
-	/** `meta.label` of the command: text, or a term key (`#key`). */
+	/** The label of the command: text, or a term key (`#key`). `undefined` for an unknown command. */
 	get label(): string | undefined {
-		return this.#manifest?.meta?.label;
+		return this.#description?.label;
 	}
 
 	/** `meta.icon` of the command. */
 	get icon(): string | undefined {
-		return this.#manifest?.meta?.icon;
+		return this.#description?.icon;
 	}
 
 	/** The first keybinding of the command, as the user knows it: `Ctrl+K U`. Empty when it has none. */
 	get shortcut(): string {
-		return this.#command ? shortcutOf(this.#keybindings.value ?? [], this.#command) : '';
+		return this.#description?.shortcut ?? '';
 	}
 
 	/** Run the command with the host as its host. */
@@ -82,8 +83,10 @@ export class GwCommandController {
 		await this.#commands.execute(this.#command, this.#host);
 	}
 
-	get #manifest(): GwCommandManifest | undefined {
-		return this.#commandManifests.value?.find((manifest) => manifest.alias === this.#command);
+	get #description(): GwCommandDescription | undefined {
+		const manifest = this.#commandManifests.value?.find((candidate) => candidate.alias === this.#command);
+		// The keybindings arrive with the commands, from the same registry.
+		return manifest && describeCommand(manifest, this.#keybindings.value!);
 	}
 
 	#follow(): void {

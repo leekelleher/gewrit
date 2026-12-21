@@ -4,6 +4,7 @@ import {
 	GW_MODAL_MANAGER_CONTEXT,
 	GwStorageError,
 	openModal,
+	openPalette,
 	peek,
 	select,
 } from '@gewrit/core';
@@ -124,3 +125,6 @@ function writeSlug(editor: GwEditorApi, edit: TextRange | undefined): void {
 	editor.replaceSelection(insert);
 	editor.setSelection(shift(caret.start), shift(caret.end));
 }
+
+/** Open the palette for the documents: the sources that have no prefix. */
+export const openDocument: GwCommandApi = { execute: (ctx) => openPalette(ctx, '') };

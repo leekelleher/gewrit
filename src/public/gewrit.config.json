@@ -5,8 +5,7 @@
 		"packages/theme.js",
 		"packages/storage-local.js",
 		"packages/documents.js",
-		"packages/utilities.js",
-		"packages/palette.js"
+		"packages/utilities.js"
 	],
 	"settings": {
 		"storage-local.collections": "blog, notes"

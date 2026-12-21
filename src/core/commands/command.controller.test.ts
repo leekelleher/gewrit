@@ -60,9 +60,16 @@ describe('GwCommandController', () => {
 		expect(text(button)).toContain('#gw_bold|bold|');
 	});
 
-	it('has no label and no icon for a command without them, for an unknown one, and without a command', async () => {
+	it('uses the name of a command that has no label, and has no icon for it', async () => {
 		command({ execute: () => {} });
-		for (const alias of ['Cmd', 'Missing', undefined]) {
+		const button = await mountButton('Cmd');
+		expect(button.command.label).toBe('Cmd');
+		expect(button.command.icon).toBeUndefined();
+	});
+
+	it('has no label and no icon for an unknown command, and without a command', async () => {
+		command({ execute: () => {} });
+		for (const alias of ['Missing', undefined]) {
 			const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 			const button = await mountButton(alias);
 			expect(button.command.label).toBeUndefined();

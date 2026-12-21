@@ -114,6 +114,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 The roadmap phases are paused while the app is reviewed as a whole.
 
+- The command palette is part of the core: `openPalette(ctx, prefix)`, and the `documents` package owns the documents mode ([ADR 94](adr/0094-palette-in-core.md)).
 - Panels, the `drawer` layout, `meta.sorted`, setting labels, `reset()` and `focusEditor` are removed ([ADR 93](adr/0093-remove-unused-mechanisms.md)).
 
 **Exit:** the end-to-end tests cover the palette (`palette`).

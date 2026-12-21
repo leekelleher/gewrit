@@ -116,7 +116,7 @@ A `headerItem` sits at the left of the header, and a `footerItem` in the footer.
 
 ### The command palette
 
-The `palette` package opens a list of rows with `Mod+Shift+P` or `F1` (commands, typed as `>`) and `Mod+P` (documents). Add rows with a `paletteSource`. The text in the field decides the mode: a source with `meta.prefix` answers when the text starts with it, and a source without one answers otherwise. Sources of one mode share a list, highest weight first. `meta.sorted` puts the rows of the source in order of their label. The commands keep the order of their manifests (highest `weight` first), so give the commands of a package a weight to keep them together, and the ones that were chosen last come first ([ADR 85](adr/0085-palette-command-order-and-recents.md)). The module's default export has `rows(ctx)`. The palette asks once when a mode opens, and filters the rows: every word of the query must be in the `label` or the `detail`, in any order ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
+The core has a command palette. `Mod+Shift+P` or `F1` opens it with the commands (typed as `>`), and `openPalette(ctx, prefix)` opens it in the mode of a prefix. The `documents` package opens the mode without a prefix with `Mod+P` ([ADR 94](adr/0094-palette-in-core.md)). Add rows with a `paletteSource`. The text in the field decides the mode: a source with `meta.prefix` answers when the text starts with it, and a source without one answers otherwise. Sources of one mode share a list, highest weight first. The commands keep the order of their manifests (highest `weight` first), so give the commands of a package a weight to keep them together, and the ones that were chosen last come first ([ADR 85](adr/0085-palette-command-order-and-recents.md)). The module's default export has `rows(ctx)`. The palette asks once when a mode opens, and filters the rows: every word of the query must be in the `label` or the `detail`, in any order ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
 
 ```js
 {
@@ -135,7 +135,7 @@ export default {
 };
 ```
 
-A row has a `label` and may have a `group` (a heading that rows next to each other share, [ADR 86](adr/0086-palette-groups.md)), a `detail`, an `icon`, a `shortcut` (text) and `enabled` (an `Observable<boolean>`; a row that is not enabled is dimmed and skipped). Set `translate: true` when the label comes from a manifest, so that a `#key` is a term. `run(ctx)` runs after the palette closed, with the host of the command that opened it, and then the focus goes to the editor. A source that rejects is logged, and the palette says that some results are missing.
+A row has a `label` and may have a `group` (a heading that rows next to each other share, shown when the mode has two or more groups, [ADR 86](adr/0086-palette-groups.md), [94](adr/0094-palette-in-core.md)), a `detail`, an `icon`, a `shortcut` (text) and `enabled` (an `Observable<boolean>`; a row that is not enabled is dimmed and skipped). Set `translate: true` when the label comes from a manifest, so that a `#key` is a term. `run(ctx)` runs after the palette closed, with the host of the command that opened it, and then the focus goes to the editor. A source that rejects is logged, and the palette says that some results are missing.
 
 To build your own button that runs a command, use `GwCommandController` in an element. Set `command`, and read `enabled`, `label`, `icon` and `shortcut`. `run()` runs it ([ADR 82](adr/0082-command-controller.md)).
 

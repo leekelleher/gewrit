@@ -13,6 +13,7 @@ import type { GwCommandContext } from '../extension-registry/manifest-types.ts';
 import '../extension-slot/extension-slot.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
+import { paletteManifests } from '../palette/manifests.ts';
 import { loadPackages } from '../packages/load-packages.ts';
 import { showNotification } from '../notification/notify.ts';
 import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts';
@@ -209,6 +210,8 @@ export class GwAppElement extends LitElement {
 				elementName: 'gw-confirm-modal',
 				element: () => import('../modal/confirm-modal.element.ts'),
 			},
+			// The command palette: the entry point of the app.
+			...paletteManifests,
 		]);
 	}
 

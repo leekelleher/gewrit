@@ -1,12 +1,12 @@
 import { css, html, LitElement, nothing } from 'lit';
-import {
-	consumeOnce,
-	ContextConsumer,
-	GW_EXTENSION_REGISTRY_CONTEXT,
-	GwLocalizeController,
-	GwObserveController,
-} from '@gewrit/core';
-import type { GwCommandContext, GwModalContext, GwPaletteRow, GwPaletteSourceManifest } from '@gewrit/core';
+import { consumeOnce } from '../context/consume-once.ts';
+import { ContextConsumer } from '../context/context.ts';
+import type { GwCommandContext, GwPaletteRow, GwPaletteSourceManifest } from '../extension-registry/manifest-types.ts';
+import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
+import '../icons/icon.element.ts';
+import { GwLocalizeController } from '../localization/localize.controller.ts';
+import type { GwModalContext } from '../modal/open-modal.ts';
+import { GwObserveController } from '../observe/observe.controller.ts';
 import { matches } from './filter.ts';
 
 /** The rows of one mode, by source. */
@@ -233,15 +233,25 @@ export class GwCommandPaletteElement extends LitElement {
 		return row.translate ? this.#localize.string(row.label) : row.label;
 	}
 
-	/** The rows that are next to each other and share a group, each with the heading of the group, if it has one. */
-	#sections(visible: readonly GwPaletteRow[]): { heading?: string; rows: { row: GwPaletteRow; index: number }[] }[] {
+	/**
+	 * The rows that are next to each other and share a group, each with the heading of the group, if it has one.
+	 * There are headings only when the rows of the mode are in two or more groups: one group needs no name.
+	 */
+	#sections(
+		visible: readonly GwPaletteRow[],
+		headings: boolean,
+	): { heading?: string; rows: { row: GwPaletteRow; index: number }[] }[] {
 		const sections: { group?: string; heading?: string; rows: { row: GwPaletteRow; index: number }[] }[] = [];
 		visible.forEach((row, index) => {
 			const last = sections.at(-1);
 			if (last && last.group === row.group) last.rows.push({ row, index });
 			else {
 				const heading =
-					row.group === undefined ? undefined : row.translate ? this.#localize.string(row.group) : row.group;
+					!headings || row.group === undefined
+						? undefined
+						: row.translate
+							? this.#localize.string(row.group)
+							: row.group;
 				sections.push({ group: row.group, heading, rows: [{ row, index }] });
 			}
 		});
@@ -297,7 +307,14 @@ export class GwCommandPaletteElement extends LitElement {
 		const mode = this.mode;
 		const visible = this.#visible(mode);
 		const current = visible && this.#current(visible);
-		const placeholder = this.#localize.term('palette_placeholder');
+		const placeholder = this.#localize.term('gw_palette_placeholder');
+		const headings =
+			new Set(
+				this._loaded
+					.get(mode)
+					?.groups.flat()
+					.map((row) => row.group),
+			).size > 1;
 		return html`<input
 				type="text"
 				role="combobox"
@@ -315,11 +332,11 @@ export class GwCommandPaletteElement extends LitElement {
 			/>
 			${
 				this._loaded.get(mode)?.failed
-					? html`<p class="error" role="alert">${this.#localize.term('palette_failed')}</p>`
+					? html`<p class="error" role="alert">${this.#localize.term('gw_palette_failed')}</p>`
 					: nothing
 			}
-			<ul id="list" role="listbox" aria-label=${this.#localize.term('palette_commands')}>
-				${this.#sections(visible ?? []).map(
+			<ul id="list" role="listbox" aria-label=${this.#localize.term('gw_palette_commands')}>
+				${this.#sections(visible ?? [], headings).map(
 					({ heading, rows }, section) =>
 						html`<li role="presentation">
 							${heading ? html`<div class="heading" id="group-${section}">${heading}</div>` : nothing}
@@ -346,9 +363,9 @@ export class GwCommandPaletteElement extends LitElement {
 			</ul>
 			${
 				!visible
-					? html`<p role="status">${this.#localize.term('palette_loading')}</p>`
+					? html`<p role="status">${this.#localize.term('gw_palette_loading')}</p>`
 					: visible.length === 0
-						? html`<p role="status">${this.#localize.term('palette_empty')}</p>`
+						? html`<p role="status">${this.#localize.term('gw_palette_empty')}</p>`
 						: nothing
 			}`;
 	}

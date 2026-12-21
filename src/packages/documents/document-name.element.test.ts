@@ -72,17 +72,13 @@ describe('the document name in the header', () => {
 	});
 
 	it('opens the palette for the documents when it is clicked', async () => {
-		const opened = vi.fn();
-		app.registry.register({
-			type: 'command',
-			alias: 'Gw.Command.Palette.Documents',
-			name: 'Documents',
-			api: async () => ({ default: { execute: opened } }),
-		});
 		const name = await item();
 		await app.documents.open('blog', '2026-09-02-hello-gewrit');
 		await vi.waitFor(() => expect(name.shadowRoot!.querySelector('button')).not.toBeNull());
 		name.shadowRoot!.querySelector('button')!.click();
-		await vi.waitFor(() => expect(opened).toHaveBeenCalledOnce());
+		const palettes = () => app.modals.entries.get().filter((entry) => entry.element.localName === 'gw-command-palette');
+		await vi.waitFor(() => expect(palettes()).toHaveLength(1));
+		expect((palettes()[0]!.element as HTMLElementTagNameMap['gw-command-palette']).mode).toBe('');
+		palettes()[0]!.close();
 	});
 });

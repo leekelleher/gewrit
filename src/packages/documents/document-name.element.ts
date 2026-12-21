@@ -63,9 +63,9 @@ export class GwDocumentNameElement extends LitElement {
 		</button>`;
 	}
 
-	// The command is the palette package's. Without it, the click does nothing.
+	// The click runs the command that opens the palette for the documents.
 	readonly #open = (): void => {
-		void consumeOnce(this, GW_COMMANDS_CONTEXT).execute('Gw.Command.Palette.Documents', this);
+		void consumeOnce(this, GW_COMMANDS_CONTEXT).execute('Gw.Command.Document.Open', this);
 	};
 }
 

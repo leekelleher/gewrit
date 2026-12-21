@@ -40,11 +40,18 @@ const recentDocumentsSource: GwPaletteSourceManifest = {
 export const extensions: GwAnyManifest[] = [
 	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
 	command('Save', 'Save document', 'save', '#doc_save', 'save'),
+	command('Open', 'Open document', 'openDocument', '#doc_open', 'search'),
 	{
 		type: 'keybinding',
 		alias: 'Gw.Keybinding.Document.Save',
 		name: 'Mod+S',
 		meta: { key: 'Mod+S', command: 'Gw.Command.Document.Save' },
+	},
+	{
+		type: 'keybinding',
+		alias: 'Gw.Keybinding.Document.Open',
+		name: 'Mod+P',
+		meta: { key: 'Mod+P', command: 'Gw.Command.Document.Open' },
 	},
 	{
 		type: 'headerItem',

@@ -178,7 +178,7 @@ test('the commands list starts with the recent documents, above the recently use
 		await page.keyboard.press('Enter');
 		await expect(search(page)).toHaveCount(0);
 	}
-	await // A command that leaves the document clean, so opening another one does not ask.
+	// A command that leaves the document clean, so opening another one does not ask.
 	await runCommand(page, 'Toggle dark mode');
 
 	await page.keyboard.press('ControlOrMeta+Shift+P');

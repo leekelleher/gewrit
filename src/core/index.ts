@@ -47,6 +47,8 @@ export type { GwNotificationEntry, GwNotificationOptions } from './app/notificat
 export type { GwOverlayHandle } from './app/overlay.ts';
 export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
 export { GwCommandController } from './commands/command.controller.ts';
+export { describeCommand } from './commands/describe-command.ts';
+export type { GwCommandDescription } from './commands/describe-command.ts';
 export { observeActive, observeConditions } from './conditions/conditions.ts';
 export {
 	describeStep,
@@ -71,11 +73,13 @@ export type {
 export { GW_EDITOR_CONTEXT } from './editor/editor-context.ts';
 export type { GwEditorApi, GwEditorContext, GwEditorSelection } from './editor/editor-context.ts';
 export { GwIconElement } from './icons/icon.element.ts';
+export { lucide } from './icons/lucide.ts';
 export { GwLocalizeController } from './localization/localize.controller.ts';
 export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
 export type { GwConfirmData } from './modal/confirm.ts';
 export { GwModalToken, openModal } from './modal/open-modal.ts';
 export type { GwModalContext, GwModalDefaults } from './modal/open-modal.ts';
+export { openPalette } from './palette/open-palette.ts';
 export { GwNotificationElement } from './notification/notification.element.ts';
 export type { GwNotificationColor } from './notification/notification.element.ts';
 export { PEEK_DURATION, peek, stay } from './notification/notify.ts';

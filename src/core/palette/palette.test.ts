@@ -1,57 +1,97 @@
-import { State } from '@gewrit/core';
-import type { GwAppElement, GwEditorApi, GwManifest, GwPaletteRow, GwPaletteSourceApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { extensions as documents } from '../documents/index.ts';
-import { RECENT_KEY } from '../documents/recent.ts';
-import { fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
-import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as utilities } from '../utilities/index.ts';
-import { extensions as palette } from './index.ts';
-import { RECENT_KEY as RECENT_COMMANDS_KEY } from './recent.ts';
+import { GwAppElement } from '../app/app.element.ts';
+import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
+import type { GwEditorApi } from '../editor/editor-context.ts';
+import type {
+	GwAnyManifest,
+	GwCommandContext,
+	GwPaletteRow,
+	GwPaletteSourceApi,
+} from '../extension-registry/manifest-types.ts';
+import type { GwManifest } from '../extension-registry/manifest.ts';
+import { select } from '../state/observable.ts';
+import { State } from '../state/state.ts';
+import { mount, settle, unmountAll } from '../test-utils.ts';
+import { openPalette } from './open-palette.ts';
 import type { GwCommandPaletteElement } from './palette.element.ts';
+import { RECENT_KEY } from './recent.ts';
 
 const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform);
 const COMMANDS = 'Gw.Command.Palette.Commands';
-const DOCUMENTS = 'Gw.Command.Palette.Documents';
+const OPEN_FILE = 'Test.Command.OpenFile';
 
-/** The labels of the commands in the palette, in the order of the packages and of their manifests. */
+/** The commands in the palette, in the order of their manifests: the palette's own is last, it has the lowest weight. */
 const ALL_COMMANDS = [
-	'Insert date and time',
 	'Insert UUID',
-	'Insert password',
-	'Insert passphrase',
-	'Encode to Base64',
-	'Decode from Base64',
 	'Sort lines',
 	'Shuffle lines',
-	'New document',
-	'Save',
+	'Encode to Base64',
+	'Decode from Base64',
+	'Open file',
 	'Command palette',
-	'Open document',
 ];
 
+/** The commands that need an editor. */
+const NEED_AN_EDITOR = ALL_COMMANDS.slice(0, 5);
+
 let app: GwAppElement;
+let host: HTMLElement;
 let editor: GwEditorApi;
+let focus: ReturnType<typeof vi.fn>;
+let ran: string[];
+
+/** A command that needs an editor, as most of the commands of a package do. */
+const needsEditor = (ctx: GwCommandContext) =>
+	select(ctx.consume(GW_EDITOR_CONTEXT).current, (current) => current !== undefined);
+
+const command = (label: string, icon?: string): GwAnyManifest => ({
+	type: 'command',
+	alias: `Test.Command.${label.replace(/\W/g, '')}`,
+	name: label,
+	meta: { label, icon },
+	api: async () => ({ default: { execute: () => void ran.push(label), isEnabled: needsEditor } }),
+});
 
 beforeEach(async () => {
 	localStorage.removeItem(RECENT_KEY);
-	localStorage.removeItem(RECENT_COMMANDS_KEY);
-	localStorage.removeItem('gewrit:settings');
-	app = await mountApp(...textarea, ...utilities, ...fakeStorage().extensions, ...documents, ...palette);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	editor = app.editor.current.get()!;
+	ran = [];
+	app = await mount(new GwAppElement());
+	host = document.createElement('div');
+	app.shadowRoot!.querySelector('main')!.append(host);
+	focus = vi.fn();
+	editor = { focus, text: new State(''), getText: () => '' } as unknown as GwEditorApi;
+	app.editor.current.set(editor);
+	app.registry.registerMany([
+		{ ...command('Insert UUID', 'hash') },
+		{
+			type: 'keybinding',
+			alias: 'Test.Keybinding.Uuid',
+			name: 'uuid',
+			meta: { key: 'Mod+K U', command: 'Test.Command.InsertUUID' },
+		},
+		command('Sort lines'),
+		command('Shuffle lines'),
+		command('Encode to Base64'),
+		command('Decode from Base64'),
+		// A command that opens the palette without a prefix, and runs without an editor.
+		{
+			type: 'command',
+			alias: OPEN_FILE,
+			name: 'Open file',
+			meta: { label: 'Open file' },
+			api: async () => ({ default: { execute: (ctx: GwCommandContext) => openPalette(ctx, '') } }),
+		},
+		source('Test.Plain', async () => [row('One'), row('Two'), row('Three'), row('Four')]),
+	]);
 });
 
 afterEach(() => {
-	unmountApps();
+	unmountAll();
 	localStorage.removeItem(RECENT_KEY);
-	localStorage.removeItem(RECENT_COMMANDS_KEY);
-	localStorage.removeItem('gewrit:settings');
-	history.replaceState(null, '', `${location.pathname}${location.search}`);
 });
 
-/** Run a command of the palette, as a key or a button would. It settles when the palette is closed and the row ran. */
-const run = (alias: string) => app.commands.execute(alias, editor.element);
+/** Run a command, as a key or a button would. It settles when the palette is closed and the row ran. */
+const run = (alias: string) => app.commands.execute(alias, host);
 const openCommands = () => run(COMMANDS);
 
 const openPalettes = () => app.modals.entries.get().filter((entry) => entry.element.localName === 'gw-command-palette');
@@ -119,23 +159,24 @@ describe('the commands', () => {
 		const element = await palette_();
 		expect(input(element).value).toBe('>');
 		await listed(element, ALL_COMMANDS);
-		const uuid = items(element)[1]!;
+		const palette = items(element)[6]!;
+		expect(palette.querySelector('gw-icon')?.getAttribute('name')).toBe('command-palette');
+		expect(palette.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+Shift\+P$/);
+		const uuid = items(element)[0]!;
 		expect(uuid.querySelector('gw-icon')?.getAttribute('name')).toBe('hash');
 		expect(uuid.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+K U$/);
-		expect(items(element)[10]!.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+Shift\+P$/);
-		expect(items(element)[11]!.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+P$/);
-		expect(items(element)[8]!.querySelector('kbd')).toBeNull();
+		expect(items(element)[1]!.querySelector('kbd')).toBeNull();
 	});
 
 	it('lists a command that has no label by its name', async () => {
-		const run = () => ({ default: { execute() {} } });
+		const noop = () => ({ default: { execute() {} } });
 		app.registry.registerMany([
-			{ type: 'command', alias: 'Test.NoMeta', name: 'No meta', api: async () => run() },
-			{ type: 'command', alias: 'Test.NoLabel', name: 'No label', meta: {}, api: async () => run() },
+			{ type: 'command', alias: 'Test.NoMeta', name: 'No meta', api: async () => noop() },
+			{ type: 'command', alias: 'Test.NoLabel', name: 'No label', meta: {}, api: async () => noop() },
 		]);
 		void openCommands();
 		const element = await palette_();
-		await listed(element, [...ALL_COMMANDS, 'No meta', 'No label']);
+		await listed(element, [...ALL_COMMANDS.slice(0, -1), 'No meta', 'No label', 'Command palette']);
 		// A row without an icon keeps the room of one, so the labels line up.
 		const noIcon = items(element).find((li) => labelOf(li) === 'No meta')!;
 		expect(noIcon.querySelector('gw-icon')).toBeNull();
@@ -144,34 +185,42 @@ describe('the commands', () => {
 	});
 
 	it('lists the commands that were chosen last first, under their own heading, and the others after them', async () => {
-		localStorage.setItem(
-			RECENT_COMMANDS_KEY,
-			JSON.stringify(['Gw.Command.Utilities.SortLines', 'Gone', 'Gw.Command.Document.Save']),
-		);
+		localStorage.setItem(RECENT_KEY, JSON.stringify(['Test.Command.Sortlines', 'Gone', 'Gw.Command.Palette.Commands']));
 		void openCommands();
 		const element = await palette_();
 		await listed(element, [
 			'Sort lines',
-			'Save',
-			...ALL_COMMANDS.filter((label) => !['Sort lines', 'Save'].includes(label)),
+			'Command palette',
+			...ALL_COMMANDS.filter((label) => !['Sort lines', 'Command palette'].includes(label)),
 		]);
 		expect(headings(element)).toEqual(['Recently used', 'Other commands']);
 		const groups = [...element.renderRoot.querySelectorAll('ul[role="group"]')];
-		expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([2, 10]);
+		expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([2, 5]);
 		expect(groups[0]!.getAttribute('aria-labelledby')).toBe(element.renderRoot.querySelector('.heading')!.id);
 		// A filter keeps the headings of the groups that still have rows.
-		type(element, '>save');
-		await listed(element, ['Save']);
+		type(element, '>sort');
+		await listed(element, ['Sort lines']);
 		expect(headings(element)).toEqual(['Recently used']);
 		openPalettes()[0]!.close();
 	});
 
-	it('has one list, "All commands", when no command was chosen yet', async () => {
+	it('has no heading when all the rows are in one group', async () => {
 		void openCommands();
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
-		expect(headings(element)).toEqual(['All commands']);
-		expect(element.renderRoot.querySelectorAll('ul[role="group"]')).toHaveLength(1);
+		expect(headings(element)).toEqual([]);
+		expect(element.renderRoot.querySelectorAll('ul[role="group"]')).toHaveLength(0);
+		openPalettes()[0]!.close();
+	});
+
+	it('has the heading "All commands" when another source has a group above it', async () => {
+		app.registry.registerMany([
+			source('Test.Above', async () => [row('Above', { group: 'Above' })], { prefix: '>' }, 100),
+		]);
+		void openCommands();
+		const element = await palette_();
+		await listed(element, ['Above', ...ALL_COMMANDS]);
+		expect(headings(element)).toEqual(['Above', 'All commands']);
 		openPalettes()[0]!.close();
 	});
 
@@ -182,14 +231,14 @@ describe('the commands', () => {
 				async () => [
 					row('A', { group: 'First' }),
 					row('B', { group: 'First' }),
-					row('C', { group: '#palette_empty', translate: true }),
+					row('C', { group: '#gw_palette_empty', translate: true }),
 					row('D'),
 					row('E', { group: 'First' }),
 				],
 				{ prefix: '?' },
 			),
 		]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		type(element, '?');
 		await listed(element, ['A', 'B', 'C', 'D', 'E']);
@@ -197,14 +246,26 @@ describe('the commands', () => {
 		openPalettes()[0]!.close();
 	});
 
+	it('shows no heading for a mode that has only one group', async () => {
+		app.registry.registerMany([
+			source('Test.One', async () => [row('A', { group: 'Only' }), row('B', { group: 'Only' })], { prefix: '?' }),
+		]);
+		void run(OPEN_FILE);
+		const element = await palette_();
+		type(element, '?');
+		await listed(element, ['A', 'B']);
+		expect(headings(element)).toEqual([]);
+		openPalettes()[0]!.close();
+	});
+
 	it('remembers the command that is chosen, and not one that did not run', async () => {
-		editor.setText('b\na');
 		const done = run(COMMANDS);
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
-		items(element)[6]!.click();
+		items(element)[1]!.click();
 		await done;
-		expect(JSON.parse(localStorage.getItem(RECENT_COMMANDS_KEY)!)).toEqual(['Gw.Command.Utilities.SortLines']);
+		expect(ran).toEqual(['Sort lines']);
+		expect(JSON.parse(localStorage.getItem(RECENT_KEY)!)).toEqual(['Test.Command.Sortlines']);
 
 		app.registry.register({
 			type: 'command',
@@ -220,7 +281,7 @@ describe('the commands', () => {
 		press(second, 'Enter');
 		await again;
 		error.mockRestore();
-		expect(JSON.parse(localStorage.getItem(RECENT_COMMANDS_KEY)!)).toEqual(['Gw.Command.Utilities.SortLines']);
+		expect(JSON.parse(localStorage.getItem(RECENT_KEY)!)).toEqual(['Test.Command.Sortlines']);
 	});
 
 	it('filters by the words of the query, in any order', async () => {
@@ -245,8 +306,6 @@ describe('the commands', () => {
 	});
 
 	it('runs the active row when Enter is pressed, and puts the focus in the editor', async () => {
-		const focus = vi.spyOn(editor, 'focus');
-		editor.setText('');
 		const done = run(COMMANDS);
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
@@ -255,18 +314,17 @@ describe('the commands', () => {
 		press(element, 'Enter');
 		expect(await done).toBe(true);
 		expect(openPalettes()).toHaveLength(0);
-		expect(editor.getText()).toMatch(/^[0-9a-f]{8}-/);
+		expect(ran).toEqual(['Insert UUID']);
 		expect(focus).toHaveBeenCalled();
 	});
 
 	it('runs the row that is clicked', async () => {
-		editor.setText('b\na');
 		const done = run(COMMANDS);
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
-		items(element)[6]!.click();
+		items(element)[1]!.click();
 		await done;
-		expect(editor.getText()).toBe('a\nb');
+		expect(ran).toEqual(['Sort lines']);
 	});
 
 	it('makes the first row active, and the arrow keys move it round the list', async () => {
@@ -299,10 +357,10 @@ describe('the commands', () => {
 		await listed(element, ALL_COMMANDS);
 		press(element, 'ArrowDown');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Insert UUID']);
+		expect(selected(element)).toEqual(['Sort lines']);
 		type(element, '>');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Insert date and time']);
+		expect(selected(element)).toEqual(['Insert UUID']);
 	});
 
 	it('ignores the other keys, and the keys of an input method', async () => {
@@ -313,7 +371,7 @@ describe('the commands', () => {
 		press(element, 'Enter', { isComposing: true });
 		press(element, 'ArrowDown', { isComposing: true });
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Insert date and time']);
+		expect(selected(element)).toEqual(['Insert UUID']);
 		expect(openPalettes()).toHaveLength(1);
 		openPalettes()[0]!.close();
 		expect(await done).toBe(true);
@@ -331,14 +389,12 @@ describe('the commands', () => {
 	});
 
 	it('closes without running anything when it is dismissed, and puts the focus in the editor', async () => {
-		const focus = vi.spyOn(editor, 'focus');
-		editor.setText('');
 		const done = run(COMMANDS);
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
 		openPalettes()[0]!.close();
 		expect(await done).toBe(true);
-		expect(editor.getText()).toBe('');
+		expect(ran).toEqual([]);
 		expect(focus).toHaveBeenCalled();
 	});
 
@@ -353,25 +409,23 @@ describe('the commands', () => {
 		expect(disabled()).toEqual([]);
 
 		app.editor.current.set(undefined);
-		await vi.waitFor(() => expect(disabled()).toHaveLength(10));
-		expect(disabled()).not.toContain('Command palette');
-		expect(disabled()).not.toContain('Open document');
-		expect(disabled()).toContain('Sort lines');
+		await vi.waitFor(() => expect(disabled()).toEqual(NEED_AN_EDITOR));
 
 		// The first row that can be chosen is active, and the arrow keys go round the rows that can be chosen.
 		type(element, '>o');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Command palette']);
+		expect(selected(element)).toEqual(['Open file']);
 		items(element)
 			.find((li) => labelOf(li) === 'Sort lines')!
 			.click();
 		press(element, 'ArrowDown');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Open document']);
+		expect(selected(element)).toEqual(['Command palette']);
 		press(element, 'ArrowDown');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Command palette']);
+		expect(selected(element)).toEqual(['Open file']);
 		expect(openPalettes()).toHaveLength(1);
+		expect(ran).toEqual([]);
 
 		app.editor.current.set(editor);
 		await vi.waitFor(() => expect(disabled()).toEqual([]));
@@ -397,10 +451,10 @@ describe('the commands', () => {
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
 		app.editor.current.set(undefined);
-		type(element, '>open doc');
-		await listed(element, ['Open document']);
+		type(element, '>open fi');
+		await listed(element, ['Open file']);
 		press(element, 'Enter');
-		// The row runs after the first palette closed: it opens the palette for documents.
+		// The row runs after the first palette closed: it opens the palette without a prefix.
 		await vi.waitFor(() => expect(openPalettes()).toHaveLength(1));
 		expect(input(await palette_()).value).toBe('');
 		openPalettes()[0]!.close();
@@ -408,44 +462,14 @@ describe('the commands', () => {
 	});
 });
 
-describe('the documents', () => {
-	it('lists the documents with their titles, and opens the one that is chosen', async () => {
-		const done = run(DOCUMENTS);
-		const element = await palette_();
-		expect(input(element).value).toBe('');
-		await listed(element, [
-			'Hello, Gewrit blog/2026-09-02-hello-gewrit',
-			'2025-01-15-no-title blog/2025-01-15-no-title',
-			'An old post blog/2008-03-09-an-old-post',
-			'scratch notes/scratch',
-		]);
-		expect(items(element)[0]!.querySelector('gw-icon')?.getAttribute('name')).toBe('file');
-		type(element, 'blog old');
-		await listed(element, ['An old post blog/2008-03-09-an-old-post']);
-		press(element, 'Enter');
-		await done;
-		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
-		expect(editor.getText()).toContain('An old post');
-	});
-
-	it('shows the documents opened last first', async () => {
-		await app.entryPoints.start();
-		await app.documents.open('notes', 'scratch');
-		await app.documents.open('blog', '2008-03-09-an-old-post');
-		void run(DOCUMENTS);
-		const element = await palette_();
-		await vi.waitFor(() => expect(labels(element)[0]).toBe('scratch notes/scratch'));
-		await app.entryPoints.stop();
-		openPalettes()[0]!.close();
-	});
-
-	it('says so when the documents cannot be listed, and lists the others', async () => {
+describe('the sources without a prefix', () => {
+	it('says so when a source cannot be listed, and lists the others', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 		app.registry.registerMany([
 			source('Test.Broken', async () => Promise.reject(new Error('Nope')), {}, 5),
 			source('Test.Fine', async () => [row('Fine')], {}, -5),
 		]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		await vi.waitFor(() =>
 			expect(element.renderRoot.querySelector('[role="alert"]')?.textContent).toBe('Some results could not be loaded.'),
@@ -464,7 +488,7 @@ describe('the modes', () => {
 		await listed(element, ALL_COMMANDS);
 		expect(element.mode).toBe('>');
 
-		await run(DOCUMENTS);
+		await run(OPEN_FILE);
 		expect(openPalettes()).toHaveLength(1);
 		expect(element.mode).toBe('');
 		expect(input(element).value).toBe('');
@@ -478,16 +502,16 @@ describe('the modes', () => {
 		expect(await done).toBe(true);
 	});
 
-	it('closes from the documents mode too', async () => {
-		const done = run(DOCUMENTS);
+	it('closes from the mode without a prefix too', async () => {
+		const done = run(OPEN_FILE);
 		await palette_();
-		await run(DOCUMENTS);
+		await run(OPEN_FILE);
 		expect(openPalettes()).toHaveLength(0);
 		await done;
 	});
 
 	it('switches when the prefix is typed or deleted', async () => {
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		await vi.waitFor(() => expect(labels(element)).toHaveLength(4));
 		type(element, '>');
@@ -502,7 +526,7 @@ describe('the modes', () => {
 			source('Test.One', async () => [row('One')], { prefix: '@' }),
 			source('Test.Two', async () => [row('Two')], { prefix: '@@' }),
 		]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		await vi.waitFor(() => expect(labels(element)).toHaveLength(4));
 		type(element, '@x');
@@ -521,7 +545,7 @@ describe('the modes', () => {
 			source('Test.Late', async () => [row('Late')], { prefix: '%' }, 1),
 			source('Test.Early', async () => [row('B'), row('A')], { prefix: '%' }, 9),
 		]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		type(element, '%');
 		await listed(element, ['B', 'A', 'Late']);
@@ -531,7 +555,7 @@ describe('the modes', () => {
 	it('shows that the rows are loading, and then the rows', async () => {
 		const rows = deferred<GwPaletteRow[]>();
 		app.registry.registerMany([source('Test.Slow', () => rows.promise, { prefix: '?' })]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		type(element, '?');
 		await vi.waitFor(() => expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('Loading…'));
@@ -547,14 +571,14 @@ describe('the modes', () => {
 
 	it('translates the label of a row that asks for it, and shows the label of another as it is', async () => {
 		app.registry.registerMany([
-			source('Test.Terms', async () => [row('#palette_empty', { translate: true }), row('#palette_empty')], {
+			source('Test.Terms', async () => [row('#gw_palette_empty', { translate: true }), row('#gw_palette_empty')], {
 				prefix: '?',
 			}),
 		]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		type(element, '?');
-		await listed(element, ['No matches.', '#palette_empty']);
+		await listed(element, ['No matches.', '#gw_palette_empty']);
 		openPalettes()[0]!.close();
 	});
 
@@ -567,7 +591,7 @@ describe('the modes', () => {
 			source('Test.Old', async () => [row('Old', { enabled })]),
 			source('Test.Late', () => (++calls === 1 ? slow.promise : Promise.resolve([row('Fresh')])), { prefix: '?' }),
 		]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		await vi.waitFor(() => expect(labels(element)).toContain('Old'));
 		type(element, '?');
@@ -591,7 +615,7 @@ describe('the modes', () => {
 			name: 'Lazy',
 			api: () => loaded.promise,
 		} as GwManifest);
-		const done = run(DOCUMENTS);
+		const done = run(OPEN_FILE);
 		await palette_();
 		openPalettes()[0]!.close();
 		await done;
@@ -604,7 +628,7 @@ describe('the modes', () => {
 		const stop = vi.fn();
 		const enabled = { get: () => true, subscribe: () => stop };
 		app.registry.registerMany([source('Test.Follow', async () => [row('Follow', { enabled })], { prefix: '?' })]);
-		void run(DOCUMENTS);
+		void run(OPEN_FILE);
 		const element = await palette_();
 		type(element, '?');
 		await listed(element, ['Follow']);
@@ -668,12 +692,11 @@ describe('the keys', () => {
 		expect((await palette_()).mode).toBe('>');
 		openPalettes()[0]!.close();
 	});
+});
 
-	it('open the palette for the documents with Mod+P, and keep the browser from printing', async () => {
-		const event = new KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true, ...mod });
-		document.body.dispatchEvent(event);
-		expect((await palette_()).mode).toBe('');
-		expect(event.defaultPrevented).toBe(true);
-		openPalettes()[0]!.close();
+describe('the icon', () => {
+	it('is a stroked Lucide icon', async () => {
+		const { default: icons } = await import('./icons.ts');
+		expect(icons['command-palette']).toContain('fill="none"');
 	});
 });
