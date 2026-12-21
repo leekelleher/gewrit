@@ -1,10 +1,13 @@
 import type { GwAnyManifest, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 
+/** The command that opens (and closes) the palette with the commands. */
+export const PALETTE_COMMAND = 'Gw.Command.Palette.Commands';
+
 const keybinding = (alias: string, key: string): GwKeybindingManifest => ({
 	type: 'keybinding',
 	alias: `Gw.Keybinding.Palette.${alias}`,
 	name: key,
-	meta: { key, command: 'Gw.Command.Palette.Commands' },
+	meta: { key, command: PALETTE_COMMAND },
 });
 
 /**
@@ -21,10 +24,8 @@ export const paletteManifests: GwAnyManifest[] = [
 	},
 	{
 		type: 'command',
-		alias: 'Gw.Command.Palette.Commands',
+		alias: PALETTE_COMMAND,
 		name: 'Command palette',
-		// Last in the list of commands: it opens what is open already.
-		weight: -100,
 		meta: { label: '#gw_palette_commands', icon: 'command-palette' },
 		api: async () => ({ default: (await import('./open-palette.ts')).openCommands }),
 	},
@@ -35,7 +36,7 @@ export const paletteManifests: GwAnyManifest[] = [
 		type: 'toolbarItem',
 		alias: 'Gw.ToolbarItem.Palette',
 		name: 'Command palette',
-		meta: { command: 'Gw.Command.Palette.Commands' },
+		meta: { command: PALETTE_COMMAND },
 	},
 	{
 		type: 'paletteSource',

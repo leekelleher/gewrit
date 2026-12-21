@@ -20,7 +20,7 @@ const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform);
 const COMMANDS = 'Gw.Command.Palette.Commands';
 const OPEN_FILE = 'Test.Command.OpenFile';
 
-/** The commands in the palette, in the order of their manifests: the palette's own is last, it has the lowest weight. */
+/** The commands in the palette, in the order of their manifests. The palette's own command is not listed. */
 const ALL_COMMANDS = [
 	'Insert UUID',
 	'Sort lines',
@@ -28,7 +28,6 @@ const ALL_COMMANDS = [
 	'Encode to Base64',
 	'Decode from Base64',
 	'Open file',
-	'Command palette',
 ];
 
 /** The commands that need an editor. */
@@ -158,10 +157,9 @@ describe('the commands', () => {
 		void run(COMMANDS);
 		const element = await palette_();
 		expect(input(element).value).toBe('>');
+		// The command that opens the palette is not in the list, although the palette has its own manifest for it.
+		expect(app.registry.get(COMMANDS)).toBeDefined();
 		await listed(element, ALL_COMMANDS);
-		const palette = items(element)[6]!;
-		expect(palette.querySelector('gw-icon')?.getAttribute('name')).toBe('command-palette');
-		expect(palette.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+Shift\+P$/);
 		const uuid = items(element)[0]!;
 		expect(uuid.querySelector('gw-icon')?.getAttribute('name')).toBe('hash');
 		expect(uuid.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+K U$/);
@@ -176,7 +174,7 @@ describe('the commands', () => {
 		]);
 		void openCommands();
 		const element = await palette_();
-		await listed(element, [...ALL_COMMANDS.slice(0, -1), 'No meta', 'No label', 'Command palette']);
+		await listed(element, [...ALL_COMMANDS, 'No meta', 'No label']);
 		// A row without an icon keeps the room of one, so the labels line up.
 		const noIcon = items(element).find((li) => labelOf(li) === 'No meta')!;
 		expect(noIcon.querySelector('gw-icon')).toBeNull();
@@ -185,17 +183,21 @@ describe('the commands', () => {
 	});
 
 	it('lists the commands that were chosen last first, under their own heading, and the others after them', async () => {
-		localStorage.setItem(RECENT_KEY, JSON.stringify(['Test.Command.Sortlines', 'Gone', 'Gw.Command.Palette.Commands']));
+		// A command that is gone, and the command that opens the palette, are left out of the recent ones.
+		localStorage.setItem(
+			RECENT_KEY,
+			JSON.stringify(['Test.Command.Sortlines', 'Gone', COMMANDS, 'Test.Command.InsertUUID']),
+		);
 		void openCommands();
 		const element = await palette_();
 		await listed(element, [
 			'Sort lines',
-			'Command palette',
-			...ALL_COMMANDS.filter((label) => !['Sort lines', 'Command palette'].includes(label)),
+			'Insert UUID',
+			...ALL_COMMANDS.filter((label) => !['Sort lines', 'Insert UUID'].includes(label)),
 		]);
 		expect(headings(element)).toEqual(['Recently used', 'Other commands']);
 		const groups = [...element.renderRoot.querySelectorAll('ul[role="group"]')];
-		expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([2, 5]);
+		expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([2, 4]);
 		expect(groups[0]!.getAttribute('aria-labelledby')).toBe(element.renderRoot.querySelector('.heading')!.id);
 		// A filter keeps the headings of the groups that still have rows.
 		type(element, '>sort');
@@ -399,9 +401,17 @@ describe('the commands', () => {
 	});
 
 	it('shows a command that cannot run now as dimmed, skips it, and does not run it', async () => {
+		// A second command that needs no editor, so that there is a row to go to.
+		app.registry.register({
+			type: 'command',
+			alias: 'Test.Command.Ping',
+			name: 'Ping tool',
+			meta: { label: 'Ping tool' },
+			api: async () => ({ default: { execute() {} } }),
+		});
 		const done = run(COMMANDS);
 		const element = await palette_();
-		await listed(element, ALL_COMMANDS);
+		await listed(element, [...ALL_COMMANDS, 'Ping tool']);
 		const disabled = () =>
 			items(element)
 				.filter((li) => li.ariaDisabled === 'true')
@@ -420,7 +430,7 @@ describe('the commands', () => {
 			.click();
 		press(element, 'ArrowDown');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Command palette']);
+		expect(selected(element)).toEqual(['Ping tool']);
 		press(element, 'ArrowDown');
 		await element.updateComplete;
 		expect(selected(element)).toEqual(['Open file']);
@@ -481,7 +491,7 @@ describe('conditions', () => {
 	it('list a command whose conditions are true, and leave out one whose are false', async () => {
 		void openCommands();
 		const element = await palette_();
-		await listed(element, [...ALL_COMMANDS.slice(0, -1), 'Gated command', 'Command palette']);
+		await listed(element, [...ALL_COMMANDS, 'Gated command']);
 		openPalettes()[0]!.close();
 		await settle();
 
