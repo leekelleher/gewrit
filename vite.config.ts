@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
@@ -51,10 +51,38 @@ function builtInPackageUrls(): Plugin {
 	};
 }
 
+/** The example packages: every folder in src/examples/ that has an index.js. */
+const examplePackages = readdirSync(path('./src/examples'), { withFileTypes: true })
+	.filter((entry) => entry.isDirectory() && existsSync(path(`./src/examples/${entry.name}/index.js`)))
+	.map((entry) => `examples/${entry.name}/index.js`);
+
+/**
+ * `npm run dev:examples` (mode `examples`): the dev server adds the example packages to the `gewrit.config.json` that it
+ * serves, so that they can be tried in the browser. The file on disk and the build do not change.
+ */
+function exampleUrls(): Plugin {
+	return {
+		name: 'gewrit-example-packages',
+		apply: 'serve',
+		configureServer(server) {
+			if (server.config.mode !== 'examples') return;
+			server.middlewares.use((request, response, next) => {
+				if (request.url?.split('?')[0] !== '/gewrit.config.json') return next();
+				const config = JSON.parse(readFileSync(path('./src/public/gewrit.config.json'), 'utf8')) as {
+					packages: string[];
+				};
+				config.packages.push(...examplePackages);
+				response.setHeader('Content-Type', 'application/json');
+				response.end(JSON.stringify(config));
+			});
+		},
+	};
+}
+
 export default defineConfig({
 	// The root of the repository holds configuration only. The app lives in src/ (index.html, public/).
 	root: 'src',
-	plugins: [coreImportMap(), builtInPackageUrls()],
+	plugins: [coreImportMap(), builtInPackageUrls(), exampleUrls()],
 	build: {
 		outDir: '../dist',
 		emptyOutDir: true,

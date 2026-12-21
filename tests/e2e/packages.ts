@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-/** Where the fixture server (src/e2e/serve-fixtures.ts) serves extension packages: another origin than the app. */
+/** Where the fixture server (tests/e2e/serve-fixtures.ts) serves extension packages: another origin than the app. */
 export const FIXTURES = 'http://localhost:4174';
 export const SHELL_PACKAGE = `${FIXTURES}/fixtures/shell-package.js`;
 export const HELLO_PACKAGE = `${FIXTURES}/examples/hello/index.js`;

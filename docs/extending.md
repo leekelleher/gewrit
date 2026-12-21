@@ -31,13 +31,15 @@ export const extensions = [
 ];
 ```
 
-A complete example is in [`examples/hello/`](../examples/hello/index.js). [`examples/greeter/`](../examples/greeter/index.js) adds a setting, an entry point, a condition, a chord and a palette source. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
+A complete example is in [`src/examples/hello/`](../src/examples/hello/index.js). [`src/examples/greeter/`](../src/examples/greeter/index.js) adds a setting, an entry point, a condition, a chord and a palette source. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
 
 ```json
 { "packages": ["https://example.com/hello/index.js"], "settings": { "storage-local.collections": "blog, notes" } }
 ```
 
 `settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped ([ADR 33](adr/0033-package-loading.md)).
+
+To try the examples in the browser, run `npm run dev:examples`. The dev server then adds them to the `gewrit.config.json` it serves. The file on disk does not change.
 
 ## `@gewrit/core`
 
@@ -49,7 +51,7 @@ A package imports `@gewrit/core` as a bare specifier. The page's import map poin
 </script>
 ```
 
-For types, `npm run build` emits declarations to `dist/types/`. Point `@gewrit/core` at them in your `tsconfig.json`, as [`examples/tsconfig.json`](../examples/tsconfig.json) does.
+For types, `npm run build` emits declarations to `dist/types/`. Point `@gewrit/core` at them in your `tsconfig.json`, as [`src/examples/tsconfig.json`](../src/examples/tsconfig.json) does.
 
 ## Manifests
 

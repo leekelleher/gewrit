@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { documents } from '../test-fixtures/documents.ts';
+import { documents } from '../fixtures/documents.ts';
 
 /**
- * Put the documents of `src/test-fixtures` in the browser storage, the way `storage-local` keeps them. A key that is
+ * Put the documents of `tests/fixtures` in the browser storage, the way `storage-local` keeps them. A key that is
  * there already stays as it is, so a reload does not undo a save. Call it before `page.goto()`.
  */
 export async function seedDocuments(page: Page): Promise<void> {

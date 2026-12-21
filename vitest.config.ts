@@ -21,7 +21,6 @@ export default mergeConfig(
 					'src/core/**/index.ts',
 					'src/packages/test-utils.ts',
 					'src/packages/*/index.ts',
-					'src/test-fixtures/**',
 				],
 				thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
 			},

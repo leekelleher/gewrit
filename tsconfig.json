@@ -20,5 +20,5 @@
 			"@gewrit/core": ["./src/core/index.ts"]
 		}
 	},
-	"include": ["src", "*.ts"]
+	"include": ["src", "tests", "*.ts"]
 }

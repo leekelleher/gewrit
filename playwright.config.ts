@@ -4,7 +4,8 @@ const port = 4173;
 const fixturesPort = 4174;
 
 export default defineConfig({
-	testDir: './src/e2e',
+	testDir: './tests/e2e',
+	outputDir: './tests/results',
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
@@ -23,8 +24,8 @@ export default defineConfig({
 			timeout: 120_000,
 		},
 		{
-			// Another origin: the tests load extension packages from here (examples/ and src/e2e/fixtures/).
-			command: 'node src/e2e/serve-fixtures.ts',
+			// Another origin: the tests load extension packages from here (src/examples/ and tests/e2e/fixtures/).
+			command: 'node tests/e2e/serve-fixtures.ts',
 			url: `http://localhost:${fixturesPort}/examples/hello/index.js`,
 			env: { PORT: String(fixturesPort) },
 			reuseExistingServer: !process.env.CI,

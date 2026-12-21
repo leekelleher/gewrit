@@ -9,8 +9,8 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const port = Number(process.env.PORT ?? 4174);
 
 const mounts: Record<string, string> = {
-	'/examples/': join(root, 'examples'),
-	'/fixtures/': join(root, 'src', 'e2e', 'fixtures'),
+	'/examples/': join(root, 'src', 'examples'),
+	'/fixtures/': join(root, 'tests', 'e2e', 'fixtures'),
 };
 
 createServer(async (request, response) => {

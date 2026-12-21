@@ -31,10 +31,10 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - Manifest types by a merged type map ([ADR 32](adr/0032-manifest-type-map.md)): `command`, `toolbarItem`, `keybinding`, `icons`, `modal`, `panel`, `editor` and `localization` ([ADR 37–45](adr/)).
 - Public APIs: commands by alias, keybindings, `openModal()`, `openPanel()` and `togglePanel()`, `peek()` and `stay()`.
 - The editor contract and its holder ([ADR 44](adr/0044-editor-context.md)), and English localization ([ADR 45](adr/0045-localization.md)).
-- The sandbox package is removed. The author guide is [`extending.md`](extending.md), with [`examples/hello`](../examples/hello/index.js) and emitted declarations in `dist/types/`.
+- The sandbox package is removed. The author guide is [`extending.md`](extending.md), with [`src/examples/hello`](../src/examples/hello/index.js) and emitted declarations in `dist/types/`.
 - Deferred: conditions (done in Phase 7, [ADR 35](adr/0035-no-conditions-yet.md)) and kinds ([ADR 36](adr/0036-no-kinds-yet.md)). The `storageProvider` type moved to Phase 5, next to its first users.
 
-**Exit:** an external package loaded from a URL adds a command with a toolbar button and a shortcut. The end-to-end test loads `examples/hello` from another origin.
+**Exit:** an external package loaded from a URL adds a command with a toolbar button and a shortcut. The end-to-end test loads `src/examples/hello` from another origin.
 
 ## Phase 5: built-in extensions — done
 
@@ -54,7 +54,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - `setting`: packages declare settings. The site sets values in `gewrit.config.json`, and the user's own values win for `scope: 'user'` ([ADR 61](adr/0061-setting-type.md), [62](adr/0062-config-settings.md)). There is no settings screen yet.
 - A storage provider module exports a factory that gets a context ([ADR 63](adr/0063-storage-provider-factory.md)).
 - `theme` applies its scheme in an entry point, from the setting `theme.scheme` ([ADR 64](adr/0064-theme-setting.md)). `storage-http` reads its URL from `storage-http.url` ([ADR 65](adr/0065-storage-http-url.md)).
-- [`examples/greeter`](../examples/greeter/index.js) shows a setting and an entry point, loaded from another origin.
+- [`src/examples/greeter`](../src/examples/greeter/index.js) shows a setting and an entry point, loaded from another origin.
 
 **Exit:** a package loaded from a URL declares a setting and an entry point, and the end-to-end tests cover them (`settings`).
 
@@ -64,7 +64,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - Shortcuts work while nothing has the focus ([ADR 69](adr/0069-keybindings-without-focus.md)).
 - Chords of two steps, with the pending step in the footer ([ADR 70](adr/0070-chords.md)).
 - The editor contract has the observable `editing` instead of `isEditing()` ([ADR 49](adr/0049-editor-contract-additions.md), amended).
-- [`examples/greeter`](../examples/greeter/index.js) adds a toolbar button that depends on a setting, and a chord.
+- [`src/examples/greeter`](../src/examples/greeter/index.js) adds a toolbar button that depends on a setting, and a chord.
 
 **Exit:** a package loaded from a URL adds a conditional toolbar button and a chord, and the end-to-end tests cover them (`conditions`).
 
@@ -91,7 +91,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - No server contract: OpenAPI, MSW and `storage-http` are gone. A back end is a `storageProvider` package ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 - `storage-local` is the default. It reads its collections from the site setting `storage-local.collections` ([ADR 79](adr/0079-storage-local-collections.md)).
 - `app.boot(config)` runs the boot steps ([ADR 80](adr/0080-app-boot.md)).
-- Tests: a fake in-memory provider for unit tests, and localStorage seeds for end-to-end tests, from `src/test-fixtures/`.
+- Tests: a fake in-memory provider for unit tests, and localStorage seeds for end-to-end tests, from `tests/fixtures/`.
 
 **Exit:** all tests pass on `storage-local` with seeded documents, and no code mentions MSW or OpenAPI.
 
@@ -138,7 +138,6 @@ Each phase gets its own planning session when it starts.
 
 ## Later (to assess)
 
-- Kinds (deferred from Phase 4, [ADR 36](adr/0036-no-kinds-yet.md)): there is no consumer yet.
 - A settings screen that renders the `setting` manifests.
 - Delete a document. The `storageProvider` contract has no `delete()` yet ([ADR 51](adr/0051-storage-provider-type.md)), so it needs a new ADR, a document manager method, a command with a confirm, and an implementation in each provider.
 - To chat about, after the consistency pass:
@@ -146,4 +145,3 @@ Each phase gets its own planning session when it starts.
   - Simpler notifications: a status indication (a dot or an icon) in place of the toast.
   - Move `gw-document-name` to the footer.
   - A condition that hides the "Command palette" command while the command palette is open.
-- Move the test files: `src/e2e` and `src/test-fixtures` to a root-level `tests` directory, and see whether `test-results` can go there too. Also see whether `examples` can move under `src`, so that they can be tried in the browser (the dev server serves `src` only).

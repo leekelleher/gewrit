@@ -1,6 +1,6 @@
 node_modules
 dist
 coverage
-test-results
+tests/results
 playwright-report
 package-lock.json

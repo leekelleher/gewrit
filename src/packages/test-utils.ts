@@ -8,7 +8,7 @@ import {
 	isDocumentId,
 } from '@gewrit/core';
 import type { GwAnyManifest, GwHostContext, GwDocumentSummary, GwManifest, GwSettingValue } from '@gewrit/core';
-import { documents } from '../test-fixtures/documents.ts';
+import { documents } from '../../tests/fixtures/documents.ts';
 
 /** Wait for pending microtasks and a frame, for example after a lazy element loader. */
 export function settle(): Promise<void> {
@@ -72,7 +72,7 @@ export interface FakeStorage {
 	delay: number;
 }
 
-/** An in-memory `storageProvider`, with the documents of `src/test-fixtures`, for tests of code that uses storage. */
+/** An in-memory `storageProvider`, with the documents of `tests/fixtures`, for tests of code that uses storage. */
 export function fakeStorage(): FakeStorage {
 	const store: FakeStorage['store'] = new Map(
 		Object.entries(documents).map(([collection, docs]) => [

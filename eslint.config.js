@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-	{ ignores: ['dist', 'coverage', 'test-results', 'playwright-report'] },
+	{ ignores: ['dist', 'coverage', 'tests/results', 'playwright-report'] },
 	js.configs.recommended,
 	tseslint.configs.recommended,
 	lit.configs['flat/recommended'],
@@ -12,7 +12,7 @@ export default tseslint.config(
 		languageOptions: { globals: { ...globals.browser } },
 	},
 	{
-		files: ['*.ts', '*.js', 'src/e2e/**/*.ts'],
+		files: ['*.ts', '*.js', 'tests/**/*.ts'],
 		languageOptions: { globals: { ...globals.node, ...globals.browser } },
 	},
 	{
