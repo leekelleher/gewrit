@@ -104,6 +104,12 @@ export default {
 }
 ```
 
+For a command that works on the active editor, use `editorCommand(run)`. It is enabled while there is an editor, and `run(editor, ctx)` gets it:
+
+```js
+export default editorCommand((editor) => editor.replaceSelection('Hello'));
+```
+
 Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, disabled or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
 
 ### Toolbar items and icons
@@ -232,6 +238,8 @@ editor.replaceSelection('new text');
 editor.setSelection(start, end);
 ```
 
+`applyEdit(editor, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
+
 `editing` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`src/packages/textarea`](../src/packages/textarea/), and [`src/packages/markdown`](../src/packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.EditorFocused` that works with any engine.
 
 ### Documents and storage
@@ -335,6 +343,10 @@ declare module '@gewrit/core' {
 
 registry.byType('my-type'); // Observable<readonly MyManifest[]>
 ```
+
+### Recent lists, and icons
+
+`recentList(key, limit, isEntry, same?)` keeps the entries that were used last in `localStorage`, and gives `{ read(), remember(entry) }`. `rankByRecent(items, recent, matches)` puts the recent items first. `lucide(body)` wraps the inside of a [Lucide](https://lucide.dev) icon in an `<svg>`. Keep the Lucide notice with the icons ([ADR 98](adr/0098-shared-helpers.md)).
 
 ### Contexts and state
 

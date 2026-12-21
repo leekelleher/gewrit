@@ -3,6 +3,7 @@ import { evaluateConditions } from '../conditions/conditions.ts';
 import { describeCommand } from '../commands/describe-command.ts';
 import type { GwPaletteRow, GwPaletteSourceApi } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
+import { rankByRecent } from '../recent/recent-list.ts';
 import { readRecent, remember } from './recent.ts';
 
 /**
@@ -22,14 +23,8 @@ const source: GwPaletteSourceApi = {
 		const manifests = all.filter((_, index) => available[index]);
 		// Only the commands that are still there.
 		const recent = readRecent().filter((alias) => manifests.some((manifest) => manifest.alias === alias));
-		const rank = (alias: string): number => {
-			const index = recent.indexOf(alias);
-			return index === -1 ? recent.length : index;
-		};
-		// The sort is stable: commands that are not recent keep their order.
-		return [...manifests]
-			.sort((a, b) => rank(a.alias) - rank(b.alias))
-			.map((manifest): GwPaletteRow => {
+		return rankByRecent(manifests, recent, (manifest, alias) => manifest.alias === alias).map(
+			(manifest): GwPaletteRow => {
 				const { alias } = manifest;
 				return {
 					...describeCommand(manifest, bindings),
@@ -44,7 +39,8 @@ const source: GwPaletteSourceApi = {
 						if (await ctx.consume(GW_COMMANDS_CONTEXT).execute(alias, ctx.host)) remember(alias);
 					},
 				};
-			});
+			},
+		);
 	},
 };
 

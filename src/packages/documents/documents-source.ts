@@ -1,4 +1,4 @@
-import { GW_DOCUMENT_CONTEXT } from '@gewrit/core';
+import { GW_DOCUMENT_CONTEXT, rankByRecent } from '@gewrit/core';
 import type { GwPaletteSourceApi } from '@gewrit/core';
 import { documentRow, sameDocument } from './document-row.ts';
 import { readRecent } from './recent.ts';
@@ -22,14 +22,9 @@ const source: GwPaletteSourceApi = {
 		// A document that is gone, or in a collection that is not listed any more, is not in `all`, so it drops out.
 		const open = documents.state.get();
 		const recent = readRecent().filter((ref) => !sameDocument(ref, open));
-		const rank = ({ ref }: (typeof all)[number]): number => {
-			const index = recent.findIndex((entry) => sameDocument(entry, ref));
-			return index === -1 ? recent.length : index;
-		};
-		// The sort is stable: documents that are not recent keep their order.
-		all.sort((a, b) => rank(a) - rank(b));
-
-		return all.map(({ ref, title }) => documentRow(ref, title));
+		return rankByRecent(all, recent, ({ ref }, entry) => sameDocument(entry, ref)).map(({ ref, title }) =>
+			documentRow(ref, title),
+		);
 	},
 };
 

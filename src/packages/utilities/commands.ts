@@ -1,21 +1,8 @@
-import { GW_EDITOR_CONTEXT, GW_SETTINGS_CONTEXT, select, stay } from '@gewrit/core';
-import type { GwCommandApi, GwHostContext, GwEditorApi } from '@gewrit/core';
+import { editorCommand, GW_SETTINGS_CONTEXT, stay } from '@gewrit/core';
+import type { GwCommandApi, GwHostContext } from '@gewrit/core';
 import { formatDateTime } from './format.ts';
 import { generatePassphrase, generatePassword } from './generate.ts';
 import * as transform from './text.ts';
-
-/** A command that works on the active editor. It is enabled while there is one. */
-function editorCommand(run: (editor: GwEditorApi, ctx: GwHostContext) => void | Promise<void>): GwCommandApi {
-	return {
-		execute(ctx) {
-			const editor = ctx.consume(GW_EDITOR_CONTEXT).current.get();
-			return editor ? run(editor, ctx) : undefined;
-		},
-		isEnabled({ consume }) {
-			return select(consume(GW_EDITOR_CONTEXT).current, (editor) => editor !== undefined);
-		},
-	};
-}
 
 /** A command that puts text at the caret of the active editor. */
 const insertCommand = (write: (ctx: GwHostContext) => string | Promise<string>): GwCommandApi =>

@@ -141,3 +141,4 @@ Each phase gets its own planning session when it starts.
   - Accessibility and keyboard navigation of the `gw-command-palette` element.
   - Simpler notifications: a status indication (a dot or an icon) in place of the toast.
   - Move `gw-document-name` to the footer.
+  - A condition that hides the "Command palette" command while the command palette is open.

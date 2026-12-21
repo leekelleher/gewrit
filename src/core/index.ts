@@ -47,6 +47,11 @@ export type {
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
 export { GW_COMMANDS_CONTEXT } from './commands/commands.ts';
 export { GwCommandController } from './commands/command.controller.ts';
+export { editorCommand } from './commands/editor-command.ts';
+export { applyEdit } from './editor/apply-edit.ts';
+export type { GwTextEdit } from './editor/apply-edit.ts';
+export { rankByRecent, recentList } from './recent/recent-list.ts';
+export type { GwRecentList } from './recent/recent-list.ts';
 export { GW_KEYBINDINGS_CONTEXT } from './commands/keybindings.controller.ts';
 export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';

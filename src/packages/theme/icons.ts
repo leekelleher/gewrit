@@ -2,9 +2,7 @@
 // Lucide (https://lucide.dev) is licensed under the ISC licence, copyright (c) 2026 Lucide Icons and Contributors.
 // Derived from Feather (MIT licence, copyright (c) 2013-present Cole Bemis): "moon".
 // The full notices are in src/public/THIRD-PARTY-NOTICES.md.
-// Lucide draws with strokes: the svg has `fill="none"`, which the icon element leaves alone.
-const lucide = (body: string): string =>
-	`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+import { lucide } from '@gewrit/core';
 
 export default {
 	moon: lucide(

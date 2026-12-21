@@ -1,33 +1,23 @@
 import {
+	applyEdit,
+	editorCommand,
 	GW_DOCUMENT_CONTEXT,
-	GW_EDITOR_CONTEXT,
 	GwStorageError,
 	isModalOpen,
 	openModal,
 	openPalette,
 	peek,
-	select,
 } from '@gewrit/core';
-import type { GwCommandApi, GwHostContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
+import type { GwCommandApi, GwDocumentManager, GwEditorApi, GwHostContext } from '@gewrit/core';
 import { discardUnsaved, report, startNewDocument } from './actions.ts';
 import { deriveId, suggestId } from './front-matter.ts';
-import type { TextRange } from './front-matter.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
-/** Commands that act on the editor are only enabled while there is one. */
-const needsEditor: GwCommandApi['isEnabled'] = ({ consume }) =>
-	select(consume(GW_EDITOR_CONTEXT).current, (editor) => editor !== undefined);
-
 /** Start a new document, with front matter for today. */
-export const newDocument: GwCommandApi = {
-	async execute({ host, consume }) {
-		const documents = consume(GW_DOCUMENT_CONTEXT);
-		const editor = consume(GW_EDITOR_CONTEXT).current.get();
-		if (!editor || !(await discardUnsaved(host, documents))) return;
-		startNewDocument(documents, editor);
-	},
-	isEnabled: needsEditor,
-};
+export const newDocument = editorCommand(async (editor, { host, consume }) => {
+	const documents = consume(GW_DOCUMENT_CONTEXT);
+	if (await discardUnsaved(host, documents)) startNewDocument(documents, editor);
+});
 
 /** The documents that are being saved. A second Save would start from the same version, and fail. */
 const saving = new WeakSet<GwDocumentManager>();
@@ -36,35 +26,31 @@ const saving = new WeakSet<GwDocumentManager>();
  * Save the document. A new one needs a collection and an id: the front matter gives the id (`date` and `slug`), and
  * when it cannot, the user is asked. A document that changed on the server since it was read asks what to do.
  */
-export const save: GwCommandApi = {
-	async execute(ctx) {
-		const { host, consume } = ctx;
-		const editor = consume(GW_EDITOR_CONTEXT).current.get();
-		// A dialog that is open has its own Save. Do not stack another one.
-		if (!editor || isModalOpen(host)) return;
-		const documents = consume(GW_DOCUMENT_CONTEXT);
-		if (saving.has(documents)) return;
-		const { collection, id } = documents.state.get();
+export const save = editorCommand(async (editor, ctx) => {
+	const { host, consume } = ctx;
+	// A dialog that is open has its own Save. Do not stack another one.
+	if (isModalOpen(host)) return;
+	const documents = consume(GW_DOCUMENT_CONTEXT);
+	if (saving.has(documents)) return;
+	const { collection, id } = documents.state.get();
 
-		saving.add(documents);
-		try {
-			if (id === undefined) {
-				if (!(await saveNew(ctx, documents))) return;
-			} else if (!documents.dirty.get()) {
-				peek(host, { message: '#doc_no_changes' });
-				return;
-			} else if (!(await saveExisting(host, documents, collection!, id))) {
-				return;
-			}
-			peek(host, { message: '#doc_saved', color: 'positive' });
-		} catch (error) {
-			report(host, error);
-		} finally {
-			saving.delete(documents);
+	saving.add(documents);
+	try {
+		if (id === undefined) {
+			if (!(await saveNew(ctx, editor, documents))) return;
+		} else if (!documents.dirty.get()) {
+			peek(host, { message: '#doc_no_changes' });
+			return;
+		} else if (!(await saveExisting(host, documents, collection!, id))) {
+			return;
 		}
-	},
-	isEnabled: needsEditor,
-};
+		peek(host, { message: '#doc_saved', color: 'positive' });
+	} catch (error) {
+		report(host, error);
+	} finally {
+		saving.delete(documents);
+	}
+});
 
 /** Resolves to false when the user changed their mind, or took the other version. */
 async function saveExisting(
@@ -88,15 +74,14 @@ async function saveExisting(
 	return false;
 }
 
-async function saveNew({ host, consume }: GwHostContext, documents: GwDocumentManager): Promise<boolean> {
-	const editor = consume(GW_EDITOR_CONTEXT).current.get()!;
+async function saveNew({ host }: GwHostContext, editor: GwEditorApi, documents: GwDocumentManager): Promise<boolean> {
 	const text = editor.getText();
 	const derived = deriveId(text);
 	const { collection } = documents.state.get();
 	let slug = derived?.edit;
 
 	if (derived && collection) {
-		writeSlug(editor, slug);
+		if (slug) applyEdit(editor, slug);
 		slug = undefined;
 		try {
 			await documents.save({ id: derived.id });
@@ -110,20 +95,9 @@ async function saveNew({ host, consume }: GwHostContext, documents: GwDocumentMa
 	const picked = await openModal(host, DOCUMENT_SAVE_AS_MODAL, { collection, id: derived?.id ?? suggestId(text) });
 	if (!picked) return false;
 	// The slug is only written when the user keeps the id that came from the front matter.
-	if (picked.id === derived?.id) writeSlug(editor, slug);
+	if (slug && picked.id === derived?.id) applyEdit(editor, slug);
 	await documents.save(picked);
 	return true;
-}
-
-/** The slug came from the title: write it into the document, and keep the caret where it was. */
-function writeSlug(editor: GwEditorApi, edit: TextRange | undefined): void {
-	if (!edit) return;
-	const { from, to, insert } = edit;
-	const caret = editor.getSelection();
-	const shift = (position: number) => (position >= to ? position + insert.length - (to - from) : position);
-	editor.setSelection(from, to);
-	editor.replaceSelection(insert);
-	editor.setSelection(shift(caret.start), shift(caret.end));
 }
 
 /** Open the palette for the documents: the sources that have no prefix. */

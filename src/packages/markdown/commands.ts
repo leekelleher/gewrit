@@ -1,33 +1,19 @@
-import { GW_EDITOR_CONTEXT, select } from '@gewrit/core';
-import type { GwCommandApi, GwEditorApi, GwEditorSelection } from '@gewrit/core';
+import { applyEdit, editorCommand } from '@gewrit/core';
+import type { GwCommandApi, GwEditorSelection } from '@gewrit/core';
 import { indentLine, insertTab, newLine, toggleWrap, unindentLine } from './transforms.ts';
 import type { TextEdit } from './transforms.ts';
 
-/** Apply an edit through the editor API. The replacement is one undo step. */
-function applyEdit(editor: GwEditorApi, edit: TextEdit): void {
-	editor.setSelection(edit.from, edit.to);
-	editor.replaceSelection(edit.insert);
-	editor.setSelection(edit.selection.start, edit.selection.end);
-}
-
 /** A command that edits the text of the active editor. It is enabled while there is an editor. */
-function editorCommand(transform: (text: string, selection: GwEditorSelection) => TextEdit | undefined): GwCommandApi {
-	return {
-		execute({ consume }) {
-			const editor = consume(GW_EDITOR_CONTEXT).current.get();
-			if (!editor) return;
-			const edit = transform(editor.getText(), editor.getSelection());
-			if (edit) applyEdit(editor, edit);
-		},
-		isEnabled({ consume }) {
-			return select(consume(GW_EDITOR_CONTEXT).current, (editor) => editor !== undefined);
-		},
-	};
+function textCommand(transform: (text: string, selection: GwEditorSelection) => TextEdit | undefined): GwCommandApi {
+	return editorCommand((editor) => {
+		const edit = transform(editor.getText(), editor.getSelection());
+		if (edit) applyEdit(editor, edit);
+	});
 }
 
-export const bold = editorCommand((text, selection) => toggleWrap(text, selection, '**'));
-export const italic = editorCommand((text, selection) => toggleWrap(text, selection, '_'));
-export const indent = editorCommand(indentLine);
-export const unindent = editorCommand(unindentLine);
-export const tab = editorCommand(insertTab);
-export const enter = editorCommand(newLine);
+export const bold = textCommand((text, selection) => toggleWrap(text, selection, '**'));
+export const italic = textCommand((text, selection) => toggleWrap(text, selection, '_'));
+export const indent = textCommand(indentLine);
+export const unindent = textCommand(unindentLine);
+export const tab = textCommand(insertTab);
+export const enter = textCommand(newLine);
