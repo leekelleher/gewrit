@@ -135,10 +135,10 @@ Each phase gets its own planning session when it starts.
 
 | #   | Phase                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------- |
-| 12  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 | 13  | A front matter editor, media upload, custom schemas. Front matter is parsed in three places until then  |
 | 14  | A PHP server package: a `storageProvider` package and its PHP server                                    |
 | 15  | Using Gewrit on leekelleher.com                                                                         |
+| 16  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 
 ## Later (to assess)
 
