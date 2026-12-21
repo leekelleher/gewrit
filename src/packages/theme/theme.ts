@@ -1,6 +1,6 @@
 import type { GwSettingValue, GwSettingsManager } from '@gewrit/core';
 
-export type Scheme = 'light' | 'dark';
+type Scheme = 'light' | 'dark';
 
 /** The setting that holds the choice of the user: `light`, `dark`, or `system`. */
 export const SCHEME_KEY = 'theme.scheme';

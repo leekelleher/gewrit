@@ -1,6 +1,3 @@
-/** How the date and time are written: `iso` is `2026-12-18 14:05`, `date` is `2026-12-18`, `locale` follows the culture. */
-export type DateFormat = 'iso' | 'date' | 'locale';
-
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 /** Write a date and time in local time, with the 24-hour clock. A format that is not known gives `iso`. */

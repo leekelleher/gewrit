@@ -1,6 +1,6 @@
 # 61. The setting type and the settings manager
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 93 removes `meta.label` and `reset()`.
 
 ## Context
 

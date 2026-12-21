@@ -3,8 +3,8 @@ import { State } from '../state/state.ts';
 import { deferred } from './overlay.ts';
 import type { GwOverlayHandle } from './overlay.ts';
 
-/** `dialog` is centred. `top` is centred across, near the top. `drawer` is full height, on the right. */
-export type GwModalLayout = 'dialog' | 'top' | 'drawer';
+/** `dialog` is centred. `top` is centred across, near the top. */
+export type GwModalLayout = 'dialog' | 'top';
 
 export interface GwModalOptions {
 	layout?: GwModalLayout;

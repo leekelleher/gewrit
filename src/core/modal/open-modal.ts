@@ -5,7 +5,7 @@ import { GW_MODAL_MANAGER_CONTEXT } from '../app/modal-manager.ts';
 import type { GwModalLayout } from '../app/modal-manager.ts';
 
 export interface GwModalDefaults {
-	/** `dialog` is centred. `top` is centred across, near the top. `drawer` is full height, on the right. Default: `dialog`. */
+	/** `dialog` is centred. `top` is centred across, near the top. Default: `dialog`. */
 	layout?: GwModalLayout;
 	/** A click outside the modal closes it, as Escape does. Default: false. */
 	lightDismiss?: boolean;

@@ -251,15 +251,6 @@ describe('gw-app', () => {
 		expect(host.shadowRoot!.querySelectorAll('dialog[open]')).toHaveLength(1);
 	});
 
-	it('docks a panel and shrinks the editor beside it', async () => {
-		const app = await mount(new GwAppElement());
-		const workspace = app.shadowRoot!.querySelector<HTMLElement>('.workspace')!;
-		const before = workspace.offsetWidth;
-		app.panels.open(document.createElement('div'));
-		await app.shadowRoot!.querySelector('gw-panel-host')!.updateComplete;
-		expect(workspace.offsetWidth).toBeLessThan(before);
-	});
-
 	it('gives entry points the app contexts, even though the app cannot request its own', async () => {
 		const app = await mount(new GwAppElement());
 		let seen: unknown[] = [];

@@ -75,7 +75,7 @@ test.describe('the URL', () => {
 });
 
 test.describe('the header', () => {
-	test('names the document, marks unsaved changes, and opens the drawer on a click', async ({ page }) => {
+	test('names the document, marks unsaved changes, and opens the palette on a click', async ({ page }) => {
 		await boot(page);
 		await expect(header(page).getByRole('button')).toHaveCount(0);
 		await open(page, OLD);

@@ -89,11 +89,6 @@ export interface GwModalManifest extends GwElementManifest {
 	type: 'modal';
 }
 
-/** The element of a panel. Open it with `openPanel()` or `togglePanel()`, by alias. */
-export interface GwPanelManifest extends GwElementManifest {
-	type: 'panel';
-}
-
 /** One line of the command palette. */
 export interface GwPaletteRow {
 	/** The text to show and to filter by. With `translate`, it can be a term key (`#key`). */
@@ -126,11 +121,10 @@ export interface GwPaletteSourceApi {
 /**
  * Rows for the command palette. The text the user types decides which sources answer: those whose `meta.prefix`
  * starts it (`>`), or else those without a prefix. Sources with the same prefix share a list, highest weight first.
- * `meta.sorted` puts the rows of the source in order of their label.
  */
 export interface GwPaletteSourceManifest extends GwManifest {
 	type: 'paletteSource';
-	meta?: { prefix?: string; sorted?: boolean };
+	meta?: { prefix?: string };
 	api: () => Promise<{ default: GwPaletteSourceApi }>;
 }
 
@@ -182,7 +176,6 @@ export type GwSettingValue = string | number | boolean;
  * A setting of a package. `meta.key` is the name to read it by, such as `storage-local.collections`: start it with the name of the
  * package. The site owner sets the value in `gewrit.config.json` (`settings`). `scope: 'site'` means only the site owner
  * can; with `scope: 'user'` the user's own value wins. `meta.options` limits the allowed values.
- * `meta.label` is a term key (`#key`) for a settings screen.
  */
 export interface GwSettingManifest extends GwManifest {
 	type: 'setting';
@@ -192,7 +185,6 @@ export interface GwSettingManifest extends GwManifest {
 		default: GwSettingValue;
 		scope: 'site' | 'user';
 		options?: readonly GwSettingValue[];
-		label?: string;
 	};
 }
 
@@ -229,7 +221,6 @@ export interface GwManifestTypes {
 	localization: GwLocalizationManifest;
 	modal: GwModalManifest;
 	paletteSource: GwPaletteSourceManifest;
-	panel: GwPanelManifest;
 	setting: GwSettingManifest;
 	storageProvider: GwStorageProviderManifest;
 	toolbarItem: GwToolbarItemManifest;

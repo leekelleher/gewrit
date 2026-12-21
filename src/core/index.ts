@@ -32,7 +32,6 @@ export type {
 	GwPaletteRow,
 	GwPaletteSourceApi,
 	GwPaletteSourceManifest,
-	GwPanelManifest,
 	GwSettingManifest,
 	GwSettingValue,
 	GwStorageProviderFactory,
@@ -43,8 +42,6 @@ export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-
 export { GwExtensionSlotElement } from './extension-slot/extension-slot.element.ts';
 export { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './app/modal-manager.ts';
 export type { GwModalEntry, GwModalLayout, GwModalOptions } from './app/modal-manager.ts';
-export { GW_PANEL_MANAGER_CONTEXT, GwPanelManager } from './app/panel-manager.ts';
-export type { GwPanelEntry } from './app/panel-manager.ts';
 export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './app/notification-manager.ts';
 export type { GwNotificationEntry, GwNotificationOptions } from './app/notification-manager.ts';
 export type { GwOverlayHandle } from './app/overlay.ts';
@@ -85,12 +82,9 @@ export { PEEK_DURATION, peek, stay } from './notification/notify.ts';
 export type { GwNotificationData } from './notification/notify.ts';
 export { loadPackages } from './packages/load-packages.ts';
 export type { GwPackage } from './packages/load-packages.ts';
-export { closePanel, openPanel, togglePanel } from './panel/panel-api.ts';
-export type { GwPanelContext } from './panel/panel-api.ts';
 export { GwToolbarButtonElement } from './toolbar/toolbar-button.element.ts';
 export { loadConfig } from './config/config.ts';
 export type { GewritConfig } from './config/config.ts';
 export { GwAppElement } from './app/app.element.ts';
 export { GwModalHostElement } from './app/modal-host.element.ts';
 export { GwNotificationHostElement } from './app/notification-host.element.ts';
-export { GwPanelHostElement } from './app/panel-host.element.ts';

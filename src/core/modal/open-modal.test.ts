@@ -12,7 +12,7 @@ interface TestModal extends HTMLElement {
 }
 
 const CONFIRM = new GwModalToken<{ question: string }, boolean>('Test.Modal.Confirm');
-const DRAWER = new GwModalToken('Test.Modal.Drawer', { layout: 'drawer' });
+const TOP = new GwModalToken('Test.Modal.Top', { layout: 'top' });
 const LIGHT = new GwModalToken('Test.Modal.Light', { layout: 'top', lightDismiss: true });
 
 let app: GwAppElement;
@@ -27,7 +27,7 @@ beforeEach(async () => {
 	customElements.define(elementName, class extends HTMLElement {});
 	app.registry.registerMany([
 		{ type: 'modal', alias: CONFIRM.alias, name: 'Confirm', elementName },
-		{ type: 'modal', alias: DRAWER.alias, name: 'Drawer', elementName },
+		{ type: 'modal', alias: TOP.alias, name: 'Top', elementName },
 		{ type: 'modal', alias: LIGHT.alias, name: 'Light', elementName },
 	]);
 });
@@ -40,7 +40,7 @@ describe('GwModalToken', () => {
 	it('carries its alias and its defaults', () => {
 		expect(CONFIRM.alias).toBe('Test.Modal.Confirm');
 		expect(CONFIRM.defaults).toEqual({});
-		expect(DRAWER.defaults).toEqual({ layout: 'drawer' });
+		expect(TOP.defaults).toEqual({ layout: 'top' });
 	});
 });
 
@@ -73,9 +73,9 @@ describe('openModal', () => {
 	});
 
 	it('uses the layout of the token', async () => {
-		void openModal(host, DRAWER);
+		void openModal(host, TOP);
 		await settle();
-		expect(open()[0]!.layout).toBe('drawer');
+		expect(open()[0]!.layout).toBe('top');
 		void openModal(host, CONFIRM, { question: '' });
 		await settle();
 		expect(open()[1]!.layout).toBe('dialog');
@@ -106,9 +106,9 @@ describe('openModal', () => {
 	});
 
 	it('rejects for an alias that is not a modal', async () => {
-		app.registry.register({ type: 'panel', alias: 'Test.Panel', name: 'Panel', elementName: 'div' });
+		app.registry.register({ type: 'editor', alias: 'Test.Editor', name: 'Editor', elementName: 'div' });
 		await expect(openModal(host, new GwModalToken('Missing'))).rejects.toThrow('"Missing"');
-		await expect(openModal(host, new GwModalToken('Test.Panel'))).rejects.toThrow('"Test.Panel"');
+		await expect(openModal(host, new GwModalToken('Test.Editor'))).rejects.toThrow('"Test.Editor"');
 	});
 
 	it('rejects when the host is outside the app', async () => {

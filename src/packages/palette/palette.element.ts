@@ -9,9 +9,9 @@ import {
 import type { GwCommandContext, GwModalContext, GwPaletteRow, GwPaletteSourceManifest } from '@gewrit/core';
 import { matches } from './filter.ts';
 
-/** The rows of one mode, by source. A source can ask for its rows to be in order of their label. */
+/** The rows of one mode, by source. */
 interface Loaded {
-	groups: { sorted: boolean; rows: readonly GwPaletteRow[] }[];
+	groups: (readonly GwPaletteRow[])[];
 	failed: boolean;
 }
 
@@ -206,7 +206,7 @@ export class GwCommandPaletteElement extends LitElement {
 					const { default: api } = await manifest.api();
 					// The palette closed, or the sources changed: there is nobody to ask the rows for.
 					if (generation !== this.#generation) return undefined;
-					return { sorted: !!manifest.meta?.sorted, rows: await api.rows(ctx) };
+					return await api.rows(ctx);
 				} catch (error) {
 					console.error(`The palette source "${manifest.alias}" failed.`, error);
 					return undefined;
@@ -220,7 +220,7 @@ export class GwCommandPaletteElement extends LitElement {
 		// The sources changed while the rows loaded: these rows are for the old sources.
 		if (generation !== this.#generation) return;
 		// A row can say it is not enabled now. Follow it, so the list shows when that changes.
-		for (const { rows } of loaded.groups) {
+		for (const rows of loaded.groups) {
 			for (const row of rows) {
 				const stop = row.enabled?.subscribe(() => this.requestUpdate(), { immediate: false });
 				if (stop) this.#stops.push(stop);
@@ -253,11 +253,7 @@ export class GwCommandPaletteElement extends LitElement {
 		const loaded = this._loaded.get(mode);
 		if (!loaded) return undefined;
 		const filter = this.query.slice(mode.length);
-		return loaded.groups
-			.flatMap(({ sorted, rows }) =>
-				sorted ? [...rows].sort((a, b) => this.#text(a).localeCompare(this.#text(b))) : rows,
-			)
-			.filter((row) => matches([this.#text(row), row.detail ?? ''], filter));
+		return loaded.groups.flat().filter((row) => matches([this.#text(row), row.detail ?? ''], filter));
 	}
 
 	readonly #isEnabled = (row: GwPaletteRow): boolean => row.enabled?.get() !== false;

@@ -1,4 +1,4 @@
-/** What the manager returns when it opens a modal or a panel, or adds a notification. */
+/** What the manager returns when it opens a modal, or adds a notification. */
 export interface GwOverlayHandle<R = unknown> {
 	/** Close it. A value can be passed to the code that opened it. Closing twice does nothing. */
 	close(value?: R): void;

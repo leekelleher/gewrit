@@ -20,18 +20,6 @@ export class GwModalHostElement extends LitElement {
 		dialog.top {
 			margin: 10vh auto auto;
 		}
-
-		dialog.drawer {
-			position: fixed;
-			inset: 0 0 0 auto;
-			margin: 0;
-			width: min(28rem, 100vw);
-			max-width: 100vw;
-			height: 100vh;
-			max-height: none;
-			border-radius: 0;
-			border-width: 0 0 0 1px;
-		}
 	`;
 
 	readonly #entries = new GwObserveController<readonly GwModalEntry[]>(this);

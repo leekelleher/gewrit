@@ -34,13 +34,6 @@ describe('gw-modal-host', () => {
 		expect(dialog!.contains(content)).toBe(true);
 	});
 
-	it('uses the drawer layout', async () => {
-		const { manager, host } = await mountHost();
-		manager.open(document.createElement('div'), { layout: 'drawer' });
-		await host.updateComplete;
-		expect(dialogs(host)[0]!.className).toBe('drawer');
-	});
-
 	it('uses the top layout, near the top of the page', async () => {
 		const { manager, host } = await mountHost();
 		manager.open(document.createElement('div'), { layout: 'top' });
@@ -72,7 +65,7 @@ describe('gw-modal-host', () => {
 
 	it('stacks modals, and Escape closes only the top one', async () => {
 		const { manager, host } = await mountHost();
-		const first = manager.open(document.createElement('div'), { layout: 'drawer' });
+		const first = manager.open(document.createElement('div'), { layout: 'top' });
 		const second = manager.open(document.createElement('div'));
 		await host.updateComplete;
 		expect(dialogs(host)).toHaveLength(2);

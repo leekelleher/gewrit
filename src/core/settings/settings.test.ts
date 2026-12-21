@@ -75,7 +75,6 @@ describe('GwSettingsManager', () => {
 	it('throws for an unknown key', () => {
 		expect(() => settings.get('nope')).toThrow('There is no setting "nope"');
 		expect(() => settings.set('nope', 'x')).toThrow('There is no setting');
-		expect(() => settings.reset('nope')).toThrow('There is no setting');
 	});
 
 	it('throws when a site setting is set', () => {
@@ -114,14 +113,6 @@ describe('GwSettingsManager', () => {
 		expect(warn).toHaveBeenCalledWith('Ignoring the stored settings: they are damaged.');
 	});
 
-	it('resets to the site value, or to the default', () => {
-		settings.configure({ 'a.user': 'from-site' });
-		settings.set('a.user', 'mine');
-		settings.reset('a.user');
-		expect(settings.get('a.user')).toBe('from-site');
-		expect(JSON.parse(storage.data.get(SETTINGS_STORAGE_KEY)!)).toEqual({});
-	});
-
 	it('keeps the value for this page when storage fails', () => {
 		storage.failOnSet = true;
 		settings.set('a.user', 'mine');
@@ -138,7 +129,7 @@ describe('GwSettingsManager', () => {
 			const stop = settings.observe('a.user').subscribe((value) => seen.push(value));
 			settings.set('a.user', 'one');
 			settings.configure({ 'a.user': 'from-site' });
-			settings.reset('a.user');
+			settings.set('a.user', 'from-site');
 			stop();
 			settings.set('a.user', 'two');
 			expect(seen).toEqual(['fallback', 'one', 'from-site']);

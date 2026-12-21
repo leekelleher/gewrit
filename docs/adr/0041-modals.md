@@ -1,6 +1,6 @@
 # 41. Modals: tokens and openModal()
 
-Status: accepted (12-12-2026). ADR 87 adds the `top` layout and `lightDismiss`.
+Status: accepted (12-12-2026). ADR 87 adds the `top` layout and `lightDismiss`. ADR 93 removes the `drawer` layout.
 
 ## Context
 

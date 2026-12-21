@@ -519,12 +519,12 @@ describe('the modes', () => {
 	it('shares the list between the sources with the same prefix, in order of their weight', async () => {
 		app.registry.registerMany([
 			source('Test.Late', async () => [row('Late')], { prefix: '%' }, 1),
-			source('Test.Early', async () => [row('B'), row('A')], { prefix: '%', sorted: true }, 9),
+			source('Test.Early', async () => [row('B'), row('A')], { prefix: '%' }, 9),
 		]);
 		void run(DOCUMENTS);
 		const element = await palette_();
 		type(element, '%');
-		await listed(element, ['A', 'B', 'Late']);
+		await listed(element, ['B', 'A', 'Late']);
 		openPalettes()[0]!.close();
 	});
 

@@ -3,7 +3,7 @@ import type { GwDocumentState, GwEntryPointApi, Unsubscribe } from '@gewrit/core
 import { discardUnsaved, report, startNewDocument } from './actions.ts';
 
 /** Where the hash of the URL points. No hash means a new document. */
-export type HashTarget = { kind: 'new' } | { kind: 'open'; collection: string; id: string } | { kind: 'invalid' };
+type HashTarget = { kind: 'new' } | { kind: 'open'; collection: string; id: string } | { kind: 'invalid' };
 
 /** Read `#collection/id`. */
 export function parseHash(hash: string): HashTarget {

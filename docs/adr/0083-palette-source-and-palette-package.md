@@ -1,6 +1,6 @@
 # 83. The paletteSource type and the palette package
 
-Status: accepted (21-12-2026). ADR 85: the commands keep the order of the manifests, and the recent ones come first.
+Status: accepted (21-12-2026). ADR 85: the commands keep the order of the manifests, and the recent ones come first. ADR 93 removes `meta.sorted`.
 
 ## Context
 

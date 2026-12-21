@@ -1,6 +1,6 @@
 # 42. Panels
 
-Status: accepted (12-12-2026)
+Status: superseded by ADR 93 (21-12-2026)
 
 ## Context
 

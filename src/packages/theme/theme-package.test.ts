@@ -23,7 +23,7 @@ describe('the theme entry point', () => {
 		expect(token()).toBe('dark');
 		ctx.settings.set(SCHEME_KEY, 'light');
 		expect(token()).toBe('light');
-		ctx.settings.reset(SCHEME_KEY);
+		ctx.settings.set(SCHEME_KEY, 'system');
 		expect(token()).toBe('');
 		cleanup();
 		ctx.settings.set(SCHEME_KEY, 'dark');

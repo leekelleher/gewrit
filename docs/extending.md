@@ -57,23 +57,22 @@ Every manifest has a `type`, a unique `alias` (`Gw.<Type>.<Name>` for built-in e
 
 Elements load lazily. An element manifest has an `elementName` (the tag) and an optional `element: () => import('./my-element.js')` that defines it.
 
-| `type`            | What it is                    | Key fields                                            |
-| ----------------- | ----------------------------- | ----------------------------------------------------- |
-| `command`         | Something to do               | `api: () => import(…)`, `meta?: { label?, icon? }`    |
-| `toolbarItem`     | A toolbar button              | `meta: { command, label?, icon? }`                    |
-| `headerItem`      | An element in the header      | `elementName`, `element?`                             |
-| `footerItem`      | An element in the footer      | `elementName`, `element?`                             |
-| `keybinding`      | A shortcut for a command      | `meta: { key, command }`                              |
-| `paletteSource`   | Rows for the command palette  | `meta?: { prefix?, sorted? }`, `api: () => import(…)` |
-| `condition`       | True or false, as it changes  | `api: () => import(…)`, default export is a factory   |
-| `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
-| `modal`           | An element for `openModal()`  | `elementName`, `element?`                             |
-| `panel`           | An element for a docked panel | `elementName`, `element?`                             |
-| `editor`          | The editor engine             | `elementName`, `element?`                             |
-| `localization`    | Terms for one culture         | `meta: { culture }`, `localizations: () => import(…)` |
-| `storageProvider` | Where documents are kept      | `api: () => import(…)`, default export is a factory   |
-| `setting`         | A value to configure          | `meta: { key, valueType, default, scope, options? }`  |
-| `entryPoint`      | Code that runs at boot        | `api: () => import(…)`, default export `{ onInit }`   |
+| `type`            | What it is                   | Key fields                                            |
+| ----------------- | ---------------------------- | ----------------------------------------------------- |
+| `command`         | Something to do              | `api: () => import(…)`, `meta?: { label?, icon? }`    |
+| `toolbarItem`     | A toolbar button             | `meta: { command, label?, icon? }`                    |
+| `headerItem`      | An element in the header     | `elementName`, `element?`                             |
+| `footerItem`      | An element in the footer     | `elementName`, `element?`                             |
+| `keybinding`      | A shortcut for a command     | `meta: { key, command }`                              |
+| `paletteSource`   | Rows for the command palette | `meta?: { prefix? }`, `api: () => import(…)`          |
+| `condition`       | True or false, as it changes | `api: () => import(…)`, default export is a factory   |
+| `icons`           | A set of SVG icons           | `icons: () => import(…)` (name → SVG)                 |
+| `modal`           | An element for `openModal()` | `elementName`, `element?`                             |
+| `editor`          | The editor engine            | `elementName`, `element?`                             |
+| `localization`    | Terms for one culture        | `meta: { culture }`, `localizations: () => import(…)` |
+| `storageProvider` | Where documents are kept     | `api: () => import(…)`, default export is a factory   |
+| `setting`         | A value to configure         | `meta: { key, valueType, default, scope, options? }`  |
+| `entryPoint`      | Code that runs at boot       | `api: () => import(…)`, default export `{ onInit }`   |
 
 ### Commands
 
@@ -138,7 +137,7 @@ export default {
 
 A row has a `label` and may have a `group` (a heading that rows next to each other share, [ADR 86](adr/0086-palette-groups.md)), a `detail`, an `icon`, a `shortcut` (text) and `enabled` (an `Observable<boolean>`; a row that is not enabled is dimmed and skipped). Set `translate: true` when the label comes from a manifest, so that a `#key` is a term. `run(ctx)` runs after the palette closed, with the host of the command that opened it, and then the focus goes to the editor. A source that rejects is logged, and the palette says that some results are missing.
 
-To build your own button that runs a command, use `GwCommandController` in an element. Set `command`, and read `enabled`, `label`, `icon` and `shortcut`. `run({ focusEditor })` runs it ([ADR 82](adr/0082-command-controller.md)).
+To build your own button that runs a command, use `GwCommandController` in an element. Set `command`, and read `enabled`, `label`, `icon` and `shortcut`. `run()` runs it ([ADR 82](adr/0082-command-controller.md)).
 
 ### Keybindings
 
@@ -189,11 +188,7 @@ export const CONFIRM_MODAL = new GwModalToken<{ question: string }, boolean>('My
 const confirmed = await openModal(this, CONFIRM_MODAL, { question: 'Delete it?' }); // boolean | undefined
 ```
 
-Register a `modal` manifest with the same alias. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred), `top` (centred across, near the top) or `drawer` (right, full height). Set `lightDismiss: true` next to it and a click outside the modal closes it too. Modals stack, and Escape closes the top one. A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
-
-### Panels
-
-Register a `panel` manifest. `togglePanel(host, alias)` opens it or closes it. `openPanel(host, alias)` returns a handle, and `closePanel(host)` closes the open panel. One panel is open at a time, docked on the right, and the editor shrinks. The element gets `.panel.close()` ([ADR 42](adr/0042-panels.md)).
+Register a `modal` manifest with the same alias. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred) or `top` (centred across, near the top). Set `lightDismiss: true` next to it and a click outside the modal closes it too. Modals stack, and Escape closes the top one. A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
 
 ### Notifications
 
@@ -284,7 +279,7 @@ A `setting` declares a value that can be configured. Start its key with the name
 }
 ```
 
-The value is the user's own, else the site's (`settings` in `gewrit.config.json`), else the default. `scope: 'site'` means the user cannot change it. `meta.options` limits the allowed values. `consume(GW_SETTINGS_CONTEXT)` gives the settings manager: `get(key)`, `observe(key)`, `set(key, value)` and `reset(key)` ([ADR 61](adr/0061-setting-type.md)). A value of the wrong type is ignored with a warning. There is no settings screen yet.
+The value is the user's own, else the site's (`settings` in `gewrit.config.json`), else the default. `scope: 'site'` means the user cannot change it. `meta.options` limits the allowed values. `consume(GW_SETTINGS_CONTEXT)` gives the settings manager: `get(key)`, `observe(key)`, `get(key)`, `observe(key)` and `set(key, value)` ([ADR 61](adr/0061-setting-type.md)). A value of the wrong type is ignored with a warning. There is no settings screen yet.
 
 ### Entry points
 

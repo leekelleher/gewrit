@@ -135,20 +135,4 @@ describe('GwCommandController', () => {
 		expect(execute).not.toHaveBeenCalled();
 		expect(alone.command.shortcut).toBe('');
 	});
-
-	it('moves the focus to the editor after the command, when asked', async () => {
-		command({ execute: () => {} });
-		const focus = vi.fn();
-		editors.set({ focus } as unknown as GwEditorApi);
-		const button = await mountButton('Cmd');
-		await button.command.run();
-		expect(focus).not.toHaveBeenCalled();
-		await button.command.run({ focusEditor: true });
-		expect(focus).toHaveBeenCalledOnce();
-	});
-
-	it('does not fail when asked to focus an editor that is not there', async () => {
-		command({ execute: () => {} });
-		await expect((await mountButton('Cmd')).command.run({ focusEditor: true })).resolves.toBeUndefined();
-	});
 });

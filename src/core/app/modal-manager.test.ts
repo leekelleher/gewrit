@@ -22,10 +22,10 @@ describe('GwModalManager', () => {
 	it('stacks modals, last opened on top', () => {
 		const manager = new GwModalManager();
 		const [a, b] = [document.createElement('div'), document.createElement('div')];
-		manager.open(a, { layout: 'drawer' });
+		manager.open(a, { layout: 'top' });
 		manager.open(b);
 		expect(manager.entries.get().map((entry) => entry.element)).toEqual([a, b]);
-		expect(manager.entries.get().map((entry) => entry.layout)).toEqual(['drawer', 'dialog']);
+		expect(manager.entries.get().map((entry) => entry.layout)).toEqual(['top', 'dialog']);
 	});
 
 	it('closes one modal, and resolves `closed` with the value', async () => {

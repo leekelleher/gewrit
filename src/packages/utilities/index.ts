@@ -107,7 +107,6 @@ export const extensions: GwAnyManifest[] = [
 			default: 'iso',
 			scope: 'user',
 			options: ['iso', 'date', 'locale'],
-			label: '#utilities_date_format',
 		},
 	},
 	{
@@ -119,7 +118,6 @@ export const extensions: GwAnyManifest[] = [
 			valueType: 'number',
 			default: 12,
 			scope: 'user',
-			label: '#utilities_password_length',
 		},
 	},
 	{
@@ -131,7 +129,6 @@ export const extensions: GwAnyManifest[] = [
 			valueType: 'number',
 			default: 6,
 			scope: 'user',
-			label: '#utilities_passphrase_words',
 		},
 	},
 	{

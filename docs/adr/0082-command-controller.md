@@ -1,6 +1,6 @@
 # 82. GwCommandController
 
-Status: accepted (21-12-2026)
+Status: accepted (21-12-2026). ADR 93 removes the `focusEditor` option of `run()`.
 
 ## Context
 

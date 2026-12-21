@@ -1,11 +1,10 @@
 // An extension package for the end-to-end tests. It fills every region of the shell:
-// an editor, toolbar buttons, a dialog, a drawer, a panel and a toast. Plain JavaScript, like any external package.
-import { GwModalToken, openModal, peek, togglePanel } from '@gewrit/core';
+// an editor, toolbar buttons, a dialog and a toast. Plain JavaScript, like any external package.
+import { GwModalToken, openModal, peek } from '@gewrit/core';
 
 export const name = 'Fixture.Shell';
 
 const DIALOG = new GwModalToken('Fixture.Modal.Dialog');
-const DRAWER = new GwModalToken('Fixture.Modal.Drawer', { layout: 'drawer' });
 
 const button = (label, onClick) => {
 	const element = document.createElement('button');
@@ -37,19 +36,8 @@ class FixtureModal extends HTMLElement {
 	}
 }
 
-class FixturePanel extends HTMLElement {
-	connectedCallback() {
-		this.style.cssText = 'display: block; width: 16rem; padding: 1rem;';
-		this.replaceChildren(
-			'A panel',
-			button('Close', () => this.panel.close()),
-		);
-	}
-}
-
 customElements.define('fixture-editor', FixtureEditor);
 customElements.define('fixture-modal', FixtureModal);
-customElements.define('fixture-panel', FixturePanel);
 
 const command = (alias, execute) => ({
 	type: 'command',
@@ -69,14 +57,8 @@ const toolbarItem = (label, weight) => ({
 export const extensions = [
 	{ type: 'editor', alias: 'Fixture.Editor', name: 'Fixture editor', elementName: 'fixture-editor' },
 	{ type: 'modal', alias: DIALOG.alias, name: 'Dialog', elementName: 'fixture-modal' },
-	{ type: 'modal', alias: DRAWER.alias, name: 'Drawer', elementName: 'fixture-modal' },
-	{ type: 'panel', alias: 'Fixture.Panel', name: 'Panel', elementName: 'fixture-panel' },
 	command('Fixture.Command.Dialog', ({ host }) => void openModal(host, DIALOG, { heading: 'A dialog' })),
-	command('Fixture.Command.Drawer', ({ host }) => void openModal(host, DRAWER, { heading: 'A drawer' })),
-	command('Fixture.Command.Panel', ({ host }) => togglePanel(host, 'Fixture.Panel')),
 	command('Fixture.Command.Toast', ({ host }) => void peek(host, { message: 'A toast' })),
 	toolbarItem('Dialog', 40),
-	toolbarItem('Drawer', 30),
-	toolbarItem('Panel', 20),
 	toolbarItem('Toast', 10),
 ];

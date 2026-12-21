@@ -19,14 +19,12 @@ import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts'
 import { State } from '../state/state.ts';
 import './modal-host.element.ts';
 import './notification-host.element.ts';
-import './panel-host.element.ts';
 import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './modal-manager.ts';
 import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './notification-manager.ts';
-import { GW_PANEL_MANAGER_CONTEXT, GwPanelManager } from './panel-manager.ts';
 
 /**
  * The app shell. It owns the registry, the commands and the overlay managers, and provides them as contexts.
- * Its regions are extension slots: a toolbar, an editor, and the panel, modal and notification hosts.
+ * Its regions are extension slots: a toolbar, an editor, and the modal and notification hosts.
  */
 export class GwAppElement extends LitElement {
 	static override properties = {
@@ -37,7 +35,6 @@ export class GwAppElement extends LitElement {
 
 	readonly registry = new GwExtensionRegistry();
 	readonly modals = new GwModalManager();
-	readonly panels = new GwPanelManager();
 	readonly notifications = new GwNotificationManager();
 	readonly commands = new GwCommandsManager(this.registry);
 	readonly settings = new GwSettingsManager(this.registry);
@@ -158,7 +155,6 @@ export class GwAppElement extends LitElement {
 	protected readonly providers = [
 		this.#provide(GW_EXTENSION_REGISTRY_CONTEXT, this.registry),
 		this.#provide(GW_MODAL_MANAGER_CONTEXT, this.modals),
-		this.#provide(GW_PANEL_MANAGER_CONTEXT, this.panels),
 		this.#provide(GW_NOTIFICATION_MANAGER_CONTEXT, this.notifications),
 		this.#provide(GW_COMMANDS_CONTEXT, this.commands),
 		this.#provide(GW_EDITOR_CONTEXT, this.editor),
@@ -251,7 +247,6 @@ export class GwAppElement extends LitElement {
 			</header>
 			<main>
 				<div class="workspace"><gw-extension-slot type="editor" single></gw-extension-slot></div>
-				<gw-panel-host></gw-panel-host>
 			</main>
 			<footer role="status"><gw-extension-slot type="footerItem"></gw-extension-slot></footer>
 			<gw-modal-host></gw-modal-host>

@@ -1,7 +1,5 @@
 import type { ReactiveControllerHost } from 'lit';
-import { consumeOnce } from '../context/consume-once.ts';
 import { ContextConsumer } from '../context/context.ts';
-import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwCommandManifest, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
@@ -78,11 +76,10 @@ export class GwCommandController {
 		return this.#command ? shortcutOf(this.#keybindings.value ?? [], this.#command) : '';
 	}
 
-	/** Run the command with the host as its host. With `focusEditor`, the focus goes to the editor afterwards. */
-	async run({ focusEditor = false }: { focusEditor?: boolean } = {}): Promise<void> {
+	/** Run the command with the host as its host. */
+	async run(): Promise<void> {
 		if (!this.#commands || !this.#command) return;
 		await this.#commands.execute(this.#command, this.#host);
-		if (focusEditor) consumeOnce(this.#host, GW_EDITOR_CONTEXT).current.get()?.focus();
 	}
 
 	get #manifest(): GwCommandManifest | undefined {

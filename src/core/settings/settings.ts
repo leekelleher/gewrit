@@ -56,14 +56,6 @@ export class GwSettingsManager {
 		this.#store({ ...this.#state.get().user, [key]: value });
 	}
 
-	/** Remove the value of the user, so the site value or the default applies again. */
-	reset(key: string): void {
-		this.#manifest(key);
-		const rest = { ...this.#state.get().user };
-		delete rest[key];
-		this.#store(rest);
-	}
-
 	#manifest(key: string): GwSettingManifest {
 		const manifest = this.#registry
 			.byType('setting')

@@ -24,7 +24,7 @@ export interface TextEdit {
 }
 
 /** The indent step: two spaces. */
-export const INDENT = '  ';
+const INDENT = '  ';
 
 /** The text before the caret on a list item that has no text yet. */
 const EMPTY_ITEM = /^\s*(?:[-*]|\d+\.)\s+$/;

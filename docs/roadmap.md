@@ -110,6 +110,12 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - The `menu` package and the `menuItem` type are removed: the palette is the one list of commands ([ADR 89](adr/0089-remove-the-menu.md)).
 - Version 0.2.0 (Phases 1–10 are tagged 0.1.0).
 
+### Consistency pass (after Phase 11)
+
+The roadmap phases are paused while the app is reviewed as a whole.
+
+- Panels, the `drawer` layout, `meta.sorted`, setting labels, `reset()` and `focusEditor` are removed ([ADR 93](adr/0093-remove-unused-mechanisms.md)).
+
 **Exit:** the end-to-end tests cover the palette (`palette`).
 
 ## Next phases
