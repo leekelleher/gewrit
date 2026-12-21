@@ -1,3 +1,4 @@
+import { evaluateConditions, observeConditions } from '../conditions/conditions.ts';
 import { createGwContext } from '../context/context.ts';
 import { consumeOnce } from '../context/consume-once.ts';
 import type { GwCommandApi, GwCommandContext, GwCommandManifest } from '../extension-registry/manifest-types.ts';
@@ -18,11 +19,16 @@ export class GwCommandsManager {
 		this.#registry = registry;
 	}
 
-	/** Run a command. `host` is the element that invoked it. Resolves to true when the command ran. */
+	/**
+	 * Run a command. `host` is the element that invoked it. Resolves to true when the command ran. It does not run
+	 * when the conditions of the command are false, or when it is not enabled.
+	 */
 	async execute(alias: string, host: HTMLElement): Promise<boolean> {
 		const api = await this.#api(alias);
 		if (!api) return false;
 		const ctx = this.#context(host);
+		const { conditions } = this.#registry.get<GwCommandManifest>(alias)!;
+		if (!(await evaluateConditions(this.#registry, conditions, ctx))) return false;
 		try {
 			if (api.isEnabled && !api.isEnabled(ctx).get()) return false;
 			await api.execute(ctx);
@@ -62,6 +68,15 @@ export class GwCommandsManager {
 				};
 			},
 		};
+	}
+
+	/**
+	 * Follow whether a command is available: whether its `conditions` are true. A command that is not available
+	 * is left out of the lists of commands, and does not run. It is `true` for a command without conditions.
+	 */
+	isAvailable(alias: string, host: HTMLElement): Observable<boolean> {
+		const conditions = this.#registry.get<GwCommandManifest>(alias)?.conditions;
+		return observeConditions(this.#registry, conditions, this.#context(host));
 	}
 
 	#context(host: HTMLElement): GwCommandContext {

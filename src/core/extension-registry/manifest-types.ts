@@ -1,7 +1,13 @@
 import type { GwContext } from '../context/context.ts';
 import type { Observable } from '../state/observable.ts';
 import type { GwStorageProviderApi } from '../storage/storage.ts';
-import type { GwConditionConfig, GwElementManifest, GwManifest } from './manifest.ts';
+import type {
+	GwConditionConfig,
+	GwConditional,
+	GwElementManifest,
+	GwManifest,
+	GwSlotItemManifest,
+} from './manifest.ts';
 import type { GwExtensionRegistry } from './registry.ts';
 
 /** What a command receives when it runs. */
@@ -24,14 +30,14 @@ export interface GwCommandApi {
  * `meta.label` is its text, and can be a term key (`#key`); the palette falls back to `name`. `meta.icon` is an icon
  * name. A toolbar item that has no label or icon of its own uses these.
  */
-export interface GwCommandManifest extends GwManifest {
+export interface GwCommandManifest extends GwManifest, GwConditional {
 	type: 'command';
 	api: () => Promise<{ default: GwCommandApi }>;
 	meta?: { label?: string; icon?: string; [key: string]: unknown };
 }
 
 /** The editor engine. The shell renders the first one (highest weight) in its main region. */
-export interface GwEditorManifest extends GwElementManifest {
+export interface GwEditorManifest extends GwSlotItemManifest {
 	type: 'editor';
 }
 
@@ -39,7 +45,7 @@ export interface GwEditorManifest extends GwElementManifest {
  * A toolbar button. Without `elementName`, the shell renders `gw-toolbar-button`, which runs `meta.command`.
  * `meta.label` is the tooltip and the accessible name. `meta.icon` is an icon name (see `GwIconsManifest`).
  */
-export interface GwToolbarItemManifest extends GwManifest {
+export interface GwToolbarItemManifest extends GwManifest, GwConditional {
 	type: 'toolbarItem';
 	elementName?: string;
 	element?: () => Promise<unknown>;
@@ -47,12 +53,12 @@ export interface GwToolbarItemManifest extends GwManifest {
 }
 
 /** An element at the left of the header, such as the name of the document. */
-export interface GwHeaderItemManifest extends GwElementManifest {
+export interface GwHeaderItemManifest extends GwSlotItemManifest {
 	type: 'headerItem';
 }
 
 /** An element in the footer. The footer is a status line: assistive technology reads what changes in it. */
-export interface GwFooterItemManifest extends GwElementManifest {
+export interface GwFooterItemManifest extends GwSlotItemManifest {
 	type: 'footerItem';
 }
 
@@ -62,7 +68,7 @@ export interface GwFooterItemManifest extends GwElementManifest {
  * Add `conditions` to limit where the binding applies. Use `Gw.Condition.EditorFocused` for keys the editor
  * needs, such as Tab and Enter.
  */
-export interface GwKeybindingManifest extends GwManifest {
+export interface GwKeybindingManifest extends GwManifest, GwConditional {
 	type: 'keybinding';
 	meta: { key: string; command: string };
 }
@@ -122,7 +128,7 @@ export interface GwPaletteSourceApi {
  * Rows for the command palette. The text the user types decides which sources answer: those whose `meta.prefix`
  * starts it (`>`), or else those without a prefix. Sources with the same prefix share a list, highest weight first.
  */
-export interface GwPaletteSourceManifest extends GwManifest {
+export interface GwPaletteSourceManifest extends GwManifest, GwConditional {
 	type: 'paletteSource';
 	meta?: { prefix?: string };
 	api: () => Promise<{ default: GwPaletteSourceApi }>;
@@ -164,7 +170,7 @@ export interface GwEntryPointApi {
  * Code that runs at boot, after all packages registered. The app waits for every entry point before it shows the
  * page, so keep them quick. One that fails is reported, and the app starts anyway.
  */
-export interface GwEntryPointManifest extends GwManifest {
+export interface GwEntryPointManifest extends GwManifest, GwConditional {
 	type: 'entryPoint';
 	api: () => Promise<{ default: GwEntryPointApi }>;
 }

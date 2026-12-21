@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { GwElementManifest } from '../extension-registry/manifest.ts';
+import type { GwSlotItemManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
 import { mount, provider, settle, uniqueTag, unmountAll } from '../test-utils.ts';
@@ -11,7 +11,7 @@ function defineItem(): string {
 	return tag;
 }
 
-function manifest(alias: string, extra: Partial<GwElementManifest> = {}): GwElementManifest {
+function manifest(alias: string, extra: Partial<GwSlotItemManifest> = {}): GwSlotItemManifest {
 	return { type: 'item', alias, name: alias, elementName: defineItem(), ...extra };
 }
 
@@ -25,7 +25,7 @@ async function mountSlot(registry: GwExtensionRegistry, attributes: Record<strin
 }
 
 const aliases = (slot: GwExtensionSlotElement) =>
-	[...slot.shadowRoot!.children].map((el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias);
+	[...slot.shadowRoot!.children].map((el) => (el as HTMLElement & { manifest: GwSlotItemManifest }).manifest.alias);
 
 describe('gw-extension-slot', () => {
 	afterEach(() => {
@@ -103,7 +103,7 @@ describe('gw-extension-slot', () => {
 			customElements.define(tag, class extends HTMLElement {});
 		});
 		const registry = new GwExtensionRegistry();
-		const lazy: GwElementManifest = { type: 'item', alias: 'L', name: 'L', elementName: tag, element: load };
+		const lazy: GwSlotItemManifest = { type: 'item', alias: 'L', name: 'L', elementName: tag, element: load };
 		registry.register(lazy);
 		const slot = await mountSlot(registry);
 		expect(load).toHaveBeenCalledOnce();

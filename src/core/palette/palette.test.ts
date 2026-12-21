@@ -462,6 +462,53 @@ describe('the commands', () => {
 	});
 });
 
+describe('conditions', () => {
+	const gate = new State(true);
+	beforeEach(() => {
+		gate.set(true);
+		app.registry.registerMany([
+			{ type: 'condition', alias: 'Test.Gate', name: 'Gate', api: async () => ({ default: () => gate }) },
+			Object.assign(command('Gated command'), { conditions: [{ alias: 'Test.Gate' }] }),
+			Object.assign(
+				source('Test.Gated', async () => [row('Gated row')], { prefix: '?' }),
+				{
+					conditions: [{ alias: 'Test.Gate' }],
+				},
+			),
+		]);
+	});
+
+	it('list a command whose conditions are true, and leave out one whose are false', async () => {
+		void openCommands();
+		const element = await palette_();
+		await listed(element, [...ALL_COMMANDS.slice(0, -1), 'Gated command', 'Command palette']);
+		openPalettes()[0]!.close();
+		await settle();
+
+		gate.set(false);
+		void openCommands();
+		const again = await palette_();
+		await listed(again, ALL_COMMANDS);
+		openPalettes()[0]!.close();
+	});
+
+	it('give the rows of a source whose conditions are true, and none when they are false', async () => {
+		void run(OPEN_FILE);
+		const element = await palette_();
+		type(element, '?');
+		await listed(element, ['Gated row']);
+		openPalettes()[0]!.close();
+		await settle();
+
+		gate.set(false);
+		void run(OPEN_FILE);
+		const again = await palette_();
+		type(again, '?');
+		await vi.waitFor(() => expect(again.renderRoot.querySelector('[role="status"]')?.textContent).toBe('No matches.'));
+		openPalettes()[0]!.close();
+	});
+});
+
 describe('the sources without a prefix', () => {
 	it('says so when a source cannot be listed, and lists the others', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});

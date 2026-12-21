@@ -133,3 +133,24 @@ describe('GwToolbarButtonElement', () => {
 		expect(inner(element).disabled).toBe(false);
 	});
 });
+
+describe('GwToolbarButtonElement, availability', () => {
+	it('shows no button while the conditions of the command are false, and shows it when they are true', async () => {
+		const gate = new State(false);
+		registry.registerMany([
+			{ type: 'condition', alias: 'Test.Gate', name: 'Gate', api: async () => ({ default: () => gate }) },
+			{
+				type: 'command',
+				alias: 'Gated',
+				name: 'Gated',
+				conditions: [{ alias: 'Test.Gate' }],
+				api: async () => ({ default: { execute: () => {} } }),
+			},
+		]);
+		const button = await mountButton(item({ command: 'Gated', label: 'Gated' }));
+		expect(button.renderRoot.querySelector('button')).toBeNull();
+		gate.set(true);
+		await button.updateComplete;
+		expect(button.renderRoot.querySelector('button')).not.toBeNull();
+	});
+});

@@ -201,3 +201,42 @@ describe('GwCommandsManager', () => {
 		});
 	});
 });
+
+describe('the conditions of a command', () => {
+	const gate = new State(false);
+
+	beforeEach(() => {
+		gate.set(false);
+		registry.registerMany([
+			{ type: 'condition', alias: 'Test.Gate', name: 'Gate', api: async () => ({ default: () => gate }) },
+			{
+				...command('Gated', async () => ({ default: { execute: ran } })),
+				conditions: [{ alias: 'Test.Gate' }],
+			},
+			command('Free', async () => ({ default: { execute: ran } })),
+		]);
+	});
+
+	const ran = vi.fn();
+	beforeEach(() => ran.mockClear());
+
+	it('does not run the command while they are false, and runs it when they are true', async () => {
+		expect(await commands.execute('Gated', host)).toBe(false);
+		expect(ran).not.toHaveBeenCalled();
+		gate.set(true);
+		expect(await commands.execute('Gated', host)).toBe(true);
+		expect(ran).toHaveBeenCalledOnce();
+	});
+
+	it('makes a command without conditions available, and follows the conditions of another', async () => {
+		expect(commands.isAvailable('Free', host).get()).toBe(true);
+		expect(commands.isAvailable('Missing', host).get()).toBe(true);
+		const available = commands.isAvailable('Gated', host);
+		const seen: boolean[] = [];
+		const stop = available.subscribe((value) => seen.push(value));
+		await vi.waitFor(() => expect(seen).toEqual([false]));
+		gate.set(true);
+		expect(seen).toEqual([false, true]);
+		stop();
+	});
+});

@@ -149,7 +149,7 @@ Add `conditions` to limit where a binding applies. Use `Gw.Condition.EditorFocus
 
 ### Conditions
 
-`conditions` is a field of every manifest: a list of `{ alias, ...config }`, and all of them must be true. A slot shows an extension only while they are, and a keybinding only matches while they are. Commands use `isEnabled()` instead. Other types ignore `conditions` ([ADR 67](adr/0067-conditions.md)).
+`conditions` is a list of `{ alias, ...config }`, and all of them must be true. Slot items (`toolbarItem`, `headerItem`, `footerItem`, `editor`) are shown only while they are, a `keybinding` only matches while they are, a `command` is available only while they are (it is left out of the palette and the toolbar, and it does not run), a `paletteSource` gives no rows otherwise, and an `entryPoint` runs only while they are true. The other types cannot have `conditions`. `isEnabled()` is different: it dims a command that is still listed ([ADR 67](adr/0067-conditions.md), [96](adr/0096-conditions-on-more-types.md)).
 
 ```js
 {

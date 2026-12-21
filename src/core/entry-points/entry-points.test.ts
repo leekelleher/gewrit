@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import type { GwEntryPointApi, GwEntryPointManifest } from '../extension-registry/manifest-types.ts';
 import { GwExtensionRegistry } from '../extension-registry/registry.ts';
+import { State } from '../state/state.ts';
 import { GwEntryPointsManager } from './entry-points.ts';
 
 function entryPoint(alias: string, api: GwEntryPointApi | (() => Promise<never>)): GwEntryPointManifest {
@@ -190,5 +191,85 @@ describe('GwEntryPointsManager', () => {
 
 	it('can stop without having started', async () => {
 		await expect(manager.stop()).resolves.toBeUndefined();
+	});
+});
+
+describe('GwEntryPointsManager, conditions', () => {
+	let registry: GwExtensionRegistry;
+	let manager: GwEntryPointsManager;
+	let gate: State<boolean>;
+	let started: number;
+	let cleaned: number;
+
+	const conditional = (): GwEntryPointManifest => ({
+		...entryPoint('Gated', {
+			onInit: () => {
+				started++;
+				return () => void cleaned++;
+			},
+		}),
+		conditions: [{ alias: 'Test.Gate' }],
+	});
+
+	beforeEach(() => {
+		registry = new GwExtensionRegistry();
+		gate = new State(false);
+		started = 0;
+		cleaned = 0;
+		registry.register({
+			type: 'condition',
+			alias: 'Test.Gate',
+			name: 'Gate',
+			api: async () => ({ default: () => gate }),
+		});
+		manager = new GwEntryPointsManager(
+			registry,
+			{ host: document.createElement('div'), consume: () => 'consumed' as never },
+			vi.fn(),
+		);
+	});
+
+	afterEach(() => manager.stop());
+
+	it('runs the entry point while its conditions are true, stops it when they turn false, and runs it again', async () => {
+		registry.register(conditional());
+		// start() does not wait for the conditions.
+		await manager.start();
+		expect(started).toBe(0);
+		// Another entry point arrives while this one is followed.
+		registry.register(entryPoint('Other', { onInit: () => {} }));
+		gate.set(true);
+		await vi.waitFor(() => expect(started).toBe(1));
+		gate.set(false);
+		await vi.waitFor(() => expect(cleaned).toBe(1));
+		gate.set(true);
+		await vi.waitFor(() => expect(started).toBe(2));
+		// A condition that says true again does not run it twice.
+		gate.set(true);
+		expect(started).toBe(2);
+	});
+
+	it('stops following the conditions of an entry point that is unregistered, and cleans it up', async () => {
+		registry.register(conditional());
+		await manager.start();
+		gate.set(true);
+		await vi.waitFor(() => expect(started).toBe(1));
+		registry.unregister('Gated');
+		await vi.waitFor(() => expect(cleaned).toBe(1));
+		gate.set(false);
+		gate.set(true);
+		expect(started).toBe(1);
+	});
+
+	it('follows an entry point that is registered after the start, and stops following when the manager stops', async () => {
+		await manager.start();
+		registry.register(conditional());
+		gate.set(true);
+		await vi.waitFor(() => expect(started).toBe(1));
+		await manager.stop();
+		expect(cleaned).toBe(1);
+		gate.set(false);
+		gate.set(true);
+		expect(started).toBe(1);
 	});
 });

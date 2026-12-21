@@ -5,6 +5,9 @@ import { seedDocuments } from './seed.ts';
 
 // The exit test of Phase 11: a palette runs every command and opens documents, the recent ones first.
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
+
+/** The palette closes before its command runs. Wait until the command was remembered as recently used. */
+const remembered = (page: Page) => page.waitForFunction(() => !!localStorage.getItem('gewrit:recent-commands'));
 const search = (page: Page) => page.getByRole('combobox');
 const options = (page: Page) => page.getByRole('option');
 
@@ -141,6 +144,7 @@ test('the commands keep the order of their packages, and the ones that were chos
 	await expect(options(page)).toHaveCount(1);
 	await page.keyboard.press('Enter');
 	await expect(search(page)).toHaveCount(0);
+	await remembered(page);
 
 	// They are kept, so a reload shows them too.
 	await page.reload();
@@ -180,6 +184,7 @@ test('the commands list starts with the recent documents, above the recently use
 	}
 	// A command that leaves the document clean, so opening another one does not ask.
 	await runCommand(page, 'Toggle dark mode');
+	await remembered(page);
 
 	await page.keyboard.press('ControlOrMeta+Shift+P');
 	const headings = page.getByRole('group');

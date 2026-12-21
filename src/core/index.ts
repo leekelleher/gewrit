@@ -7,7 +7,13 @@ export { GwObserveController } from './observe/observe.controller.ts';
 export { ContextConsumer, ContextProvider, createGwContext } from './context/context.ts';
 export type { GwContext } from './context/context.ts';
 export { consumeOnce } from './context/consume-once.ts';
-export type { GwConditionConfig, GwElementManifest, GwManifest } from './extension-registry/manifest.ts';
+export type {
+	GwConditionConfig,
+	GwConditional,
+	GwElementManifest,
+	GwManifest,
+	GwSlotItemManifest,
+} from './extension-registry/manifest.ts';
 export type {
 	GwAnyManifest,
 	GwCommandApi,
@@ -48,7 +54,7 @@ export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
 export { GwCommandController } from './commands/command.controller.ts';
 export { describeCommand } from './commands/describe-command.ts';
 export type { GwCommandDescription } from './commands/describe-command.ts';
-export { observeActive, observeConditions } from './conditions/conditions.ts';
+export { evaluateConditions, observeActive, observeConditions } from './conditions/conditions.ts';
 export {
 	describeStep,
 	GW_KEYBINDINGS_CONTEXT,

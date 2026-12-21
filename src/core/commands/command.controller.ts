@@ -19,6 +19,7 @@ import type { GwCommandsManager } from './commands.ts';
 export class GwCommandController {
 	readonly #host: ReactiveControllerHost & HTMLElement;
 	readonly #enabled: GwObserveController<boolean>;
+	readonly #available: GwObserveController<boolean>;
 	readonly #commandManifests: GwObserveController<readonly GwCommandManifest[]>;
 	readonly #keybindings: GwObserveController<readonly GwKeybindingManifest[]>;
 	#commands?: GwCommandsManager;
@@ -27,6 +28,7 @@ export class GwCommandController {
 	constructor(host: ReactiveControllerHost & HTMLElement) {
 		this.#host = host;
 		this.#enabled = new GwObserveController<boolean>(host);
+		this.#available = new GwObserveController<boolean>(host);
 		this.#commandManifests = new GwObserveController<readonly GwCommandManifest[]>(host);
 		this.#keybindings = new GwObserveController<readonly GwKeybindingManifest[]>(host);
 		// The commands and the registry arrive when the host connects.
@@ -62,6 +64,11 @@ export class GwCommandController {
 		return !!this.#command && this.#enabled.value !== false;
 	}
 
+	/** Are the conditions of the command true? A button for a command that is not available is not shown. */
+	get available(): boolean {
+		return this.#available.value !== false;
+	}
+
 	/** The label of the command: text, or a term key (`#key`). `undefined` for an unknown command. */
 	get label(): string | undefined {
 		return this.#description?.label;
@@ -90,6 +97,9 @@ export class GwCommandController {
 	}
 
 	#follow(): void {
+		this.#available.observe(
+			this.#commands && this.#command ? this.#commands.isAvailable(this.#command, this.#host) : undefined,
+		);
 		this.#enabled.observe(
 			this.#commands && this.#command ? this.#commands.isEnabled(this.#command, this.#host) : undefined,
 		);

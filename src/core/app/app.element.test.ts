@@ -144,6 +144,8 @@ describe('gw-app', () => {
 			press(area);
 			expect(execute).toHaveBeenCalled();
 		});
+		// The earlier presses run the command a moment later: wait for them.
+		await settle();
 		execute.mockClear();
 		area.blur();
 		press(main);

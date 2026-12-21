@@ -3,7 +3,7 @@ import type { GwConditionConfig, GwManifest } from '../extension-registry/manife
 import type { GwCommandContext, GwConditionFactory } from '../extension-registry/manifest-types.ts';
 import { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
-import { observeActive, observeConditions } from './conditions.ts';
+import { evaluateConditions, observeActive, observeConditions } from './conditions.ts';
 
 const ctx: GwCommandContext = {
 	host: document.body,
@@ -259,5 +259,54 @@ describe('observeActive', () => {
 		state.set(false);
 		registry.register(item('B'));
 		expect(observer).not.toHaveBeenCalled();
+	});
+});
+
+describe('evaluateConditions', () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	it('is true without conditions', async () => {
+		const registry = new GwExtensionRegistry();
+		expect(await evaluateConditions(registry, undefined, ctx)).toBe(true);
+		expect(await evaluateConditions(registry, [], ctx)).toBe(true);
+	});
+
+	it('is true when all the conditions are true, and false when one is not', async () => {
+		const registry = new GwExtensionRegistry();
+		condition(registry, 'Test.Yes', () => new State(true));
+		condition(registry, 'Test.No', () => new State(false));
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Yes' }], ctx)).toBe(true);
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Yes' }, { alias: 'Test.Yes' }], ctx)).toBe(true);
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Yes' }, { alias: 'Test.No' }], ctx)).toBe(false);
+	});
+
+	it('gives the condition its entry as config', async () => {
+		const registry = new GwExtensionRegistry();
+		condition(registry, 'Test.Config', ({ config }) => new State(config.value === 'yes'));
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Config', value: 'yes' }], ctx)).toBe(true);
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Config', value: 'no' }], ctx)).toBe(false);
+	});
+
+	it('is false for a condition that no extension has, with a warning', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		expect(await evaluateConditions(new GwExtensionRegistry(), [{ alias: 'Test.Missing' }], ctx)).toBe(false);
+		expect(warn).toHaveBeenCalledWith('There is no condition "Test.Missing".');
+	});
+
+	it('is false for a condition that fails to load, or to start, with an error', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const registry = new GwExtensionRegistry();
+		registry.register({
+			type: 'condition',
+			alias: 'Test.Load',
+			name: 'Load',
+			api: () => Promise.reject(new Error('404')),
+		});
+		condition(registry, 'Test.Start', () => {
+			throw new Error('boom');
+		});
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Load' }], ctx)).toBe(false);
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Start' }], ctx)).toBe(false);
+		expect(error).toHaveBeenCalledTimes(2);
 	});
 });

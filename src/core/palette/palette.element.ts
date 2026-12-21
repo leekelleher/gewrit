@@ -1,8 +1,10 @@
 import { css, html, LitElement, nothing } from 'lit';
+import { evaluateConditions } from '../conditions/conditions.ts';
 import { consumeOnce } from '../context/consume-once.ts';
 import { ContextConsumer } from '../context/context.ts';
 import type { GwCommandContext, GwPaletteRow, GwPaletteSourceManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
+import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import '../icons/icon.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import type { GwModalContext } from '../modal/open-modal.ts';
@@ -143,6 +145,7 @@ export class GwCommandPaletteElement extends LitElement {
 	readonly #localize = new GwLocalizeController(this);
 	readonly #sources = new GwObserveController<readonly GwPaletteSourceManifest[]>(this, undefined, () => this.#reset());
 	readonly #requested = new Set<string>();
+	#registry?: GwExtensionRegistry;
 	#stops: (() => void)[] = [];
 	#generation = 0;
 
@@ -153,7 +156,10 @@ export class GwCommandPaletteElement extends LitElement {
 		// The registry arrives when the element connects.
 		new ContextConsumer(this, {
 			context: GW_EXTENSION_REGISTRY_CONTEXT,
-			callback: (registry) => this.#sources.observe(registry.byType('paletteSource')),
+			callback: (registry) => {
+				this.#registry = registry;
+				this.#sources.observe(registry.byType('paletteSource'));
+			},
 		});
 	}
 
@@ -203,6 +209,8 @@ export class GwCommandPaletteElement extends LitElement {
 		const answers = await Promise.all(
 			manifests.map(async (manifest) => {
 				try {
+					// A source whose conditions are false gives no rows.
+					if (!(await evaluateConditions(this.#registry!, manifest.conditions, ctx))) return [];
 					const { default: api } = await manifest.api();
 					// The palette closed, or the sources changed: there is nobody to ask the rows for.
 					if (generation !== this.#generation) return undefined;

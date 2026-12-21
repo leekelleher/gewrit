@@ -19,10 +19,14 @@ export interface GwManifest {
 	weight?: number;
 	/** Type-specific settings. */
 	meta?: Record<string, unknown>;
-	/**
-	 * Conditions that must all be true. A slot shows the extension, and a keybinding matches, only while they are.
-	 * Other manifest types ignore this field.
-	 */
+}
+
+/**
+ * A manifest that can have conditions: a list of `{ alias, ...config }` that must all be true. What a false condition
+ * does depends on the type: a slot leaves the extension out, a keybinding does not match, a command is not available,
+ * a palette source gives no rows, and an entry point stops. The other types cannot have conditions.
+ */
+export interface GwConditional {
 	conditions?: readonly GwConditionConfig[];
 }
 
@@ -33,3 +37,6 @@ export interface GwElementManifest extends GwManifest {
 	/** Load the module that defines `elementName`. Omit it when the element is already defined. */
 	element?: () => Promise<unknown>;
 }
+
+/** An element in a slot. The slot leaves it out while its conditions are not all true. */
+export interface GwSlotItemManifest extends GwElementManifest, GwConditional {}

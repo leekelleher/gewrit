@@ -1,4 +1,4 @@
-import type { GwConditionConfig, GwManifest } from '../extension-registry/manifest.ts';
+import type { GwConditionConfig, GwConditional, GwManifest } from '../extension-registry/manifest.ts';
 import type { GwCommandContext, GwConditionManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { shallowArrayEqual } from '../state/observable.ts';
@@ -61,7 +61,7 @@ function observeCondition(
 	};
 }
 
-const hasConditions = (manifest: GwManifest): boolean => !!manifest.conditions?.length;
+const hasConditions = (manifest: GwConditional): boolean => !!manifest.conditions?.length;
 
 /**
  * Follow a list of conditions: `true` while all of them are. No conditions means always `true`.
@@ -94,7 +94,7 @@ export function observeConditions(
  * The manifests of one type, highest weight first, without the ones whose conditions are false.
  * Slots and the keybinding controller use it. It starts with the manifests that have no conditions.
  */
-export function observeActive<T extends GwManifest>(
+export function observeActive<T extends GwManifest & GwConditional>(
 	registry: GwExtensionRegistry,
 	type: string,
 	ctx: GwCommandContext,
@@ -146,4 +146,36 @@ export function observeActive<T extends GwManifest>(
 			};
 		},
 	};
+}
+
+/**
+ * Are all the conditions true now? It waits for the modules of the conditions to load, and asks each one once. It is
+ * `false` for a condition that no extension has, and for one that fails. No conditions means `true`.
+ * A command that runs, and a palette source that gives its rows, use it: they ask once, and do not follow.
+ */
+export async function evaluateConditions(
+	registry: GwExtensionRegistry,
+	conditions: readonly GwConditionConfig[] | undefined,
+	ctx: GwCommandContext,
+): Promise<boolean> {
+	for (const config of conditions ?? []) {
+		const manifest = registry
+			.byType('condition')
+			.get()
+			.find((candidate) => candidate.alias === config.alias);
+		if (!manifest) {
+			console.warn(`There is no condition "${config.alias}".`);
+			return false;
+		}
+		try {
+			const { default: factory } = await manifest.api();
+			let value = false;
+			factory({ ...ctx, config }).subscribe((next) => (value = next))();
+			if (!value) return false;
+		} catch (error) {
+			console.error(`The condition "${config.alias}" failed.`, error);
+			return false;
+		}
+	}
+	return true;
 }

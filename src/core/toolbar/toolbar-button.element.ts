@@ -1,4 +1,4 @@
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { GwCommandController } from '../commands/command.controller.ts';
 import type { GwToolbarItemManifest } from '../extension-registry/manifest-types.ts';
 import '../icons/icon.element.ts';
@@ -7,7 +7,8 @@ import { GwLocalizeController } from '../localization/localize.controller.ts';
 /**
  * The default element of a `toolbarItem`: a button that runs `meta.command`.
  * It shows `meta.icon` if there is one, or else the label. The label is also the tooltip and the accessible name.
- * Without a label or an icon of its own, it uses those of the command. The button is disabled while the command is not enabled.
+ * Without a label or an icon of its own, it uses those of the command. The button is disabled while the command is not enabled,
+ * and not shown while the command is not available (its conditions are false).
  */
 export class GwToolbarButtonElement extends LitElement {
 	static override properties = { manifest: { attribute: false } };
@@ -46,6 +47,7 @@ export class GwToolbarButtonElement extends LitElement {
 	}
 
 	protected override render() {
+		if (!this.#command.available) return nothing;
 		const meta = this.#meta;
 		const label = this.#localize.string(meta.label ?? this.#command.label ?? '');
 		const icon = meta.icon ?? this.#command.icon;

@@ -3,14 +3,14 @@ import type { PropertyValues } from 'lit';
 import { observeActive } from '../conditions/conditions.ts';
 import { ContextConsumer } from '../context/context.ts';
 import { consumeOnce } from '../context/consume-once.ts';
-import type { GwManifest } from '../extension-registry/manifest.ts';
+import type { GwConditional, GwManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
 import '../toolbar/toolbar-button.element.ts';
 
 /** A manifest a slot can render. Without `elementName`, the slot uses the default element of the manifest's type. */
-interface GwSlotManifest extends GwManifest {
+interface GwSlotManifest extends GwManifest, GwConditional {
 	elementName?: string;
 	element?: () => Promise<unknown>;
 }

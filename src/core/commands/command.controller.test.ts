@@ -143,3 +143,29 @@ describe('GwCommandController', () => {
 		expect(alone.command.shortcut).toBe('');
 	});
 });
+
+describe('GwCommandController, availability', () => {
+	it('is available without a command, and without conditions', async () => {
+		command({ execute: () => {} });
+		expect((await mountButton(undefined)).command.available).toBe(true);
+		expect((await mountButton('Cmd')).command.available).toBe(true);
+	});
+
+	it('follows the conditions of the command', async () => {
+		const gate = new State(false);
+		registry.registerMany([
+			{ type: 'condition', alias: 'Test.Gate', name: 'Gate', api: async () => ({ default: () => gate }) },
+			{
+				type: 'command',
+				alias: 'Gated',
+				name: 'Gated',
+				conditions: [{ alias: 'Test.Gate' }],
+				api: async () => ({ default: { execute: () => {} } }),
+			},
+		]);
+		const button = await mountButton('Gated');
+		expect(button.command.available).toBe(false);
+		gate.set(true);
+		expect(button.command.available).toBe(true);
+	});
+});
