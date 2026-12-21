@@ -6,11 +6,6 @@ export interface DocumentRef {
 	id: string;
 }
 
-/** The drawer that lists the documents. The data is the document that is open. Resolves to the document the user chose. */
-export const DOCUMENT_BROWSER_MODAL = new GwModalToken<Partial<DocumentRef>, DocumentRef>('Gw.Modal.DocumentBrowser', {
-	layout: 'drawer',
-});
-
 /** Asks where to save a new document. The data is the first guess. Resolves to the choice of the user. */
 export const DOCUMENT_SAVE_AS_MODAL = new GwModalToken<{ collection?: string; id: string }, DocumentRef>(
 	'Gw.Modal.DocumentSaveAs',

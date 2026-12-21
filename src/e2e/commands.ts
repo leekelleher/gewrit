@@ -11,7 +11,12 @@ export async function runCommand(page: Page, label: string): Promise<void> {
 	await expect(search).toHaveCount(0);
 }
 
-/** Open the document drawer, with its key. */
-export async function openDrawer(page: Page): Promise<void> {
-	await page.keyboard.press('ControlOrMeta+Shift+K');
+/** Open the document that matches the words, through the documents list of the command palette. */
+export async function openDocument(page: Page, words: string): Promise<void> {
+	await page.keyboard.press('ControlOrMeta+P');
+	const search = page.getByRole('combobox');
+	await search.fill(words);
+	await expect(page.getByRole('option')).toHaveCount(1);
+	await page.keyboard.press('Enter');
+	await expect(search).toHaveCount(0);
 }

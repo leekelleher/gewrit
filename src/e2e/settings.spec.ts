@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { GREETER_PACKAGE, openApp, SHELL_PACKAGE } from './packages.ts';
-import { openDrawer } from './commands.ts';
 
 // The exit test of package settings and entry points: a package loaded from a URL declares a setting and an
 // entry point. The entry point adds a command and a toolbar button, and the command reads the setting.
@@ -29,9 +28,17 @@ test('the value of the user wins over the value of the site', async ({ page }) =
 });
 
 test('storage-local reads its collections from the site settings', async ({ page }) => {
-	await openApp(page, ['packages/textarea.js', 'packages/storage-local.js', 'packages/document-browser.js'], {
-		'storage-local.collections': 'drafts, ideas',
+	// A document in a collection of the site, and one in a collection that is not.
+	await page.addInitScript(() => {
+		localStorage.setItem('gewrit:local:ideas/first', JSON.stringify({ text: 'A first idea', version: 1 }));
+		localStorage.setItem('gewrit:local:blog/other', JSON.stringify({ text: 'Not listed', version: 1 }));
 	});
-	await openDrawer(page);
-	await expect(page.getByRole('combobox', { name: 'Collection' }).getByRole('option')).toHaveText(['drafts', 'ideas']);
+	await openApp(
+		page,
+		['packages/textarea.js', 'packages/storage-local.js', 'packages/document-browser.js', 'packages/palette.js'],
+		{ 'storage-local.collections': 'drafts, ideas' },
+	);
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(page.getByRole('option')).toHaveCount(1);
+	await expect(page.getByRole('option')).toContainText('ideas/first');
 });

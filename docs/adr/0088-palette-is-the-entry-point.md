@@ -1,6 +1,6 @@
 # 88. The palette is the entry point
 
-Status: accepted (21-12-2026)
+Status: accepted (21-12-2026). ADR 91 removes Browse and `Mod+Shift+K`.
 
 ## Context
 

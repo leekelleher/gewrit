@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { seedDocuments, storedIds } from './seed.ts';
-import { openDrawer, runCommand } from './commands.ts';
+import { openDocument, runCommand } from './commands.ts';
 
 test.beforeEach(async ({ page }) => {
 	await seedDocuments(page);
@@ -13,37 +13,38 @@ test.beforeEach(async ({ page }) => {
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
 
-/** Open a document from the drawer. */
-async function open(page: Page, id: RegExp) {
-	await openDrawer(page);
-	await page.getByRole('button', { name: id }).click();
-}
+/** Open a document from the palette. */
+const open = openDocument;
 
-test('browses the documents, opens one, and names it in the page title', async ({ page }) => {
-	await openDrawer(page);
-	await expect(page.getByRole('button', { name: /2026-09-02-hello-gewrit/ })).toBeVisible();
-	await page.getByRole('combobox', { name: 'Collection' }).selectOption('notes');
-	await expect(page.getByRole('button', { name: /scratch/ })).toBeVisible();
-	await page.getByRole('combobox', { name: 'Collection' }).selectOption('blog');
-	await page.getByRole('searchbox', { name: 'Filter documents…' }).fill('old');
-	await expect(page.getByRole('button', { name: /2008-03-09-an-old-post/ })).toBeVisible();
-	await expect(page.getByRole('button', { name: /hello-gewrit/ })).toHaveCount(0);
+test('lists the documents, filters them, opens one, and names it in the page title', async ({ page }) => {
+	const options = page.getByRole('option');
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(options).toHaveCount(4);
+	await page.getByRole('combobox').fill('notes/');
+	await expect(options).toHaveCount(1);
+	await expect(options.first()).toContainText('notes/scratch');
+	await page.getByRole('combobox').fill('old');
+	await expect(options).toHaveCount(1);
+	await expect(options.first()).toContainText('blog/2008-03-09-an-old-post');
 
-	await page.getByRole('button', { name: /2008-03-09-an-old-post/ }).click();
+	await page.keyboard.press('Enter');
 	await expect(editor(page)).toHaveValue(/An old post/);
 	await expect(page).toHaveTitle('2008-03-09-an-old-post — Gewrit');
 	await expect(editor(page)).toBeFocused();
 });
 
-test('the shortcut opens the drawer, and closes it again', async ({ page }) => {
-	await page.keyboard.press('ControlOrMeta+Shift+K');
-	await expect(page.getByRole('dialog')).toBeVisible();
-	await page.keyboard.press('ControlOrMeta+Shift+K');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+test('the name of the document in the header opens the list of documents', async ({ page }) => {
+	await open(page, '2008-03-09-an-old-post');
+	await page
+		.getByRole('button', { name: '● blog / 2008-03-09-an-old-post' })
+		.or(page.getByRole('button', { name: 'blog / 2008-03-09-an-old-post' }))
+		.click();
+	await expect(page.getByRole('combobox')).toHaveValue('');
+	await expect(page.getByRole('option')).toHaveCount(4);
 });
 
 test('marks unsaved changes in the title, and saves with Ctrl+S', async ({ page }) => {
-	await open(page, /2008-03-09-an-old-post/);
+	await open(page, '2008-03-09-an-old-post');
 	await editor(page).click();
 	await page.keyboard.type('More text. ');
 	await expect(page).toHaveTitle('● 2008-03-09-an-old-post — Gewrit');
@@ -57,7 +58,7 @@ test('marks unsaved changes in the title, and saves with Ctrl+S', async ({ page 
 });
 
 test('creates a document with the id from its front matter', async ({ page }) => {
-	await open(page, /2008-03-09-an-old-post/);
+	await open(page, '2008-03-09-an-old-post');
 	await runCommand(page, 'New document');
 	await expect(editor(page)).toHaveValue(/^---\ntitle: \ndate: \d{4}-\d{2}-\d{2}\nslug: \ntags: \n---\n\n$/);
 	await page.keyboard.type('My new post');
@@ -102,7 +103,7 @@ test('asks before it throws unsaved changes away', async ({ page }) => {
 });
 
 test('asks what to do when the document changed in the storage', async ({ page }) => {
-	await open(page, /2008-03-09-an-old-post/);
+	await open(page, '2008-03-09-an-old-post');
 	await page.evaluate(() =>
 		localStorage.setItem(
 			'gewrit:local:blog/2008-03-09-an-old-post',

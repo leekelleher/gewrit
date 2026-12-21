@@ -71,13 +71,18 @@ describe('the document name in the header', () => {
 		element.remove();
 	});
 
-	it('opens the document browser when it is clicked', async () => {
+	it('opens the palette for the documents when it is clicked', async () => {
+		const opened = vi.fn();
+		app.registry.register({
+			type: 'command',
+			alias: 'Gw.Command.Palette.Documents',
+			name: 'Documents',
+			api: async () => ({ default: { execute: opened } }),
+		});
 		const name = await item();
 		await app.documents.open('blog', '2026-09-02-hello-gewrit');
 		await vi.waitFor(() => expect(name.shadowRoot!.querySelector('button')).not.toBeNull());
 		name.shadowRoot!.querySelector('button')!.click();
-		await vi.waitFor(() =>
-			expect(app.modals.entries.get().some((entry) => entry.element.localName === 'gw-document-browser')).toBe(true),
-		);
+		await vi.waitFor(() => expect(opened).toHaveBeenCalledOnce());
 	});
 });

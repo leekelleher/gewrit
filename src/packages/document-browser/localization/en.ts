@@ -1,12 +1,9 @@
 export default {
-	doc_browse: 'Documents',
+	doc_open: 'Open document',
 	doc_new: 'New document',
 	doc_recent: 'Recent documents',
 	doc_save: 'Save',
 	doc_collection: 'Collection',
-	doc_filter: 'Filter documents…',
-	doc_empty: 'No documents.',
-	doc_loading: 'Loading…',
 	doc_unsaved: 'Unsaved changes',
 	doc_saved: 'Saved.',
 	doc_no_changes: 'No changes to save.',

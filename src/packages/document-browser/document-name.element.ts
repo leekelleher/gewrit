@@ -11,7 +11,7 @@ import { css, html, LitElement, nothing } from 'lit';
 
 /**
  * The header item that names the open document, such as `blog / 2026-12-18-hello`, with a dot when it has unsaved
- * changes. A new document that has no text yet has no name to show. A click opens the document browser.
+ * changes. A new document that has no text yet has no name to show. A click opens the command palette with the documents.
  */
 export class GwDocumentNameElement extends LitElement {
 	static override styles = css`
@@ -58,13 +58,14 @@ export class GwDocumentNameElement extends LitElement {
 		const dirty = this.#dirty.value === true;
 		const name = id === undefined ? (dirty ? this.#localize.term('gw_new_document') : '') : `${collection} / ${id}`;
 		if (!name) return nothing;
-		return html`<button type="button" title=${this.#localize.term('doc_browse')} @click=${this.#browse}>
+		return html`<button type="button" title=${this.#localize.term('doc_open')} @click=${this.#open}>
 			${name}${dirty ? html` <span role="img" aria-label=${this.#localize.term('doc_unsaved')}>●</span>` : nothing}
 		</button>`;
 	}
 
-	readonly #browse = (): void => {
-		void consumeOnce(this, GW_COMMANDS_CONTEXT).execute('Gw.Command.Document.Browse', this);
+	// The command is the palette package's. Without it, the click does nothing.
+	readonly #open = (): void => {
+		void consumeOnce(this, GW_COMMANDS_CONTEXT).execute('Gw.Command.Palette.Documents', this);
 	};
 }
 

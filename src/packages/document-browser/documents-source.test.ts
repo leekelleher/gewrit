@@ -74,6 +74,29 @@ describe('the documents source', () => {
 		expect(editor.getText()).toContain('An old post');
 	});
 
+	it('tells the user when the document of a row cannot be opened, and opens nothing', async () => {
+		const row = (await rows())[2]!;
+		storage.failing = true;
+		await row.run(ctx());
+		await vi.waitFor(() => expect(app.notifications.entries.get()).toHaveLength(1));
+		expect(app.documents.state.get().id).toBeUndefined();
+	});
+
+	it('asks before it throws unsaved changes away, and opens nothing when the user cancels', async () => {
+		editor.setText('Precious text');
+		const done = (await rows())[2]!.run(ctx());
+		const confirm = await vi.waitFor(() => {
+			const entry = app.modals.entries.get().find((e) => e.element.localName === 'gw-confirm-modal');
+			expect(entry).toBeDefined();
+			return entry!.element;
+		});
+		await vi.waitFor(() => expect(confirm.shadowRoot!.querySelector('button.cancel')).not.toBeNull());
+		confirm.shadowRoot!.querySelector<HTMLElement>('button.cancel')!.click();
+		await done;
+		expect(editor.getText()).toBe('Precious text');
+		expect(app.documents.state.get().id).toBeUndefined();
+	});
+
 	it('fails when the storage does', async () => {
 		storage.failing = true;
 		await expect(rows()).rejects.toThrow(FAKE_STORAGE_FAILURE);

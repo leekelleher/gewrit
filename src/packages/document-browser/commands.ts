@@ -8,31 +8,14 @@ import {
 	select,
 } from '@gewrit/core';
 import type { GwCommandApi, GwCommandContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
-import { discardUnsaved, openDocument, report, startNewDocument } from './actions.ts';
+import { discardUnsaved, report, startNewDocument } from './actions.ts';
 import { deriveId, suggestId } from './front-matter.ts';
 import type { TextRange } from './front-matter.ts';
-import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
+import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
 /** Commands that act on the editor are only enabled while there is one. */
 const needsEditor: GwCommandApi['isEnabled'] = ({ consume }) =>
 	select(consume(GW_EDITOR_CONTEXT).current, (editor) => editor !== undefined);
-
-/** Open the document drawer, or close it when it is open. A document the user picks replaces the one in the editor. */
-export const browse: GwCommandApi = {
-	async execute({ host, consume }) {
-		const open = consume(GW_MODAL_MANAGER_CONTEXT)
-			.entries.get()
-			.find((entry) => entry.element.localName === 'gw-document-browser');
-		if (open) return open.close();
-
-		const documents = consume(GW_DOCUMENT_CONTEXT);
-		const { collection, id } = documents.state.get();
-		const picked = await openModal(host, DOCUMENT_BROWSER_MODAL, { collection, id });
-		const editor = consume(GW_EDITOR_CONTEXT).current.get();
-		if (picked && !(picked.collection === collection && picked.id === id)) await openDocument(host, documents, picked);
-		editor?.focus();
-	},
-};
 
 /** Start a new document, with front matter for today. */
 export const newDocument: GwCommandApi = {

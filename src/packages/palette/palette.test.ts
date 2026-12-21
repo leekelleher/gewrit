@@ -24,7 +24,6 @@ const ALL_COMMANDS = [
 	'Decode from Base64',
 	'Sort lines',
 	'Shuffle lines',
-	'Documents',
 	'New document',
 	'Save',
 	'Command palette',
@@ -123,9 +122,9 @@ describe('the commands', () => {
 		const uuid = items(element)[1]!;
 		expect(uuid.querySelector('gw-icon')?.getAttribute('name')).toBe('hash');
 		expect(uuid.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+K U$/);
-		expect(items(element)[11]!.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+Shift\+P$/);
-		expect(items(element)[12]!.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+P$/);
-		expect(items(element)[9]!.querySelector('kbd')).toBeNull();
+		expect(items(element)[10]!.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+Shift\+P$/);
+		expect(items(element)[11]!.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+P$/);
+		expect(items(element)[8]!.querySelector('kbd')).toBeNull();
 	});
 
 	it('lists a command that has no label by its name', async () => {
@@ -158,7 +157,7 @@ describe('the commands', () => {
 		]);
 		expect(headings(element)).toEqual(['Recently used', 'Other commands']);
 		const groups = [...element.renderRoot.querySelectorAll('ul[role="group"]')];
-		expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([2, 11]);
+		expect(groups.map((group) => group.querySelectorAll('[role="option"]').length)).toEqual([2, 10]);
 		expect(groups[0]!.getAttribute('aria-labelledby')).toBe(element.renderRoot.querySelector('.heading')!.id);
 		// A filter keeps the headings of the groups that still have rows.
 		type(element, '>save');
@@ -356,19 +355,22 @@ describe('the commands', () => {
 		app.editor.current.set(undefined);
 		await vi.waitFor(() => expect(disabled()).toHaveLength(10));
 		expect(disabled()).not.toContain('Command palette');
-		expect(disabled()).not.toContain('Documents');
+		expect(disabled()).not.toContain('Open document');
 		expect(disabled()).toContain('Sort lines');
 
 		// The first row that can be chosen is active, and the arrow keys go round the rows that can be chosen.
-		type(element, '>s');
+		type(element, '>o');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Documents']);
+		expect(selected(element)).toEqual(['Command palette']);
 		items(element)
 			.find((li) => labelOf(li) === 'Sort lines')!
 			.click();
 		press(element, 'ArrowDown');
 		await element.updateComplete;
-		expect(selected(element)).toEqual(['Documents']);
+		expect(selected(element)).toEqual(['Open document']);
+		press(element, 'ArrowDown');
+		await element.updateComplete;
+		expect(selected(element)).toEqual(['Command palette']);
 		expect(openPalettes()).toHaveLength(1);
 
 		app.editor.current.set(editor);

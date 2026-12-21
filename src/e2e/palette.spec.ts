@@ -118,13 +118,14 @@ test('the other shortcut switches the mode', async ({ page }) => {
 });
 
 test('a command from the palette that opens a dialog works', async ({ page }) => {
+	await page.keyboard.type('Just a note');
 	await page.keyboard.press('ControlOrMeta+Shift+P');
-	await search(page).fill('>documents');
+	await search(page).fill('>save');
 	await expect(options(page)).toHaveCount(1);
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('combobox', { name: 'Collection' })).toBeVisible();
+	await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Id' })).toHaveValue('just-a-note');
 	await page.keyboard.press('Escape');
-	await expect(editor(page)).toBeFocused();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('the commands keep the order of their packages, and the ones that were chosen last come first', async ({

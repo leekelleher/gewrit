@@ -1,8 +1,8 @@
 import type { GwAnyManifest, GwCommandManifest, GwPaletteSourceManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
-import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
+import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
-/** Browse, open, create and save documents, through the storage provider of the app. */
+/** Open, create and save documents, through the storage provider of the app. The command palette lists them. */
 export const name = 'Document browser';
 
 const command = (
@@ -38,15 +38,8 @@ const recentDocumentsSource: GwPaletteSourceManifest = {
 };
 
 export const extensions: GwAnyManifest[] = [
-	command('Browse', 'Browse documents', 'browse', '#doc_browse', 'folder'),
 	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
 	command('Save', 'Save document', 'save', '#doc_save', 'save'),
-	{
-		type: 'keybinding',
-		alias: 'Gw.Keybinding.Document.Browse',
-		name: 'Mod+Shift+K',
-		meta: { key: 'Mod+Shift+K', command: 'Gw.Command.Document.Browse' },
-	},
 	{
 		type: 'keybinding',
 		alias: 'Gw.Keybinding.Document.Save',
@@ -74,13 +67,6 @@ export const extensions: GwAnyManifest[] = [
 	},
 	documentsSource,
 	recentDocumentsSource,
-	{
-		type: 'modal',
-		alias: DOCUMENT_BROWSER_MODAL.alias,
-		name: 'Document browser',
-		elementName: 'gw-document-browser',
-		element: () => import('./browser-modal.element.ts'),
-	},
 	{
 		type: 'modal',
 		alias: DOCUMENT_SAVE_AS_MODAL.alias,
