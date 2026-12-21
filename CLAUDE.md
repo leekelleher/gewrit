@@ -9,7 +9,7 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 ## Commands
 
 - `npm run dev`: Vite dev server. Documents are kept in the browser (`storage-local`). `npm run dev:examples` also loads the packages of `src/examples/`.
-- `npm run test:coverage`: the same tests, with a 100% coverage gate on `src/core` and `src/packages` (not the manifest-only `index.ts` files). Keep new code fully covered.
+- `npm run test:coverage`: the same tests, with a 100% coverage gate on `src/core` and `src/packages` (not the manifest-only `index.ts` files). The report goes to `tests/coverage/`. Keep new code fully covered.
 - `npm test`: Vitest. It runs `src/**/*.test.ts` in Chromium.
 - `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`tests/e2e/seed.ts`). Its output goes to `tests/results/`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.

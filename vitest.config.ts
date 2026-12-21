@@ -12,6 +12,7 @@ export default mergeConfig(
 		optimizeDeps: { include: ['lit', 'lit/directives/repeat.js', 'lit/directives/unsafe-svg.js', '@lit/context'] },
 		test: {
 			coverage: {
+				reportsDirectory: 'tests/coverage',
 				provider: 'v8',
 				include: ['src/core/**/*.ts', 'src/packages/**/*.ts'],
 				// The barrel and the manifests of each package hold no logic: end-to-end tests load them.

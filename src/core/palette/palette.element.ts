@@ -10,6 +10,7 @@ import { GwLocalizeController } from '../localization/localize.controller.ts';
 import type { GwModalContext } from '../modal/open-modal.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
 import { matches } from './filter.ts';
+import { ifDefined } from 'lit/directives/if-defined.js';
 
 /** The keys that move the active row. */
 const MOVING_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'];
@@ -357,6 +358,7 @@ export class GwCommandPaletteElement extends LitElement {
 			).size > 1;
 		return html`<input
 				type="text"
+				name="query"
 				role="combobox"
 				aria-expanded="true"
 				aria-controls="list"
@@ -375,7 +377,7 @@ export class GwCommandPaletteElement extends LitElement {
 					? html`<p class="error" role="alert">${this.#localize.term('gw_palette_failed')}</p>`
 					: nothing
 			}
-			<ul id="list" role="listbox" aria-label=${this.#localize.term('gw_palette_commands')}>
+			<ul id="list" role="listbox" tabindex="-1" aria-label=${this.#localize.term('gw_palette_commands')}>
 				${this.#sections(visible ?? [], headings).map(
 					({ heading, rows }, section) =>
 						html`<li role="presentation">
@@ -401,7 +403,7 @@ export class GwCommandPaletteElement extends LitElement {
 						</li>`,
 				)}
 			</ul>
-			<p role="status" class=${visible?.length ? 'count' : nothing}>${status}</p>`;
+			<p role="status" class=${ifDefined(visible?.length ? 'count' : undefined)}>${status}</p>`;
 	}
 }
 

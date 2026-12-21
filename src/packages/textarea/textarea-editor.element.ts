@@ -118,6 +118,7 @@ export class GwTextareaEditorElement extends LitElement {
 
 	override render() {
 		return html`<textarea
+			name="text"
 			aria-label=${this.#localize.term('textarea_label')}
 			placeholder=${this.#localize.term('textarea_placeholder')}
 			autocorrect="off"

@@ -5,7 +5,7 @@ export default {
 	doc_save: 'Save',
 	doc_delete: 'Delete document',
 	doc_delete_headline: 'Delete the document?',
-	doc_delete_message: 'It is removed from the storage. This cannot be undone.',
+	doc_delete_message: 'It will be removed from storage. This cannot be undone.',
 	doc_delete_confirm: 'Delete',
 	doc_deleted: 'Deleted.',
 	doc_collection: 'Collection',

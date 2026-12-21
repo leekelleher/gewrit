@@ -12,7 +12,7 @@ test('a package loaded from a URL adds a toolbar button that runs its command', 
 	await expect(button.locator('gw-icon svg')).toBeVisible();
 
 	await button.click();
-	await expect(toast(page)).toContainText('Hello from a URL');
+	await expect(toast(page)).toContainText('Hello from an extension');
 });
 
 test('the same package adds a shortcut for its command', async ({ page }) => {
@@ -20,7 +20,7 @@ test('the same package adds a shortcut for its command', async ({ page }) => {
 	await page.getByRole('textbox', { name: 'Fixture editor' }).focus();
 
 	await page.keyboard.press('ControlOrMeta+Shift+H');
-	await expect(toast(page)).toContainText('Hello from a URL');
+	await expect(toast(page)).toContainText('Hello from an extension');
 });
 
 test('a package that fails to load is skipped, and the others still work', async ({ page }) => {

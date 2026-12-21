@@ -538,6 +538,15 @@ describe('the sources without a prefix', () => {
 	});
 });
 
+describe('the focus', () => {
+	it('does not make the list a tab stop', async () => {
+		run(COMMANDS);
+		const element = await palette_();
+		await listed(element, ALL_COMMANDS);
+		expect(element.renderRoot.querySelector('#list')!.getAttribute('tabindex')).toBe('-1');
+	});
+});
+
 describe('the modes', () => {
 	it('closes when the same key is used again, and switches when it is the other one', async () => {
 		const done = run(COMMANDS);
