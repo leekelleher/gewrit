@@ -28,7 +28,6 @@ export type {
 	GwLocalizationManifest,
 	GwLocalizationTerm,
 	GwManifestTypes,
-	GwMenuItemManifest,
 	GwModalManifest,
 	GwPaletteRow,
 	GwPaletteSourceApi,

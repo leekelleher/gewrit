@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { GREETER_PACKAGE, openApp, SHELL_PACKAGE } from './packages.ts';
+import { openDrawer } from './commands.ts';
 
 // The exit test of package settings and entry points: a package loaded from a URL declares a setting and an
 // entry point. The entry point adds a command and a toolbar button, and the command reads the setting.
@@ -31,6 +32,6 @@ test('storage-local reads its collections from the site settings', async ({ page
 	await openApp(page, ['packages/textarea.js', 'packages/storage-local.js', 'packages/document-browser.js'], {
 		'storage-local.collections': 'drafts, ideas',
 	});
-	await page.getByRole('button', { name: 'Documents' }).click();
+	await openDrawer(page);
 	await expect(page.getByRole('combobox', { name: 'Collection' }).getByRole('option')).toHaveText(['drafts', 'ideas']);
 });

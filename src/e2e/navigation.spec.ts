@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { seedDocuments } from './seed.ts';
+import { openDrawer } from './commands.ts';
 
 // The exit test of Phase 8: the document is in the URL, the header names it, lists end on Enter, Tab indents
 // several lines, and the utilities package inserts text with chords.
@@ -20,7 +21,7 @@ async function boot(page: Page, path = '/') {
 
 /** Open a document from the drawer. */
 async function open(page: Page, id: string) {
-	await page.getByRole('button', { name: 'Documents' }).click();
+	await openDrawer(page);
 	await page.getByRole('button', { name: new RegExp(id) }).click();
 	await expect(page).toHaveURL(new RegExp(`#blog/${id}$`));
 }

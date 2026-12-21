@@ -1,7 +1,7 @@
-import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest, GwMenuItemManifest } from '@gewrit/core';
+import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
-/** Small commands that put text in the document or change it. Each has an entry in the menu. */
+/** Small commands that put text in the document or change it. */
 export const name = 'Utilities';
 
 interface Tool {
@@ -88,18 +88,9 @@ const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
 	meta: { key: key!, command: `Gw.Command.Utilities.${alias}` },
 });
 
-/** An entry in the menu, for the command with the same alias. It takes the label and the icon of the command. */
-const menuItem = ({ alias, title }: Tool): GwMenuItemManifest => ({
-	type: 'menuItem',
-	alias: `Gw.MenuItem.Utilities.${alias}`,
-	name: title,
-	meta: { command: `Gw.Command.Utilities.${alias}` },
-});
-
 export const extensions: GwAnyManifest[] = [
 	...tools.map(command),
 	...tools.filter((tool) => tool.key).map(keybinding),
-	...tools.map(menuItem),
 	{
 		type: 'icons',
 		alias: 'Gw.Icons.Utilities',

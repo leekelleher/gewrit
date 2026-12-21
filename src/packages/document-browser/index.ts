@@ -1,4 +1,4 @@
-import type { GwAnyManifest, GwCommandManifest, GwPaletteSourceManifest, GwToolbarItemManifest } from '@gewrit/core';
+import type { GwAnyManifest, GwCommandManifest, GwPaletteSourceManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
@@ -19,15 +19,6 @@ const command = (
 	api: async () => ({ default: commands[exportName] }),
 });
 
-// The toolbar button takes its label and icon from the command.
-const toolbarItem = (alias: string, weight: number): GwToolbarItemManifest => ({
-	type: 'toolbarItem',
-	alias: `Gw.ToolbarItem.Document.${alias}`,
-	name: alias,
-	weight,
-	meta: { command: `Gw.Command.Document.${alias}` },
-});
-
 /** The documents, for the command palette. With no prefix, they are what it shows first. */
 const documentsSource: GwPaletteSourceManifest = {
 	type: 'paletteSource',
@@ -40,10 +31,6 @@ export const extensions: GwAnyManifest[] = [
 	command('Browse', 'Browse documents', 'browse', '#doc_browse', 'folder'),
 	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
 	command('Save', 'Save document', 'save', '#doc_save', 'save'),
-	// The weights put the buttons in this order, left to right.
-	toolbarItem('Browse', 30),
-	toolbarItem('New', 20),
-	toolbarItem('Save', 10),
 	{
 		type: 'keybinding',
 		alias: 'Gw.Keybinding.Document.Browse',

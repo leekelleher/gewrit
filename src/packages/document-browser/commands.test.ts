@@ -2,7 +2,7 @@ import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/c
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { FakeStorage } from '../test-utils.ts';
-import { deepQuery, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documentBrowser } from './index.ts';
 
@@ -574,26 +574,5 @@ describe('Save', () => {
 			expect(app.documents.dirty.get()).toBe(true);
 			expect(toasts()).toHaveLength(0);
 		});
-	});
-});
-
-describe('the toolbar', () => {
-	it('has a button for each command, with a label', async () => {
-		await vi.waitFor(() => {
-			const labels = [
-				...app.shadowRoot!.querySelector('nav gw-extension-slot')!.shadowRoot!.querySelectorAll('gw-toolbar-button'),
-			].map((button) => button.shadowRoot?.querySelector('button')?.getAttribute('aria-label'));
-			expect(labels).toEqual(['Documents', 'New document', 'Save']);
-		});
-	});
-
-	it('runs the command of a button', async () => {
-		await vi.waitFor(() => expect(deepQuery(app.shadowRoot!, 'gw-toolbar-button')).not.toBeNull());
-		const buttons = [
-			...app.shadowRoot!.querySelector('nav gw-extension-slot')!.shadowRoot!.querySelectorAll('gw-toolbar-button'),
-		];
-		await vi.waitFor(() => expect(buttons[1]!.shadowRoot?.querySelector('button')?.disabled).toBe(false));
-		buttons[1]!.shadowRoot!.querySelector('button')!.click();
-		await vi.waitFor(() => expect(editor.getText()).toContain('title: '));
 	});
 });

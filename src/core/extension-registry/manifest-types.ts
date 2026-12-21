@@ -22,7 +22,7 @@ export interface GwCommandApi {
 /**
  * Something the user can do, by alias: from a toolbar button, a keybinding, the command palette, or code.
  * `meta.label` is its text, and can be a term key (`#key`); the palette falls back to `name`. `meta.icon` is an icon
- * name. A toolbar item or a menu item that has no label or icon of its own uses these.
+ * name. A toolbar item that has no label or icon of its own uses these.
  */
 export interface GwCommandManifest extends GwManifest {
 	type: 'command';
@@ -54,16 +54,6 @@ export interface GwHeaderItemManifest extends GwElementManifest {
 /** An element in the footer. The footer is a status line: assistive technology reads what changes in it. */
 export interface GwFooterItemManifest extends GwElementManifest {
 	type: 'footerItem';
-}
-
-/**
- * An entry in the menu panel (the `menu` package): a button that runs `meta.command`.
- * `meta.label` is its text, and can be a term key (`#key`); it falls back to `name`. `meta.icon` is an icon name.
- * The entry shows the shortcut of the command, if a keybinding has one. Honours `conditions` and weight.
- */
-export interface GwMenuItemManifest extends GwManifest {
-	type: 'menuItem';
-	meta: { command: string; label?: string; icon?: string };
 }
 
 /**
@@ -237,7 +227,6 @@ export interface GwManifestTypes {
 	icons: GwIconsManifest;
 	keybinding: GwKeybindingManifest;
 	localization: GwLocalizationManifest;
-	menuItem: GwMenuItemManifest;
 	modal: GwModalManifest;
 	paletteSource: GwPaletteSourceManifest;
 	panel: GwPanelManifest;

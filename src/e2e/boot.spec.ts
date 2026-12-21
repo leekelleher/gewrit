@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDrawer } from './commands.ts';
 
 test('the app boots from its config and renders the empty shell', async ({ page }) => {
 	const errors: string[] = [];
@@ -15,7 +16,7 @@ test('the app boots from its config and renders the empty shell', async ({ page 
 	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
 
 	// The storage package has the collections of the site config.
-	await page.getByRole('button', { name: 'Documents' }).click();
+	await openDrawer(page);
 	await expect(page.getByRole('combobox', { name: 'Collection' }).getByRole('option')).toHaveText(['blog', 'notes']);
 
 	expect(errors).toEqual([]);

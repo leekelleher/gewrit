@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deepQuery, mountApp, settingsContext, unmountApps } from '../test-utils.ts';
+import { mountApp, settingsContext, unmountApps } from '../test-utils.ts';
 import entryPoint from './entry-point.ts';
 import { extensions } from './index.ts';
 import { SCHEME_KEY } from './theme.ts';
@@ -31,7 +31,7 @@ describe('the theme entry point', () => {
 });
 
 describe('the theme package, in the app', () => {
-	it('applies the stored choice when the app starts, before any toolbar button exists', async () => {
+	it('applies the stored choice when the app starts, before any command runs', async () => {
 		localStorage.setItem('gewrit:settings', JSON.stringify({ [SCHEME_KEY]: 'dark' }));
 		const app = await mountApp(...extensions);
 		await app.entryPoints.start();
@@ -39,28 +39,12 @@ describe('the theme package, in the app', () => {
 		await app.entryPoints.stop();
 	});
 
-	it('shows the core toolbar button, labelled and with an icon', async () => {
-		const app = await mountApp(...extensions);
-		const button = await vi.waitFor(() => {
-			const found = deepQuery<HTMLElement>(app.shadowRoot!, 'gw-toolbar-button');
-			expect(found).not.toBeNull();
-			return found!;
-		});
-		await vi.waitFor(() =>
-			expect(button.shadowRoot!.querySelector('button')?.getAttribute('aria-label')).toBe('Toggle dark mode'),
-		);
-		await vi.waitFor(() => expect(deepQuery(button.shadowRoot!, 'svg')).not.toBeNull());
-	});
-
-	it('switches the scheme when the button is pressed, and the shell follows', async () => {
+	it('switches the scheme when the command runs, and the shell follows', async () => {
 		const app = await mountApp(...extensions);
 		await app.entryPoints.start();
-		const button = await vi.waitFor(() => {
-			const found = deepQuery<HTMLElement>(app.shadowRoot!, 'gw-toolbar-button');
-			expect(found?.shadowRoot?.querySelector('button')).toBeTruthy();
-			return found!;
-		});
-		button.shadowRoot!.querySelector('button')!.click();
+		// A context provider ignores requests from its own host, so the command runs from an element inside the app.
+		const host = app.shadowRoot!.appendChild(document.createElement('div'));
+		expect(await app.commands.execute('Gw.Command.Theme.Toggle', host)).toBe(true);
 		await vi.waitFor(() => expect(['light', 'dark']).toContain(token()));
 		expect(getComputedStyle(app).colorScheme).toBe(token());
 		expect(app.settings.get(SCHEME_KEY)).toBe(token());

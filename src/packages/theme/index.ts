@@ -31,12 +31,6 @@ export const extensions: GwAnyManifest[] = [
 		api: () => import('./toggle-command.ts'),
 	},
 	{
-		type: 'toolbarItem',
-		alias: 'Gw.ToolbarItem.Theme.Toggle',
-		name: 'Toggle dark mode',
-		meta: { command: 'Gw.Command.Theme.Toggle' },
-	},
-	{
 		type: 'icons',
 		alias: 'Gw.Icons.Theme',
 		name: 'Theme icons',

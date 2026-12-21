@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { seedDocuments, storedIds } from './seed.ts';
+import { openDrawer, runCommand } from './commands.ts';
 
 test.beforeEach(async ({ page }) => {
 	await seedDocuments(page);
@@ -14,12 +15,12 @@ const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
 
 /** Open a document from the drawer. */
 async function open(page: Page, id: RegExp) {
-	await page.getByRole('button', { name: 'Documents' }).click();
+	await openDrawer(page);
 	await page.getByRole('button', { name: id }).click();
 }
 
 test('browses the documents, opens one, and names it in the page title', async ({ page }) => {
-	await page.getByRole('button', { name: 'Documents' }).click();
+	await openDrawer(page);
 	await expect(page.getByRole('button', { name: /2026-09-02-hello-gewrit/ })).toBeVisible();
 	await page.getByRole('combobox', { name: 'Collection' }).selectOption('notes');
 	await expect(page.getByRole('button', { name: /scratch/ })).toBeVisible();
@@ -57,7 +58,7 @@ test('marks unsaved changes in the title, and saves with Ctrl+S', async ({ page 
 
 test('creates a document with the id from its front matter', async ({ page }) => {
 	await open(page, /2008-03-09-an-old-post/);
-	await page.getByRole('button', { name: 'New document', exact: true }).click();
+	await runCommand(page, 'New document');
 	await expect(editor(page)).toHaveValue(/^---\ntitle: \ndate: \d{4}-\d{2}-\d{2}\nslug: \ntags: \n---\n\n$/);
 	await page.keyboard.type('My new post');
 	await page.keyboard.press('ControlOrMeta+S');
@@ -88,14 +89,14 @@ test('asks for a collection and an id when there is no front matter', async ({ p
 
 test('asks before it throws unsaved changes away', async ({ page }) => {
 	await page.keyboard.type('Precious text');
-	await page.getByRole('button', { name: 'New document', exact: true }).click();
+	await runCommand(page, 'New document');
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('Discard your unsaved changes?')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 	await dialog.getByRole('button', { name: 'Cancel' }).click();
 	await expect(editor(page)).toHaveValue('Precious text');
 
-	await page.getByRole('button', { name: 'New document', exact: true }).click();
+	await runCommand(page, 'New document');
 	await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
 	await expect(editor(page)).toHaveValue(/^---\ntitle: /);
 });
