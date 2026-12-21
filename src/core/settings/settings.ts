@@ -34,6 +34,15 @@ export class GwSettingsManager {
 		this.#state.set({ ...this.#state.get(), site: { ...values } });
 	}
 
+	/** Follow the values that another tab stores, so that this one never writes an old copy. The app calls it. */
+	start(): void {
+		window.addEventListener('storage', this.#onStorage);
+	}
+
+	stop(): void {
+		window.removeEventListener('storage', this.#onStorage);
+	}
+
 	/** The value now. Throws when no `setting` extension has this key. */
 	get(key: string): GwSettingValue {
 		const { meta } = this.#manifest(key);
@@ -80,6 +89,12 @@ export class GwSettingsManager {
 		}
 		return false;
 	}
+
+	// Another tab wrote to the storage. A cleared storage has no key.
+	readonly #onStorage = ({ key }: StorageEvent): void => {
+		if (key === null || key === SETTINGS_STORAGE_KEY)
+			this.#state.set({ ...this.#state.get(), user: this.#readStored() });
+	};
 
 	#store(values: Values): void {
 		this.#state.set({ ...this.#state.get(), user: values });

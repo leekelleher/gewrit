@@ -30,9 +30,11 @@ import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from '../notif
 export class GwAppElement extends LitElement {
 	static override properties = {
 		config: { attribute: false },
+		_failed: { state: true },
 	};
 
 	declare config?: GewritConfig;
+	declare _failed?: boolean;
 
 	readonly registry = new GwExtensionRegistry();
 	readonly modals = new GwModalManager();
@@ -130,6 +132,10 @@ export class GwAppElement extends LitElement {
 			flex: 1;
 			min-width: 0;
 			display: flex;
+		}
+
+		.workspace p {
+			margin: 1rem;
 		}
 
 		/* It keeps the workspace off the bottom edge of the window. Footer items are small and muted, in a row. */
@@ -242,20 +248,29 @@ export class GwAppElement extends LitElement {
 		this.#booted = true;
 		// The settings come first: the entry points and the providers read them.
 		this.settings.configure(config.settings);
-		await loadPackages(this.registry, config.packages);
+		await loadPackages(this.registry, config.packages, (which) => {
+			showNotification(this.notifications, { headline: '#gw_package_failed', message: which, color: 'danger' });
+		});
 		// Wait for the entry points, so the page does not show before they ran (the theme, for example).
 		await this.entryPoints.start();
 		this.config = config;
 	}
 
+	/** The app could not be booted: say so where the editor would be. */
+	failBoot(): void {
+		this._failed = true;
+	}
+
 	override connectedCallback(): void {
 		super.connectedCallback();
 		this.documents.start();
+		this.settings.start();
 	}
 
 	override disconnectedCallback(): void {
 		super.disconnectedCallback();
 		this.documents.stop();
+		this.settings.stop();
 	}
 
 	override render() {
@@ -265,7 +280,13 @@ export class GwAppElement extends LitElement {
 				<nav id="toolbar" aria-label="Toolbar"><gw-extension-slot type="toolbarItem"></gw-extension-slot></nav>
 			</header>
 			<main>
-				<div class="workspace"><gw-extension-slot type="editor" single></gw-extension-slot></div>
+				<div class="workspace">
+					${
+						this._failed
+							? html`<p role="alert">${this.#localize.term('gw_boot_failed')}</p>`
+							: html`<gw-extension-slot type="editor" single></gw-extension-slot>`
+					}
+				</div>
 			</main>
 			<footer><gw-extension-slot type="footerItem"></gw-extension-slot></footer>
 			<gw-modal-host></gw-modal-host>

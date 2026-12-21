@@ -112,7 +112,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 ### Consistency pass (after Phase 11)
 
-The roadmap phases are paused while the app is reviewed as a whole.
+The app was reviewed as a whole.
 
 - The command palette is part of the core: `openPalette(ctx, prefix)`, and the `documents` package owns the documents mode ([ADR 94](adr/0094-palette-in-core.md)).
 - `conditions` is on the types that honour it, and now also on `command`, `paletteSource` and `entryPoint` ([ADR 96](adr/0096-conditions-on-more-types.md)).
@@ -133,12 +133,13 @@ The roadmap phases are paused while the app is reviewed as a whole.
 
 Each phase gets its own planning session when it starts.
 
-| #   | Phase                                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------- |
-| 13  | A front matter editor, media upload, custom schemas. Front matter is parsed in three places until then  |
-| 14  | A PHP server package: a `storageProvider` package and its PHP server                                    |
-| 15  | Using Gewrit on leekelleher.com                                                                         |
-| 16  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
+| #   | Phase                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 12  | A pure shell: documents and storage move out of the core to `@gewrit/documents`, plain text documents, drafts, tabs in step, visible start-up failures |
+| 13  | A front matter editor, media upload, custom schemas. Front matter is parsed in three places until then                                                 |
+| 14  | A PHP server package: a `storageProvider` package and its PHP server                                                                                   |
+| 15  | Using Gewrit on leekelleher.com                                                                                                                        |
+| 16  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel                                                |
 
 ## Later (to assess)
 

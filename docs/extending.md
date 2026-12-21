@@ -37,7 +37,7 @@ A complete example is in [`src/examples/hello/`](../src/examples/hello/index.js)
 { "packages": ["https://example.com/hello/index.js"], "settings": { "storage-local.collections": "blog, notes" } }
 ```
 
-`settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped ([ADR 33](adr/0033-package-loading.md)).
+`settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped, and a notification names it ([ADR 33](adr/0033-package-loading.md), [104](adr/0104-start-up-failures.md)).
 
 To try the examples in the browser, run `npm run dev:examples`. The dev server then adds them to the `gewrit.config.json` it serves. The file on disk does not change.
 
@@ -292,7 +292,7 @@ A `setting` declares a value that can be configured. Start its key with the name
 }
 ```
 
-The value is the user's own, else the site's (`settings` in `gewrit.config.json`), else the default. `scope: 'site'` means the user cannot change it. `meta.options` limits the allowed values. `consume(GW_SETTINGS_CONTEXT)` gives the settings manager: `get(key)`, `observe(key)`, `get(key)`, `observe(key)` and `set(key, value)` ([ADR 61](adr/0061-setting-type.md)). A value of the wrong type is ignored with a warning. There is no settings screen yet.
+The value is the user's own, else the site's (`settings` in `gewrit.config.json`), else the default. `scope: 'site'` means the user cannot change it. `meta.options` limits the allowed values. `consume(GW_SETTINGS_CONTEXT)` gives the settings manager: `get(key)`, `observe(key)` and `set(key, value)` ([ADR 61](adr/0061-setting-type.md)). A value of the wrong type is ignored with a warning. There is no settings screen yet.
 
 ### Entry points
 

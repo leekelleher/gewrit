@@ -15,9 +15,13 @@ function isPackage(module: unknown): module is GwPackage {
 /**
  * Import the packages at `urls` (all at once; a relative URL is relative to the page) and register their extensions, in the order of `urls`.
  * A package that fails to import, has the wrong shape, or has a bad manifest is logged and skipped.
- * Returns the names of the packages that loaded.
+ * `report` gets each of those, by its name, or else its URL. Returns the names of the packages that loaded.
  */
-export async function loadPackages(registry: GwExtensionRegistry, urls: readonly string[]): Promise<string[]> {
+export async function loadPackages(
+	registry: GwExtensionRegistry,
+	urls: readonly string[],
+	report: (which: string) => void = () => {},
+): Promise<string[]> {
 	const modules = await Promise.all(
 		urls.map(async (url): Promise<unknown> => {
 			try {
@@ -32,11 +36,11 @@ export async function loadPackages(registry: GwExtensionRegistry, urls: readonly
 
 	const loaded: string[] = [];
 	modules.forEach((module, index) => {
-		if (module === undefined) return;
-		const url = urls[index];
+		const url = urls[index]!;
+		if (module === undefined) return report(url);
 		if (!isPackage(module)) {
 			console.error(`The package "${url}" must export a "name" and an "extensions" array.`);
-			return;
+			return report(url);
 		}
 		// A package registers completely or not at all.
 		const registered: string[] = [];
@@ -49,6 +53,7 @@ export async function loadPackages(registry: GwExtensionRegistry, urls: readonly
 		} catch (error) {
 			for (const alias of registered) registry.unregister(alias);
 			console.error(`Could not register the extensions of the package "${module.name}" (${url}).`, error);
+			report(module.name);
 		}
 	});
 	return loaded;

@@ -2,7 +2,7 @@
 
 An extensible editor shell. The core is an empty toolbar, a command palette and an extension system. Everything else is an extension: the text editor, Markdown, utilities and storage.
 
-> **Status: early.** Phase 11 (the command palette) is done, and a consistency pass followed it (version 0.3.0): a Markdown editor that opens and saves documents on a server (or in the browser), and runs every command from a palette. The architecture is not yet stable, and the later phases are paused. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 11 (the command palette) is done, and a consistency pass followed it (version 0.3.0): a Markdown editor that opens and saves documents on a server (or in the browser), and runs every command from a palette. The architecture is not yet stable, and Phase 12 is in progress. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 

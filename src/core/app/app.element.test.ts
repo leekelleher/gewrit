@@ -366,6 +366,26 @@ describe('gw-app', () => {
 			URL.revokeObjectURL(url);
 		});
 
+		it('shows a notification for a package that does not load, and still boots', async () => {
+			const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const app = await mount(new GwAppElement());
+			await app.boot({ packages: ['http://localhost:1/missing.js'], settings: {} });
+			const host = app.shadowRoot!.querySelector('gw-notification-host')!;
+			await host.updateComplete;
+			expect(host.shadowRoot!.querySelectorAll('.item')).toHaveLength(1);
+			expect(app.config).toBeDefined();
+			await app.entryPoints.stop();
+			error.mockRestore();
+		});
+
+		it('says in place of the editor that it could not start', async () => {
+			const app = await mount(new GwAppElement());
+			app.failBoot();
+			await vi.waitFor(() =>
+				expect(app.shadowRoot!.querySelector('main [role="alert"]')?.textContent).toContain('gewrit.config.json'),
+			);
+		});
+
 		it('rejects a second boot', async () => {
 			const app = await mount(new GwAppElement());
 			await app.boot({ packages: [], settings: {} });

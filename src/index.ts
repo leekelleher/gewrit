@@ -10,4 +10,5 @@ async function boot() {
 
 boot().catch((error) => {
 	console.error('Gewrit failed to start.', error);
+	document.querySelector('gw-app')?.failBoot();
 });

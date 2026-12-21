@@ -54,6 +54,18 @@ describe('loadPackages', () => {
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('missing.js'), expect.anything());
 	});
 
+	it('reports each package that fails, by its name or else its URL', async () => {
+		registry.register({ type: 'command', alias: 'Taken', name: 'Taken' });
+		const shapeless = moduleUrl('export const name = "x";');
+		const failed: string[] = [];
+		await loadPackages(
+			registry,
+			['http://localhost:1/missing.js', shapeless, pkg('clash', 'Taken'), pkg('ok', 'Ok.1')],
+			(which) => failed.push(which),
+		);
+		expect(failed).toEqual(['http://localhost:1/missing.js', shapeless, 'clash']);
+	});
+
 	it('logs and skips a package with the wrong shape', async () => {
 		const loaded = await loadPackages(registry, [moduleUrl('export const name = "x";'), pkg('ok', 'Ok.1')]);
 		expect(loaded).toEqual(['ok']);

@@ -148,6 +148,48 @@ describe('GwSettingsManager', () => {
 		});
 	});
 
+	describe('two tabs', () => {
+		/** Another tab wrote these values, and the browser tells this one. */
+		const written = (values: unknown, key: string | null = SETTINGS_STORAGE_KEY) => {
+			storage.data.set(SETTINGS_STORAGE_KEY, JSON.stringify(values));
+			window.dispatchEvent(new StorageEvent('storage', { key }));
+		};
+
+		afterEach(() => settings.stop());
+
+		it('takes over the values that another tab stored', () => {
+			const seen: unknown[] = [];
+			settings.observe('a.user').subscribe((value) => seen.push(value));
+			settings.start();
+			written({ 'a.user': 'theirs' });
+			expect(seen).toEqual(['fallback', 'theirs']);
+		});
+
+		it('keeps the change of the other tab when it then changes a setting', () => {
+			settings.start();
+			written({ 'a.user': 'theirs' });
+			settings.set('a.mode', 'y');
+			expect(settings.get('a.user')).toBe('theirs');
+		});
+
+		it('follows a cleared storage, which has no key', () => {
+			settings.set('a.user', 'mine');
+			settings.start();
+			storage.data.clear();
+			window.dispatchEvent(new StorageEvent('storage', { key: null }));
+			expect(settings.get('a.user')).toBe('fallback');
+		});
+
+		it('ignores the keys of others, and everything after stop()', () => {
+			settings.start();
+			written({ 'a.user': 'theirs' }, 'other');
+			expect(settings.get('a.user')).toBe('fallback');
+			settings.stop();
+			written({ 'a.user': 'theirs' });
+			expect(settings.get('a.user')).toBe('fallback');
+		});
+	});
+
 	it('uses localStorage by default', () => {
 		localStorage.removeItem(SETTINGS_STORAGE_KEY);
 		const fromBrowser = new GwSettingsManager(registry);
