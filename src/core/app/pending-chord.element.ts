@@ -20,7 +20,8 @@ export class GwPendingChordElement extends LitElement {
 
 	protected override render() {
 		const key = this.#pending.value;
-		return key ? html`${this.#localize.term('gw_chord_pending', key)}` : nothing;
+		// A live region that is always there: assistive technology reads it when its text changes.
+		return html`<span role="status">${key ? this.#localize.term('gw_chord_pending', key) : nothing}</span>`;
 	}
 }
 

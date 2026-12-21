@@ -11,6 +11,9 @@ import type { GwModalContext } from '../modal/open-modal.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
 import { matches } from './filter.ts';
 
+/** The keys that move the active row. */
+const MOVING_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'];
+
 /** The rows of one mode, by source. */
 interface Loaded {
 	groups: (readonly GwPaletteRow[])[];
@@ -22,7 +25,8 @@ interface Loaded {
  * a `paletteSource` names (such as `>`) shows the rows of the sources with that prefix, and anything else shows the
  * rows of the sources without one. Each word of the rest must be in the label or the detail of a row.
  * It gets `.data` and `.modal` from `openModal()`, and closes with the row the user chose.
- * The focus stays in the field: the arrow keys move the active row, Enter chooses it.
+ * The focus stays in the field: the arrow keys move the active row, PageUp and PageDown move it by a page, Enter
+ * chooses it. Home and End stay with the text.
  */
 export class GwCommandPaletteElement extends LitElement {
 	static override properties = {
@@ -132,6 +136,18 @@ export class GwCommandPaletteElement extends LitElement {
 		.error {
 			color: var(--gw-danger);
 			opacity: 1;
+		}
+
+		/* The count of the rows is for screen readers only. */
+		.count {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: -1px;
+			padding: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	`;
 
@@ -302,13 +318,23 @@ export class GwCommandPaletteElement extends LitElement {
 			if (current) this.#choose(current);
 			return;
 		}
-		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+		if (!MOVING_KEYS.includes(event.key)) return;
 		event.preventDefault();
 		const choices = visible.filter(this.#isEnabled);
 		if (choices.length === 0) return;
-		const step = event.key === 'ArrowDown' ? 1 : -1;
-		const next = choices.indexOf(current!) + step;
-		this._active = choices[(next + choices.length) % choices.length];
+		const index = choices.indexOf(current!);
+		const direction = event.key.endsWith('Down') ? 1 : -1;
+		// The arrow keys go round the rows. A page goes up or down by the rows in view, and stops at the ends.
+		this._active = event.key.startsWith('Arrow')
+			? choices[(index + direction + choices.length) % choices.length]
+			: choices[Math.min(Math.max(index + direction * this.#pageSize(), 0), choices.length - 1)];
+	}
+
+	/** How many rows are in view. */
+	#pageSize(): number {
+		const list = this.renderRoot.querySelector<HTMLElement>('#list')!;
+		const row = list.querySelector<HTMLElement>('[role="option"]')!;
+		return Math.max(1, Math.floor(list.clientHeight / row.offsetHeight));
 	}
 
 	protected override render() {
@@ -316,6 +342,12 @@ export class GwCommandPaletteElement extends LitElement {
 		const visible = this.#visible(mode);
 		const current = visible && this.#current(visible);
 		const placeholder = this.#localize.term('gw_palette_placeholder');
+		// One live region, always there: a screen reader reads it when its text changes. The count is not shown.
+		const status = !visible
+			? this.#localize.term('gw_palette_loading')
+			: visible.length === 0
+				? this.#localize.term('gw_palette_empty')
+				: this.#localize.term('gw_palette_count', visible.length);
 		const headings =
 			new Set(
 				this._loaded
@@ -369,13 +401,7 @@ export class GwCommandPaletteElement extends LitElement {
 						</li>`,
 				)}
 			</ul>
-			${
-				!visible
-					? html`<p role="status">${this.#localize.term('gw_palette_loading')}</p>`
-					: visible.length === 0
-						? html`<p role="status">${this.#localize.term('gw_palette_empty')}</p>`
-						: nothing
-			}`;
+			<p role="status" class=${visible?.length ? 'count' : nothing}>${status}</p>`;
 	}
 }
 

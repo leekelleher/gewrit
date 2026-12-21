@@ -10,6 +10,7 @@ export default {
 	gw_new_document: 'New document',
 	gw_palette_all: 'All commands',
 	gw_palette_commands: 'Command palette',
+	gw_palette_count: (count: number) => (count === 1 ? '1 result' : `${count} results`),
 	gw_palette_empty: 'No matches.',
 	gw_palette_failed: 'Some results could not be loaded.',
 	gw_palette_loading: 'Loading…',

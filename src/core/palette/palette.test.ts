@@ -622,7 +622,57 @@ describe('the modes', () => {
 		expect(openPalettes()).toHaveLength(1);
 		rows.resolve([row('Slow')]);
 		await listed(element, ['Slow']);
-		expect(element.renderRoot.querySelector('[role="status"]')).toBeNull();
+		expect(element.renderRoot.querySelector('[role="status"]')?.textContent).toBe('1 result');
+		openPalettes()[0]!.close();
+	});
+
+	it('says how many rows there are, for screen readers only', async () => {
+		app.registry.registerMany([source('Test.Counted', async () => [row('One'), row('Two')], { prefix: '?' })]);
+		void run(OPEN_FILE);
+		const element = await palette_();
+		const status = () => element.renderRoot.querySelector('[role="status"]')!;
+		type(element, '?');
+		await vi.waitFor(() => expect(status().textContent).toBe('2 results'));
+		expect(status().classList.contains('count')).toBe(true);
+		expect(getComputedStyle(status()).position).toBe('absolute');
+		type(element, '?two');
+		await vi.waitFor(() => expect(status().textContent).toBe('1 result'));
+		// The message that there is nothing is for everyone.
+		type(element, '?nothing like this');
+		await vi.waitFor(() => expect(status().textContent).toBe('No matches.'));
+		expect(status().classList.contains('count')).toBe(false);
+		openPalettes()[0]!.close();
+	});
+
+	it('moves a page at a time with PageDown and PageUp, and stops at the ends', async () => {
+		const many = Array.from({ length: 60 }, (_, index) => `Row ${index + 1}`);
+		app.registry.registerMany([source('Test.Many', async () => many.map((label) => row(label)), { prefix: '?' })]);
+		void run(OPEN_FILE);
+		const element = await palette_();
+		type(element, '?');
+		await listed(element, many);
+		const list = element.renderRoot.querySelector<HTMLElement>('#list')!;
+		const page = Math.floor(list.clientHeight / items(element)[0]!.offsetHeight);
+		expect(page).toBeGreaterThan(1);
+		const step = async (key: string) => {
+			press(element, key);
+			await element.updateComplete;
+		};
+		expect(selected(element)).toEqual(['Row 1']);
+		await step('PageUp');
+		expect(selected(element)).toEqual(['Row 1']);
+		await step('PageDown');
+		expect(selected(element)).toEqual([`Row ${1 + page}`]);
+		for (let count = 0; count < 60; count++) await step('PageDown');
+		expect(selected(element)).toEqual(['Row 60']);
+		await step('PageUp');
+		expect(selected(element)).toEqual([`Row ${60 - page}`]);
+		for (let count = 0; count < 60; count++) await step('PageUp');
+		expect(selected(element)).toEqual(['Row 1']);
+		// Home and End are left to the text field.
+		const home = new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true });
+		input(element).dispatchEvent(home);
+		expect(home.defaultPrevented).toBe(false);
 		openPalettes()[0]!.close();
 	});
 

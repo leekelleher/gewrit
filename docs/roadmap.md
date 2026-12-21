@@ -141,6 +141,6 @@ Each phase gets its own planning session when it starts.
 - A settings screen that renders the `setting` manifests.
 - Delete a document. The `storageProvider` contract has no `delete()` yet ([ADR 51](adr/0051-storage-provider-type.md)), so it needs a new ADR, a document manager method, a command with a confirm, and an implementation in each provider.
 - To chat about, after the consistency pass:
-  - Accessibility and keyboard navigation of the `gw-command-palette` element.
+  - A pass over the `gw-command-palette` element by hand with a screen reader (NVDA or Narrator). The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md)).
   - Simpler notifications: a status indication (a dot or an icon) in place of the toast.
   - Move `gw-document-name` to the footer.

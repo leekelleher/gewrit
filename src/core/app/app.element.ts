@@ -255,7 +255,7 @@ export class GwAppElement extends LitElement {
 			<main>
 				<div class="workspace"><gw-extension-slot type="editor" single></gw-extension-slot></div>
 			</main>
-			<footer role="status"><gw-extension-slot type="footerItem"></gw-extension-slot></footer>
+			<footer><gw-extension-slot type="footerItem"></gw-extension-slot></footer>
 			<gw-modal-host></gw-modal-host>
 			<gw-notification-host></gw-notification-host>
 		`;

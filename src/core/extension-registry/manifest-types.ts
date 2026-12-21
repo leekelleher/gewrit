@@ -57,7 +57,7 @@ export interface GwHeaderItemManifest extends GwSlotItemManifest {
 	type: 'headerItem';
 }
 
-/** An element in the footer. The footer is a status line: assistive technology reads what changes in it. */
+/** An element in the footer. The footer is not a live region: an item that reports something sets `role="status"` itself. */
 export interface GwFooterItemManifest extends GwSlotItemManifest {
 	type: 'footerItem';
 }

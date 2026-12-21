@@ -1,0 +1,26 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { seedDocuments } from './seed.ts';
+
+// An automated check with axe. It finds a part of the problems: a screen reader check by hand is still needed.
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
+
+test.beforeEach(async ({ page }) => {
+	await seedDocuments(page);
+	await page.goto('/');
+	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
+	await expect(editor(page)).toBeFocused();
+});
+
+for (const [name, key] of [
+	['commands', 'ControlOrMeta+Shift+P'],
+	['documents', 'ControlOrMeta+P'],
+] as const) {
+	test(`the palette with the ${name} has no accessibility violations`, async ({ page }) => {
+		await page.keyboard.press(key);
+		await expect(page.getByRole('option').first()).toBeVisible();
+		const { violations } = await new AxeBuilder({ page }).analyze();
+		expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+	});
+}

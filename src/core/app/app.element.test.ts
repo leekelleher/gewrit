@@ -201,7 +201,8 @@ describe('gw-app', () => {
 			meta: { key: 'Alt+K Alt+S', command: 'Cmd' },
 		});
 		const footer = app.shadowRoot!.querySelector('footer')!;
-		expect(footer.getAttribute('role')).toBe('status');
+		// The footer is not a live region itself: each item that says something is one.
+		expect(footer.hasAttribute('role')).toBe(false);
 		// The text is in the footer item, which the footer slot renders.
 		const status = () =>
 			footer
@@ -212,6 +213,8 @@ describe('gw-app', () => {
 			document.body.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }));
 		await vi.waitFor(() => expect(footer.querySelector('gw-extension-slot')!.shadowRoot!.children).toHaveLength(1));
 		expect(status()).toBe('');
+		const chord = footer.querySelector('gw-extension-slot')!.shadowRoot!.querySelector('gw-pending-chord')!;
+		expect(chord.shadowRoot!.querySelector('[role="status"]')).not.toBeNull();
 		press('k');
 		await vi.waitFor(() => expect(status()).toContain('Alt+K pressed. Waiting for the second key.'));
 		press('x');
