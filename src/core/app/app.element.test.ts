@@ -9,7 +9,7 @@ import { createGwContext } from '../context/context.ts';
 import type { GwEditorApi } from '../editor/editor-context.ts';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
 import type {
-	GwCommandContext,
+	GwHostContext,
 	GwConditionManifest,
 	GwLocalizationManifest,
 } from '../extension-registry/manifest-types.ts';
@@ -156,7 +156,7 @@ describe('gw-app', () => {
 	it('runs a keybinding when nothing has the focus, with a host that can reach the contexts', async () => {
 		const app = await mount(new GwAppElement());
 		let reached: unknown;
-		const execute = vi.fn((ctx: GwCommandContext) => {
+		const execute = vi.fn((ctx: GwHostContext) => {
 			reached = ctx.consume(GW_COMMANDS_CONTEXT);
 		});
 		app.registry.registerMany([
@@ -179,7 +179,7 @@ describe('gw-app', () => {
 				name: 'Cmd',
 				api: async () => ({
 					default: {
-						execute: (ctx: GwCommandContext) => {
+						execute: (ctx: GwHostContext) => {
 							host = ctx.host;
 						},
 					},

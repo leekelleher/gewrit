@@ -1,5 +1,5 @@
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
-import type { GwCommandApi, GwCommandContext, GwPaletteRow } from '../extension-registry/manifest-types.ts';
+import type { GwCommandApi, GwHostContext, GwPaletteRow } from '../extension-registry/manifest-types.ts';
 import { findModal, GwModalToken, openModal } from '../modal/open-modal.ts';
 import type { GwCommandPaletteElement } from './palette.element.ts';
 
@@ -18,7 +18,7 @@ const PALETTE_MODAL = new GwModalToken<{ query: string }, GwPaletteRow>('Gw.Moda
  * switches to that one. The focus goes to the editor afterwards, whether the user chose a row or not: a closed dialog
  * does not give the focus back.
  */
-export async function openPalette(ctx: GwCommandContext, prefix: string): Promise<void> {
+export async function openPalette(ctx: GwHostContext, prefix: string): Promise<void> {
 	const open = findModal(ctx.host, PALETTE_MODAL.alias);
 	if (open) {
 		const palette = open.element as GwCommandPaletteElement;

@@ -17,7 +17,7 @@ export type {
 export type {
 	GwAnyManifest,
 	GwCommandApi,
-	GwCommandContext,
+	GwHostContext,
 	GwCommandManifest,
 	GwEditorManifest,
 	GwEntryPointApi,
@@ -45,25 +45,10 @@ export type {
 	GwToolbarItemManifest,
 } from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
-export { GwExtensionSlotElement } from './extension-slot/extension-slot.element.ts';
-export type { GwModalEntry, GwModalLayout, GwModalOptions } from './app/modal-manager.ts';
-export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './app/notification-manager.ts';
-export type { GwNotificationEntry, GwNotificationOptions } from './app/notification-manager.ts';
-export type { GwOverlayHandle } from './app/overlay.ts';
-export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
+export { GW_COMMANDS_CONTEXT } from './commands/commands.ts';
 export { GwCommandController } from './commands/command.controller.ts';
-export { describeCommand } from './commands/describe-command.ts';
-export type { GwCommandDescription } from './commands/describe-command.ts';
-export { evaluateConditions, observeActive, observeConditions } from './conditions/conditions.ts';
-export {
-	describeStep,
-	GW_KEYBINDINGS_CONTEXT,
-	GwKeybindingsController,
-	matchesKey,
-	shortcutOf,
-} from './commands/keybindings.controller.ts';
+export { GW_KEYBINDINGS_CONTEXT } from './commands/keybindings.controller.ts';
 export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
-export { GwEntryPointsManager } from './entry-points/entry-points.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
 export { GW_DOCUMENT_CONTEXT, GwDocumentManager } from './document/document-manager.ts';
 export type { GwDocumentState } from './document/document-manager.ts';
@@ -77,7 +62,6 @@ export type {
 } from './storage/storage.ts';
 export { GW_EDITOR_CONTEXT } from './editor/editor-context.ts';
 export type { GwEditorApi, GwEditorContext, GwEditorSelection } from './editor/editor-context.ts';
-export { GwIconElement } from './icons/icon.element.ts';
 export { lucide } from './icons/lucide.ts';
 export { GwLocalizeController } from './localization/localize.controller.ts';
 export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
@@ -87,13 +71,7 @@ export type { GwModalContext } from './modal/open-modal.ts';
 export { openPalette } from './palette/open-palette.ts';
 export { GwNotificationElement } from './notification/notification.element.ts';
 export type { GwNotificationColor } from './notification/notification.element.ts';
-export { PEEK_DURATION, peek, stay } from './notification/notify.ts';
+export { peek, stay } from './notification/notify.ts';
 export type { GwNotificationData } from './notification/notify.ts';
-export { loadPackages } from './packages/load-packages.ts';
-export type { GwPackage } from './packages/load-packages.ts';
-export { GwToolbarButtonElement } from './toolbar/toolbar-button.element.ts';
-export { loadConfig } from './config/config.ts';
-export type { GewritConfig } from './config/config.ts';
+// Internal: the page boots it, and the tests of the packages mount it. Extensions do not use it.
 export { GwAppElement } from './app/app.element.ts';
-export { GwModalHostElement } from './app/modal-host.element.ts';
-export { GwNotificationHostElement } from './app/notification-host.element.ts';

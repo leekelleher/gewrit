@@ -4,7 +4,7 @@ import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi } from '../editor/editor-context.ts';
 import type {
 	GwAnyManifest,
-	GwCommandContext,
+	GwHostContext,
 	GwPaletteRow,
 	GwPaletteSourceApi,
 } from '../extension-registry/manifest-types.ts';
@@ -41,7 +41,7 @@ let focus: ReturnType<typeof vi.fn>;
 let ran: string[];
 
 /** A command that needs an editor, as most of the commands of a package do. */
-const needsEditor = (ctx: GwCommandContext) =>
+const needsEditor = (ctx: GwHostContext) =>
 	select(ctx.consume(GW_EDITOR_CONTEXT).current, (current) => current !== undefined);
 
 const command = (label: string, icon?: string): GwAnyManifest => ({
@@ -79,7 +79,7 @@ beforeEach(async () => {
 			alias: OPEN_FILE,
 			name: 'Open file',
 			meta: { label: 'Open file' },
-			api: async () => ({ default: { execute: (ctx: GwCommandContext) => openPalette(ctx, '') } }),
+			api: async () => ({ default: { execute: (ctx: GwHostContext) => openPalette(ctx, '') } }),
 		},
 		source('Test.Plain', async () => [row('One'), row('Two'), row('Three'), row('Four')]),
 	]);

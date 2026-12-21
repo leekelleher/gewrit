@@ -137,3 +137,7 @@ Each phase gets its own planning session when it starts.
 - Kinds (deferred from Phase 4, [ADR 36](adr/0036-no-kinds-yet.md)): there is no consumer yet.
 - A settings screen that renders the `setting` manifests.
 - Delete a document. The `storageProvider` contract has no `delete()` yet ([ADR 51](adr/0051-storage-provider-type.md)), so it needs a new ADR, a document manager method, a command with a confirm, and an implementation in each provider.
+- To chat about, after the consistency pass:
+  - Accessibility and keyboard navigation of the `gw-command-palette` element.
+  - Simpler notifications: a status indication (a dot or an icon) in place of the toast.
+  - Move `gw-document-name` to the footer.

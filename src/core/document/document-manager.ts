@@ -1,6 +1,6 @@
 import { createGwContext } from '../context/context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwCommandContext } from '../extension-registry/manifest-types.ts';
+import type { GwHostContext } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
@@ -35,7 +35,7 @@ export class GwDocumentManager {
 	readonly #state = new State<GwDocumentState>({ baseline: '' });
 	readonly #dirty = new State(false);
 	readonly #term: (key: string) => string;
-	readonly #ctx: GwCommandContext;
+	readonly #ctx: GwHostContext;
 	#stop?: Unsubscribe;
 
 	/** `term` gives the text of a localization term, for the page title. `ctx` is what a storage provider gets. */
@@ -43,7 +43,7 @@ export class GwDocumentManager {
 		registry: GwExtensionRegistry,
 		editor: GwEditorContext,
 		term: (key: string) => string,
-		ctx: GwCommandContext,
+		ctx: GwHostContext,
 	) {
 		this.#registry = registry;
 		this.#editor = editor;

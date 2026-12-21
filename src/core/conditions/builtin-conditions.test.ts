@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwCommandContext, GwConditionContext } from '../extension-registry/manifest-types.ts';
+import type { GwHostContext, GwConditionContext } from '../extension-registry/manifest-types.ts';
 import { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GwSettingsManager } from '../settings/settings.ts';
 import { State } from '../state/state.ts';
@@ -10,7 +10,7 @@ import settingCondition from './setting.condition.ts';
 function context(provided: unknown, config: Record<string, unknown> = {}): GwConditionContext {
 	return {
 		host: document.body,
-		consume: (() => provided) as GwCommandContext['consume'],
+		consume: (() => provided) as GwHostContext['consume'],
 		config: { alias: 'Test', ...config },
 	};
 }

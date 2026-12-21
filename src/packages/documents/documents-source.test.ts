@@ -1,5 +1,5 @@
 import { consumeOnce } from '@gewrit/core';
-import type { GwAppElement, GwCommandContext, GwEditorApi, GwPaletteRow } from '@gewrit/core';
+import type { GwAppElement, GwHostContext, GwEditorApi, GwPaletteRow } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
 import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
@@ -25,7 +25,7 @@ afterEach(() => {
 	localStorage.removeItem(RECENT_KEY);
 });
 
-const ctx = (): GwCommandContext => ({
+const ctx = (): GwHostContext => ({
 	host: editor.element,
 	consume: (context) => consumeOnce(editor.element, context),
 });

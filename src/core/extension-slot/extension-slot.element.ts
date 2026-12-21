@@ -2,7 +2,7 @@ import { css, html, LitElement } from 'lit';
 import type { PropertyValues } from 'lit';
 import { observeActive } from '../conditions/conditions.ts';
 import { ContextConsumer } from '../context/context.ts';
-import { consumeOnce } from '../context/consume-once.ts';
+import { hostContext } from '../context/host-context.ts';
 import type { GwConditional, GwManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
@@ -75,10 +75,7 @@ export class GwExtensionSlotElement extends LitElement {
 	#follow(): void {
 		this.#manifests.observe(
 			this.#registry && this.type
-				? observeActive<GwSlotManifest>(this.#registry, this.type, {
-						host: this,
-						consume: (context) => consumeOnce(this, context),
-					})
+				? observeActive<GwSlotManifest>(this.#registry, this.type, hostContext(this))
 				: undefined,
 		);
 	}

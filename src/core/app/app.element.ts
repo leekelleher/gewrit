@@ -9,7 +9,7 @@ import { GwEntryPointsManager } from '../entry-points/entry-points.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwCommandContext } from '../extension-registry/manifest-types.ts';
+import type { GwHostContext } from '../extension-registry/manifest-types.ts';
 import '../extension-slot/extension-slot.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
@@ -47,7 +47,7 @@ export class GwAppElement extends LitElement {
 	 * What core code that runs outside an element gets: entry points, and storage provider factories. `consume()`
 	 * reads the app's own contexts directly, because a provider ignores requests from its own element.
 	 */
-	readonly #context: GwCommandContext = {
+	readonly #context: GwHostContext = {
 		host: this,
 		consume: <T>(context: GwContext<string, T>): T => {
 			if (!this.#provided.has(context)) throw new Error(`Nothing provides the context "${String(context)}".`);

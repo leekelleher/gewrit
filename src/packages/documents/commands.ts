@@ -8,7 +8,7 @@ import {
 	peek,
 	select,
 } from '@gewrit/core';
-import type { GwCommandApi, GwCommandContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
+import type { GwCommandApi, GwHostContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
 import { discardUnsaved, report, startNewDocument } from './actions.ts';
 import { deriveId, suggestId } from './front-matter.ts';
 import type { TextRange } from './front-matter.ts';
@@ -88,7 +88,7 @@ async function saveExisting(
 	return false;
 }
 
-async function saveNew({ host, consume }: GwCommandContext, documents: GwDocumentManager): Promise<boolean> {
+async function saveNew({ host, consume }: GwHostContext, documents: GwDocumentManager): Promise<boolean> {
 	const editor = consume(GW_EDITOR_CONTEXT).current.get()!;
 	const text = editor.getText();
 	const derived = deriveId(text);

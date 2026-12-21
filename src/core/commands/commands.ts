@@ -1,7 +1,7 @@
 import { evaluateConditions, observeConditions } from '../conditions/conditions.ts';
 import { createGwContext } from '../context/context.ts';
-import { consumeOnce } from '../context/consume-once.ts';
-import type { GwCommandApi, GwCommandContext, GwCommandManifest } from '../extension-registry/manifest-types.ts';
+import { hostContext } from '../context/host-context.ts';
+import type { GwCommandApi, GwHostContext, GwCommandManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
@@ -79,8 +79,8 @@ export class GwCommandsManager {
 		return observeConditions(this.#registry, conditions, this.#context(host));
 	}
 
-	#context(host: HTMLElement): GwCommandContext {
-		return { host, consume: (context) => consumeOnce(host, context) };
+	#context(host: HTMLElement): GwHostContext {
+		return hostContext(host);
 	}
 
 	#api(alias: string): Promise<GwCommandApi | undefined> {

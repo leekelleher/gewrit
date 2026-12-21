@@ -1,4 +1,5 @@
-import { loadConfig } from '@gewrit/core';
+import { loadConfig } from './core/config/config.ts';
+import '@gewrit/core';
 
 async function boot() {
 	const app = document.querySelector('gw-app');

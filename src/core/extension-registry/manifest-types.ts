@@ -11,7 +11,7 @@ import type {
 import type { GwExtensionRegistry } from './registry.ts';
 
 /** What a command receives when it runs. */
-export interface GwCommandContext {
+export interface GwHostContext {
 	/** The element that invoked the command. It sits inside the app, so it can reach the app's contexts. */
 	readonly host: HTMLElement;
 	/** Read a context from `host`. Throws when nothing provides it. */
@@ -20,9 +20,9 @@ export interface GwCommandContext {
 
 /** The module a `command` manifest loads. The module's default export is the API. */
 export interface GwCommandApi {
-	execute(ctx: GwCommandContext): void | Promise<void>;
+	execute(ctx: GwHostContext): void | Promise<void>;
 	/** Say when the command can run. Without it, the command is always enabled. */
-	isEnabled?(ctx: GwCommandContext): Observable<boolean>;
+	isEnabled?(ctx: GwHostContext): Observable<boolean>;
 }
 
 /**
@@ -74,7 +74,7 @@ export interface GwKeybindingManifest extends GwManifest, GwConditional {
 }
 
 /** What a condition receives when it starts: the command context, and its own entry in `conditions`. */
-export interface GwConditionContext extends GwCommandContext {
+export interface GwConditionContext extends GwHostContext {
 	readonly config: GwConditionConfig;
 }
 
@@ -115,13 +115,13 @@ export interface GwPaletteRow {
 	/** Say when the row can be chosen. Without it, the row is always enabled. */
 	enabled?: Observable<boolean>;
 	/** Do what the row says. It runs after the palette closed, with the host of the command that opened it. */
-	run(ctx: GwCommandContext): void | Promise<void>;
+	run(ctx: GwHostContext): void | Promise<void>;
 }
 
 /** The module a `paletteSource` manifest loads. The module's default export is the API. */
 export interface GwPaletteSourceApi {
 	/** The rows of the source. The palette asks once each time it opens, and filters them itself. */
-	rows(ctx: GwCommandContext): Promise<readonly GwPaletteRow[]>;
+	rows(ctx: GwHostContext): Promise<readonly GwPaletteRow[]>;
 }
 
 /**
@@ -135,7 +135,7 @@ export interface GwPaletteSourceManifest extends GwManifest, GwConditional {
 }
 
 /** Makes the API of a storage provider. It gets the same context as a command, so it can read settings. */
-export type GwStorageProviderFactory = (ctx: GwCommandContext) => GwStorageProviderApi;
+export type GwStorageProviderFactory = (ctx: GwHostContext) => GwStorageProviderApi;
 
 /**
  * Where documents are kept. The app uses one provider: the one with the highest weight.
@@ -153,7 +153,7 @@ export type GwEntryPointRegistry = Pick<
 >;
 
 /** What an entry point receives when it starts. */
-export interface GwEntryPointContext extends GwCommandContext {
+export interface GwEntryPointContext extends GwHostContext {
 	registry: GwEntryPointRegistry;
 }
 

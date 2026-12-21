@@ -7,7 +7,7 @@ import {
 	GwStorageError,
 	isDocumentId,
 } from '@gewrit/core';
-import type { GwAnyManifest, GwCommandContext, GwDocumentSummary, GwManifest, GwSettingValue } from '@gewrit/core';
+import type { GwAnyManifest, GwHostContext, GwDocumentSummary, GwManifest, GwSettingValue } from '@gewrit/core';
 import { documents } from '../test-fixtures/documents.ts';
 
 /** Wait for pending microtasks and a frame, for example after a lazy element loader. */
@@ -32,7 +32,7 @@ export async function mountApp(...extensions: GwManifest[]): Promise<GwAppElemen
 export function settingsContext(
 	extensions: GwManifest[],
 	site: Record<string, GwSettingValue> = {},
-): GwCommandContext & { settings: GwSettingsManager } {
+): GwHostContext & { settings: GwSettingsManager } {
 	const registry = new GwExtensionRegistry();
 	registry.registerMany(extensions);
 	const settings = new GwSettingsManager(registry, { getItem: () => null, setItem: () => {} });

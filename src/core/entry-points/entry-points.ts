@@ -1,5 +1,5 @@
 import type {
-	GwCommandContext,
+	GwHostContext,
 	GwEntryPointManifest,
 	GwEntryPointRegistry,
 } from '../extension-registry/manifest-types.ts';
@@ -57,7 +57,7 @@ interface Running {
  */
 export class GwEntryPointsManager {
 	readonly #registry: GwExtensionRegistry;
-	readonly #ctx: GwCommandContext;
+	readonly #ctx: GwHostContext;
 	readonly #report: (manifest: GwEntryPointManifest, error: unknown) => void;
 	readonly #running = new Map<string, Running>();
 	/** The entry points that have conditions: the manifest, and the way to stop following its conditions. */
@@ -67,7 +67,7 @@ export class GwEntryPointsManager {
 	/** `ctx` is what the entry points get, apart from a registry of their own. */
 	constructor(
 		registry: GwExtensionRegistry,
-		ctx: GwCommandContext,
+		ctx: GwHostContext,
 		report: (manifest: GwEntryPointManifest, error: unknown) => void,
 	) {
 		this.#registry = registry;

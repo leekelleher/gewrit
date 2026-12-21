@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { observeActive } from '../conditions/conditions.ts';
 import { createGwContext } from '../context/context.ts';
-import type { GwCommandContext, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
+import type { GwHostContext, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
@@ -83,7 +83,7 @@ export class GwKeybindingsController implements ReactiveController, GwKeybinding
 	readonly #host: ReactiveControllerHost & HTMLElement;
 	readonly #registry: GwExtensionRegistry;
 	readonly #commands: GwCommandsManager;
-	readonly #ctx: GwCommandContext;
+	readonly #ctx: GwHostContext;
 	readonly #fallbackHost: () => HTMLElement;
 	readonly #pending = new State<string | undefined>(undefined);
 	readonly #warned = new Set<string>();
@@ -99,7 +99,7 @@ export class GwKeybindingsController implements ReactiveController, GwKeybinding
 		host: ReactiveControllerHost & HTMLElement,
 		registry: GwExtensionRegistry,
 		commands: GwCommandsManager,
-		ctx: GwCommandContext,
+		ctx: GwHostContext,
 		fallbackHost: () => HTMLElement,
 	) {
 		this.#host = host;

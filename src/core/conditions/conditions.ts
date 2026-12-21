@@ -1,5 +1,5 @@
 import type { GwConditionConfig, GwConditional, GwManifest } from '../extension-registry/manifest.ts';
-import type { GwCommandContext, GwConditionManifest } from '../extension-registry/manifest-types.ts';
+import type { GwHostContext, GwConditionManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { shallowArrayEqual } from '../state/observable.ts';
 import type { Observable } from '../state/observable.ts';
@@ -13,7 +13,7 @@ import type { Unsubscribe } from '../state/state.ts';
 function observeCondition(
 	registry: GwExtensionRegistry,
 	config: GwConditionConfig,
-	ctx: GwCommandContext,
+	ctx: GwHostContext,
 ): Observable<boolean> {
 	const state = new State(false);
 	return {
@@ -70,7 +70,7 @@ const hasConditions = (manifest: GwConditional): boolean => !!manifest.condition
 export function observeConditions(
 	registry: GwExtensionRegistry,
 	conditions: readonly GwConditionConfig[] | undefined,
-	ctx: GwCommandContext,
+	ctx: GwHostContext,
 ): Observable<boolean> {
 	if (!conditions?.length) return new State(true);
 	const each = conditions.map((config) => observeCondition(registry, config, ctx));
@@ -97,7 +97,7 @@ export function observeConditions(
 export function observeActive<T extends GwManifest & GwConditional>(
 	registry: GwExtensionRegistry,
 	type: string,
-	ctx: GwCommandContext,
+	ctx: GwHostContext,
 ): Observable<readonly T[]> {
 	const state = new State<readonly T[]>(
 		registry
@@ -156,7 +156,7 @@ export function observeActive<T extends GwManifest & GwConditional>(
 export async function evaluateConditions(
 	registry: GwExtensionRegistry,
 	conditions: readonly GwConditionConfig[] | undefined,
-	ctx: GwCommandContext,
+	ctx: GwHostContext,
 ): Promise<boolean> {
 	for (const config of conditions ?? []) {
 		const manifest = registry

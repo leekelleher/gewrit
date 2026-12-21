@@ -1,8 +1,8 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { evaluateConditions } from '../conditions/conditions.ts';
-import { consumeOnce } from '../context/consume-once.ts';
+import { hostContext } from '../context/host-context.ts';
 import { ContextConsumer } from '../context/context.ts';
-import type { GwCommandContext, GwPaletteRow, GwPaletteSourceManifest } from '../extension-registry/manifest-types.ts';
+import type { GwPaletteRow, GwPaletteSourceManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import '../icons/icon.element.ts';
@@ -203,7 +203,7 @@ export class GwCommandPaletteElement extends LitElement {
 		if (this.#requested.has(mode)) return;
 		this.#requested.add(mode);
 		const generation = this.#generation;
-		const ctx: GwCommandContext = { host: this, consume: (context) => consumeOnce(this, context) };
+		const ctx = hostContext(this);
 		const manifests = (this.#sources.value ?? []).filter((source) => (source.meta?.prefix ?? '') === mode);
 		// The groups keep the order of the sources, whichever answers first.
 		const answers = await Promise.all(

@@ -1,6 +1,6 @@
 # 67. Extensions can have conditions
 
-Status: accepted (18-12-2026). Supersedes ADR 35. ADR 96 adds commands, palette sources and entry points.
+Status: accepted (18-12-2026). Supersedes ADR 35. ADR 96 adds commands, palette sources and entry points. The context is now `GwHostContext` (ADR 97).
 
 ## Context
 

@@ -1,11 +1,11 @@
 import { GW_EDITOR_CONTEXT, GW_SETTINGS_CONTEXT, select, stay } from '@gewrit/core';
-import type { GwCommandApi, GwCommandContext, GwEditorApi } from '@gewrit/core';
+import type { GwCommandApi, GwHostContext, GwEditorApi } from '@gewrit/core';
 import { formatDateTime } from './format.ts';
 import { generatePassphrase, generatePassword } from './generate.ts';
 import * as transform from './text.ts';
 
 /** A command that works on the active editor. It is enabled while there is one. */
-function editorCommand(run: (editor: GwEditorApi, ctx: GwCommandContext) => void | Promise<void>): GwCommandApi {
+function editorCommand(run: (editor: GwEditorApi, ctx: GwHostContext) => void | Promise<void>): GwCommandApi {
 	return {
 		execute(ctx) {
 			const editor = ctx.consume(GW_EDITOR_CONTEXT).current.get();
@@ -18,14 +18,14 @@ function editorCommand(run: (editor: GwEditorApi, ctx: GwCommandContext) => void
 }
 
 /** A command that puts text at the caret of the active editor. */
-const insertCommand = (write: (ctx: GwCommandContext) => string | Promise<string>): GwCommandApi =>
+const insertCommand = (write: (ctx: GwHostContext) => string | Promise<string>): GwCommandApi =>
 	editorCommand(async (editor, ctx) => editor.replaceSelection(await write(ctx)));
 
 /**
  * A command that changes the selected text, or all of the text when only a caret is set. The editor keeps the change
  * in its undo stack. `change` returns `undefined` to leave the text as it is.
  */
-const changeCommand = (change: (text: string, ctx: GwCommandContext) => string | undefined): GwCommandApi =>
+const changeCommand = (change: (text: string, ctx: GwHostContext) => string | undefined): GwCommandApi =>
 	editorCommand((editor, ctx) => {
 		const { start, end } = editor.getSelection();
 		const whole = start === end;
@@ -38,7 +38,7 @@ const changeCommand = (change: (text: string, ctx: GwCommandContext) => string |
 /** The language of the page: the culture for dates and for sorting. */
 const culture = (): string => document.documentElement.lang || 'en';
 
-const setting = ({ consume }: GwCommandContext, key: string): number => Number(consume(GW_SETTINGS_CONTEXT).get(key));
+const setting = ({ consume }: GwHostContext, key: string): number => Number(consume(GW_SETTINGS_CONTEXT).get(key));
 
 /** The date and time now, written as the setting `utilities.dateFormat` says. */
 export const insertDateTime = insertCommand(({ consume }) =>

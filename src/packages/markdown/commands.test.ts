@@ -1,4 +1,4 @@
-import type { GwAppElement, GwCommandContext, GwEditorApi } from '@gewrit/core';
+import type { GwAppElement, GwHostContext, GwEditorApi } from '@gewrit/core';
 import { GW_EDITOR_CONTEXT, State } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -113,7 +113,7 @@ describe('the markdown commands', () => {
 				expect(context).toBe(GW_EDITOR_CONTEXT);
 				return holder;
 			},
-		} as unknown as GwCommandContext;
+		} as unknown as GwHostContext;
 		expect(() => bold.execute(ctx)).not.toThrow();
 		expect(() => enter.execute(ctx)).not.toThrow();
 	});
