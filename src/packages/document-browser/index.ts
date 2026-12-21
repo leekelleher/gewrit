@@ -1,33 +1,49 @@
-import type { GwAnyManifest, GwCommandManifest, GwToolbarItemManifest } from '@gewrit/core';
+import type { GwAnyManifest, GwCommandManifest, GwPaletteSourceManifest, GwToolbarItemManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
 /** Browse, open, create and save documents, through the storage provider of the app. */
 export const name = 'Document browser';
 
-const command = (alias: string, title: string, exportName: keyof typeof commands): GwCommandManifest => ({
+const command = (
+	alias: string,
+	title: string,
+	exportName: keyof typeof commands,
+	label: string,
+	icon: string,
+): GwCommandManifest => ({
 	type: 'command',
 	alias: `Gw.Command.Document.${alias}`,
 	name: title,
+	meta: { label, icon },
 	api: async () => ({ default: commands[exportName] }),
 });
 
-const toolbarItem = (alias: string, weight: number, label: string, icon: string): GwToolbarItemManifest => ({
+// The toolbar button takes its label and icon from the command.
+const toolbarItem = (alias: string, weight: number): GwToolbarItemManifest => ({
 	type: 'toolbarItem',
 	alias: `Gw.ToolbarItem.Document.${alias}`,
 	name: alias,
 	weight,
-	meta: { command: `Gw.Command.Document.${alias}`, label, icon },
+	meta: { command: `Gw.Command.Document.${alias}` },
 });
 
+/** The documents, for the command palette. With no prefix, they are what it shows first. */
+const documentsSource: GwPaletteSourceManifest = {
+	type: 'paletteSource',
+	alias: 'Gw.PaletteSource.Documents',
+	name: 'Documents',
+	api: () => import('./documents-source.ts'),
+};
+
 export const extensions: GwAnyManifest[] = [
-	command('Browse', 'Browse documents', 'browse'),
-	command('New', 'New document', 'newDocument'),
-	command('Save', 'Save document', 'save'),
+	command('Browse', 'Browse documents', 'browse', '#doc_browse', 'folder'),
+	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
+	command('Save', 'Save document', 'save', '#doc_save', 'save'),
 	// The weights put the buttons in this order, left to right.
-	toolbarItem('Browse', 30, '#doc_browse', 'folder'),
-	toolbarItem('New', 20, '#doc_new', 'plus'),
-	toolbarItem('Save', 10, '#doc_save', 'save'),
+	toolbarItem('Browse', 30),
+	toolbarItem('New', 20),
+	toolbarItem('Save', 10),
 	{
 		type: 'keybinding',
 		alias: 'Gw.Keybinding.Document.Browse',
@@ -53,6 +69,13 @@ export const extensions: GwAnyManifest[] = [
 		name: 'Document in the URL',
 		api: () => import('./url-hash.entry.ts'),
 	},
+	{
+		type: 'entryPoint',
+		alias: 'Gw.EntryPoint.Document.Recent',
+		name: 'Recent documents',
+		api: () => import('./recent.entry.ts'),
+	},
+	documentsSource,
 	{
 		type: 'modal',
 		alias: DOCUMENT_BROWSER_MODAL.alias,

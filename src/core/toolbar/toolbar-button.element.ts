@@ -1,16 +1,13 @@
 import { css, html, LitElement } from 'lit';
-import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
-import type { GwCommandsManager } from '../commands/commands.ts';
-import { ContextConsumer } from '../context/context.ts';
+import { GwCommandController } from '../commands/command.controller.ts';
 import type { GwToolbarItemManifest } from '../extension-registry/manifest-types.ts';
 import '../icons/icon.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
-import { GwObserveController } from '../observe/observe.controller.ts';
 
 /**
  * The default element of a `toolbarItem`: a button that runs `meta.command`.
  * It shows `meta.icon` if there is one, or else the label. The label is also the tooltip and the accessible name.
- * The button is disabled while the command is not enabled.
+ * Without a label or an icon of its own, it uses those of the command. The button is disabled while the command is not enabled.
  */
 export class GwToolbarButtonElement extends LitElement {
 	static override properties = { manifest: { attribute: false } };
@@ -41,29 +38,25 @@ export class GwToolbarButtonElement extends LitElement {
 		}
 	`;
 
-	#commands?: GwCommandsManager;
 	readonly #localize = new GwLocalizeController(this);
-	readonly #enabled = new GwObserveController<boolean>(this);
-
-	// The commands arrive when the element connects.
-	protected readonly commandsConsumer = new ContextConsumer(this, {
-		context: GW_COMMANDS_CONTEXT,
-		callback: (commands) => {
-			this.#commands = commands;
-			this.#follow();
-		},
-	});
+	readonly #command = new GwCommandController(this);
 
 	protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
-		if (changed.has('manifest')) this.#follow();
+		if (changed.has('manifest')) this.#command.command = this.#meta.command;
 	}
 
 	protected override render() {
 		const meta = this.#meta;
-		const label = this.#localize.string(meta.label ?? '');
-		const disabled = !meta.command || this.#enabled.value === false;
-		return html`<button type="button" title=${label} aria-label=${label} ?disabled=${disabled} @click=${this.#run}>
-			${meta.icon ? html`<gw-icon name=${meta.icon}></gw-icon>` : label}
+		const label = this.#localize.string(meta.label ?? this.#command.label ?? '');
+		const icon = meta.icon ?? this.#command.icon;
+		return html`<button
+			type="button"
+			title=${label}
+			aria-label=${label}
+			?disabled=${!this.#command.enabled}
+			@click=${this.#run}
+		>
+			${icon ? html`<gw-icon name=${icon}></gw-icon>` : label}
 		</button>`;
 	}
 
@@ -72,15 +65,7 @@ export class GwToolbarButtonElement extends LitElement {
 		return this.manifest?.meta ?? {};
 	}
 
-	#follow(): void {
-		const command = this.#meta.command;
-		this.#enabled.observe(this.#commands && command ? this.#commands.isEnabled(command, this) : undefined);
-	}
-
-	readonly #run = (): void => {
-		const command = this.#meta.command;
-		if (this.#commands && command) void this.#commands.execute(command, this);
-	};
+	readonly #run = (): void => void this.#command.run();
 }
 
 customElements.define('gw-toolbar-button', GwToolbarButtonElement);

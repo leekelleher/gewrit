@@ -9,6 +9,16 @@ describe('GwModalManager', () => {
 		expect(manager.entries.get()).toMatchObject([{ element, layout: 'dialog' }]);
 	});
 
+	it('does not close on a click outside unless it is told to', () => {
+		const manager = new GwModalManager();
+		manager.open(document.createElement('div'));
+		manager.open(document.createElement('div'), { layout: 'top', lightDismiss: true });
+		expect(manager.entries.get().map((entry) => [entry.layout, entry.lightDismiss])).toEqual([
+			['dialog', false],
+			['top', true],
+		]);
+	});
+
 	it('stacks modals, last opened on top', () => {
 		const manager = new GwModalManager();
 		const [a, b] = [document.createElement('div'), document.createElement('div')];

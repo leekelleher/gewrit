@@ -2,6 +2,7 @@ import { confirm, GwStorageError, stay } from '@gewrit/core';
 import type { GwDocumentManager, GwEditorApi } from '@gewrit/core';
 import { messageOf } from './errors.ts';
 import { newDocumentTemplate } from './front-matter.ts';
+import type { DocumentRef } from './tokens.ts';
 
 /** Say what went wrong, and keep saying it until the user closes the message. */
 export function report(host: HTMLElement, error: unknown): void {
@@ -18,6 +19,20 @@ export async function discardUnsaved(host: HTMLElement, documents: GwDocumentMan
 		confirmLabel: '#doc_discard',
 		color: 'danger',
 	});
+}
+
+/** Open a document in the editor. Unsaved changes are asked about first. A failure is reported. */
+export async function openDocument(
+	host: HTMLElement,
+	documents: GwDocumentManager,
+	{ collection, id }: DocumentRef,
+): Promise<void> {
+	if (!(await discardUnsaved(host, documents))) return;
+	try {
+		await documents.open(collection, id);
+	} catch (error) {
+		report(host, error);
+	}
 }
 
 /** Put a new document in the editor, with front matter for today. It stays in the collection of the open one. */

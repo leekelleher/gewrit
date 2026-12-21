@@ -15,13 +15,14 @@ export const extensions: GwAnyManifest[] = [
 		type: 'command',
 		alias: 'Gw.Command.Menu.Toggle',
 		name: 'Toggle the menu',
+		meta: { label: '#menu_title', icon: 'menu' },
 		api: () => import('./toggle-command.ts'),
 	},
 	{
 		type: 'toolbarItem',
 		alias: 'Gw.ToolbarItem.Menu',
 		name: 'Menu',
-		meta: { command: 'Gw.Command.Menu.Toggle', label: '#menu_title', icon: 'menu' },
+		meta: { command: 'Gw.Command.Menu.Toggle' },
 	},
 	{
 		type: 'icons',

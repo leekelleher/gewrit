@@ -1,0 +1,81 @@
+import { consumeOnce } from '@gewrit/core';
+import type { GwAppElement, GwCommandContext, GwEditorApi, GwPaletteRow } from '@gewrit/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FakeStorage } from '../test-utils.ts';
+import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { extensions as textarea } from '../textarea/index.ts';
+import source from './documents-source.ts';
+import { extensions as documentBrowser } from './index.ts';
+import { RECENT_KEY } from './recent.ts';
+
+let app: GwAppElement;
+let editor: GwEditorApi;
+let storage: FakeStorage;
+
+beforeEach(async () => {
+	localStorage.removeItem(RECENT_KEY);
+	storage = fakeStorage();
+	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
+	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+	editor = app.editor.current.get()!;
+});
+
+afterEach(() => {
+	unmountApps();
+	localStorage.removeItem(RECENT_KEY);
+});
+
+const ctx = (): GwCommandContext => ({
+	host: editor.element,
+	consume: (context) => consumeOnce(editor.element, context),
+});
+const rows = (): Promise<readonly GwPaletteRow[]> => source.rows(ctx());
+const details = async () => (await rows()).map((row) => row.detail);
+const recent = (...ids: [string, string][]) =>
+	localStorage.setItem(RECENT_KEY, JSON.stringify(ids.map(([collection, id]) => ({ collection, id }))));
+
+describe('the documents source', () => {
+	it('lists every document of every collection, with its title and where it is', async () => {
+		const list = await rows();
+		expect(list.map((row) => [row.label, row.detail])).toEqual([
+			['Hello, Gewrit', 'blog/2026-09-02-hello-gewrit'],
+			['2025-01-15-no-title', 'blog/2025-01-15-no-title'],
+			['An old post', 'blog/2008-03-09-an-old-post'],
+			['scratch', 'notes/scratch'],
+		]);
+		expect(list.every((row) => row.icon === 'file')).toBe(true);
+	});
+
+	it('puts the recent documents first, newest first', async () => {
+		recent(['notes', 'scratch'], ['blog', '2008-03-09-an-old-post']);
+		expect(await details()).toEqual([
+			'notes/scratch',
+			'blog/2008-03-09-an-old-post',
+			'blog/2026-09-02-hello-gewrit',
+			'blog/2025-01-15-no-title',
+		]);
+	});
+
+	it('leaves out recent documents that are gone, and the one that is open', async () => {
+		await app.documents.open('blog', '2008-03-09-an-old-post');
+		recent(['blog', 'deleted'], ['nowhere', 'scratch'], ['blog', '2008-03-09-an-old-post'], ['notes', 'scratch']);
+		expect(await details()).toEqual([
+			'notes/scratch',
+			'blog/2026-09-02-hello-gewrit',
+			'blog/2025-01-15-no-title',
+			'blog/2008-03-09-an-old-post',
+		]);
+	});
+
+	it('opens the document of a row', async () => {
+		const row = (await rows())[2]!;
+		await row.run(ctx());
+		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
+		expect(editor.getText()).toContain('An old post');
+	});
+
+	it('fails when the storage does', async () => {
+		storage.failing = true;
+		await expect(rows()).rejects.toThrow(FAKE_STORAGE_FAILURE);
+	});
+});

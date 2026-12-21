@@ -95,13 +95,24 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 **Exit:** all tests pass on `storage-local` with seeded documents, and no code mentions MSW or OpenAPI.
 
+## Phase 11: command palette — done
+
+- A command has a label and an icon, and the toolbar and menu items fall back to them ([ADR 81](adr/0081-command-label-and-icon.md)).
+- `GwCommandController` in core: the toolbar button and the menu entry share it ([ADR 82](adr/0082-command-controller.md)).
+- New type `paletteSource` and the `palette` package: `Mod+Shift+P` and `F1` list every command, `Mod+P` finds documents ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
+- `document-browser` remembers the documents that were opened last, and shows them first ([ADR 84](adr/0084-recent-documents.md)).
+- The palette lists commands in the order of their manifests, and the ones chosen last first, in a group of their own ([ADR 85](adr/0085-palette-command-order-and-recents.md), [86](adr/0086-palette-groups.md)).
+- The palette sits near the top and closes on a click outside it: a `top` layout and `lightDismiss` for modals ([ADR 87](adr/0087-modal-top-layout-and-light-dismiss.md)).
+- Version 0.2.0 (Phases 1–10 are tagged 0.1.0).
+
+**Exit:** the end-to-end tests cover the palette (`palette`).
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
 
 | #   | Phase                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------- |
-| 11  | A command palette                                                                                       |
 | 12  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 | 13  | A front matter editor, media upload, custom schemas                                                     |
 | 14  | A PHP server package: a `storageProvider` package and its PHP server                                    |

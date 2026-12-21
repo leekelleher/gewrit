@@ -59,12 +59,13 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 
 | `type`            | What it is                    | Key fields                                            |
 | ----------------- | ----------------------------- | ----------------------------------------------------- |
-| `command`         | Something to do               | `api: () => import(…)` with a default export          |
-| `toolbarItem`     | A toolbar button              | `meta: { command, label, icon? }`                     |
+| `command`         | Something to do               | `api: () => import(…)`, `meta?: { label?, icon? }`    |
+| `toolbarItem`     | A toolbar button              | `meta: { command, label?, icon? }`                    |
 | `headerItem`      | An element in the header      | `elementName`, `element?`                             |
 | `footerItem`      | An element in the footer      | `elementName`, `element?`                             |
 | `menuItem`        | An entry in the menu panel    | `meta: { command, label?, icon? }`                    |
 | `keybinding`      | A shortcut for a command      | `meta: { key, command }`                              |
+| `paletteSource`   | Rows for the command palette  | `meta?: { prefix?, sorted? }`, `api: () => import(…)` |
 | `condition`       | True or false, as it changes  | `api: () => import(…)`, default export is a factory   |
 | `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
 | `modal`           | An element for `openModal()`  | `elementName`, `element?`                             |
@@ -93,11 +94,23 @@ export default {
 };
 ```
 
+`meta.label` is the text of the command, wherever commands are listed: the command palette shows it, and a toolbar item or a menu item without a label of its own uses it. A `#key` is a localization key, and `name` is the fallback. `meta.icon` is an icon name ([ADR 81](adr/0081-command-label-and-icon.md)).
+
+```js
+{
+	type: 'command',
+	alias: 'My.Command.Shout',
+	name: 'Shout',
+	meta: { label: '#my_shout', icon: 'megaphone' },
+	api: () => import('./shout.js'),
+}
+```
+
 Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, disabled or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
 
 ### Toolbar items and icons
 
-A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows the icon `meta.icon` (or the label as text), uses `meta.label` as the tooltip and the accessible name, and is disabled while its command is not enabled. A label that starts with `#` is a localization key (`label: '#my_label'`). Set `elementName` to use your own element. It gets the manifest as `.manifest`.
+A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows the icon `meta.icon` (or the label as text), uses `meta.label` as the tooltip and the accessible name, and is disabled while its command is not enabled. Without a `label` or an `icon` of its own, it uses those of its command. A label that starts with `#` is a localization key (`label: '#my_label'`). Set `elementName` to use your own element. It gets the manifest as `.manifest`.
 
 ### Header and footer items
 
@@ -105,7 +118,7 @@ A `headerItem` sits at the left of the header, and a `footerItem` in the footer.
 
 ### Menu items
 
-The `menu` package adds a toolbar button that opens a panel. Any package adds an entry to it with a `menuItem`. The entry is a button that runs `meta.command`. `meta.label` is its text (a `#key` is a term, and `name` is the fallback), and `meta.icon` is an icon name. The entry shows the first keybinding of the command, and is disabled while the command is not enabled. `conditions` hide it. After the command ran, the focus goes back to the editor ([ADR 76](adr/0076-menu.md)).
+The `menu` package adds a toolbar button that opens a panel. Any package adds an entry to it with a `menuItem`. The entry is a button that runs `meta.command`. `meta.label` is its text (a `#key` is a term) and `meta.icon` is an icon name. Without them, it uses those of the command, and then `name`. The entry shows the first keybinding of the command, and is disabled while the command is not enabled. `conditions` hide it. After the command ran, the focus goes back to the editor ([ADR 76](adr/0076-menu.md)).
 
 ```js
 {
@@ -115,6 +128,31 @@ The `menu` package adds a toolbar button that opens a panel. Any package adds an
 	meta: { command: 'My.Command.Shout', label: 'Shout', icon: 'megaphone' },
 }
 ```
+
+### The command palette
+
+The `palette` package opens a list of rows with `Mod+Shift+P` or `F1` (commands, typed as `>`) and `Mod+P` (documents). Add rows with a `paletteSource`. The text in the field decides the mode: a source with `meta.prefix` answers when the text starts with it, and a source without one answers otherwise. Sources of one mode share a list, highest weight first. `meta.sorted` puts the rows of the source in order of their label. The commands keep the order of their manifests (highest `weight` first), so give the commands of a package a weight to keep them together, and the ones that were chosen last come first ([ADR 85](adr/0085-palette-command-order-and-recents.md)). The module's default export has `rows(ctx)`. The palette asks once when a mode opens, and filters the rows: every word of the query must be in the `label` or the `detail`, in any order ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
+
+```js
+{
+	type: 'paletteSource',
+	alias: 'My.PaletteSource.Snippets',
+	name: 'Snippets',
+	meta: { prefix: '!' },
+	api: () => import('./snippets-source.js'),
+}
+
+// snippets-source.js
+export default {
+	async rows({ host, consume }) {
+		return [{ label: 'Greeting', detail: 'snippet', icon: 'file', run: ({ consume }) => insertGreeting(consume) }];
+	},
+};
+```
+
+A row has a `label` and may have a `group` (a heading that rows next to each other share, [ADR 86](adr/0086-palette-groups.md)), a `detail`, an `icon`, a `shortcut` (text) and `enabled` (an `Observable<boolean>`; a row that is not enabled is dimmed and skipped). Set `translate: true` when the label comes from a manifest, so that a `#key` is a term. `run(ctx)` runs after the palette closed, with the host of the command that opened it, and then the focus goes to the editor. A source that rejects is logged, and the palette says that some results are missing.
+
+To build your own button that runs a command, use `GwCommandController` in an element. Set `command`, and read `enabled`, `label`, `icon` and `shortcut`. `run({ focusEditor })` runs it ([ADR 82](adr/0082-command-controller.md)).
 
 ### Keybindings
 
@@ -165,7 +203,7 @@ export const CONFIRM_MODAL = new GwModalToken<{ question: string }, boolean>('My
 const confirmed = await openModal(this, CONFIRM_MODAL, { question: 'Delete it?' }); // boolean | undefined
 ```
 
-Register a `modal` manifest with the same alias. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred) or `drawer` (right, full height). Modals stack, and Escape closes the top one. A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
+Register a `modal` manifest with the same alias. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred), `top` (centred across, near the top) or `drawer` (right, full height). Set `lightDismiss: true` next to it and a click outside the modal closes it too. Modals stack, and Escape closes the top one. A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
 
 ### Panels
 

@@ -30,6 +30,9 @@ export type {
 	GwManifestTypes,
 	GwMenuItemManifest,
 	GwModalManifest,
+	GwPaletteRow,
+	GwPaletteSourceApi,
+	GwPaletteSourceManifest,
 	GwPanelManifest,
 	GwSettingManifest,
 	GwSettingValue,
@@ -47,12 +50,14 @@ export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './app/no
 export type { GwNotificationEntry, GwNotificationOptions } from './app/notification-manager.ts';
 export type { GwOverlayHandle } from './app/overlay.ts';
 export { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands/commands.ts';
+export { GwCommandController } from './commands/command.controller.ts';
 export { observeActive, observeConditions } from './conditions/conditions.ts';
 export {
 	describeStep,
 	GW_KEYBINDINGS_CONTEXT,
 	GwKeybindingsController,
 	matchesKey,
+	shortcutOf,
 } from './commands/keybindings.controller.ts';
 export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
 export { GwEntryPointsManager } from './entry-points/entry-points.ts';

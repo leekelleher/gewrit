@@ -1,0 +1,169 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { seedDocuments } from './seed.ts';
+
+// The exit test of Phase 11: a palette runs every command and opens documents, the recent ones first.
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
+const search = (page: Page) => page.getByRole('combobox');
+const options = (page: Page) => page.getByRole('option');
+
+test.beforeEach(async ({ page }) => {
+	await seedDocuments(page);
+	await page.goto('/');
+	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
+	await expect(editor(page)).toBeFocused();
+});
+
+test('Mod+Shift+P lists the commands, filters them, runs one and returns the focus to the editor', async ({ page }) => {
+	await editor(page).fill('pear\napple\nfig');
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await expect(search(page)).toBeFocused();
+	await expect(search(page)).toHaveValue('>');
+	await expect(options(page).first()).toBeVisible();
+
+	await search(page).fill('>lines sort');
+	await expect(options(page)).toHaveCount(1);
+	await expect(options(page).first()).toContainText('Sort lines');
+	await page.keyboard.press('Enter');
+
+	await expect(search(page)).toHaveCount(0);
+	await expect(editor(page)).toHaveValue('apple\nfig\npear');
+	await expect(editor(page)).toBeFocused();
+});
+
+test('shows the shortcut of a command, and the arrow keys move the active row', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await search(page).fill('>date');
+	await expect(options(page)).toHaveCount(1);
+	await expect(options(page).first()).toContainText('Insert date and time');
+	await expect(options(page).first()).toContainText(/(Ctrl|Cmd)\+K D/);
+
+	await search(page).fill('>base64');
+	await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('ArrowDown');
+	await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('ArrowUp');
+	await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+});
+
+test('F1 opens the palette and closes it again, and Escape closes it with the focus back in the editor', async ({
+	page,
+}) => {
+	await page.keyboard.press('F1');
+	await expect(search(page)).toBeFocused();
+	await page.keyboard.press('F1');
+	await expect(search(page)).toHaveCount(0);
+
+	await page.keyboard.press('F1');
+	await expect(search(page)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(search(page)).toHaveCount(0);
+	await expect(editor(page)).toBeFocused();
+});
+
+test('the toolbar button opens the palette for the commands', async ({ page }) => {
+	await page.getByRole('navigation', { name: 'Toolbar' }).getByRole('button', { name: 'Command palette' }).click();
+	await expect(search(page)).toBeFocused();
+	await expect(search(page)).toHaveValue('>');
+});
+
+test('Mod+P lists the documents, and opens the one that matches the words that are typed', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(search(page)).toHaveValue('');
+	await expect(options(page)).toHaveCount(4);
+	await expect(options(page).first()).toContainText('Hello, Gewrit');
+	await expect(options(page).first()).toContainText('blog/2026-09-02-hello-gewrit');
+
+	await search(page).fill('blog old');
+	await expect(options(page)).toHaveCount(1);
+	await page.keyboard.press('Enter');
+	await expect(editor(page)).toHaveValue(/An old post/);
+	await expect(page).toHaveTitle('2008-03-09-an-old-post — Gewrit');
+	await expect(editor(page)).toBeFocused();
+});
+
+test('the documents that were opened last come first, and the open one is not among them', async ({ page }) => {
+	for (const text of ['scratch', 'old post']) {
+		await page.keyboard.press('ControlOrMeta+P');
+		await search(page).fill(text);
+		await expect(options(page)).toHaveCount(1);
+		await page.keyboard.press('Enter');
+		await expect(search(page)).toHaveCount(0);
+	}
+	await expect(page).toHaveTitle('2008-03-09-an-old-post — Gewrit');
+
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(options(page)).toHaveCount(4);
+	await expect(options(page).first()).toContainText('notes/scratch');
+
+	// They are kept, so a reload shows them too.
+	await page.keyboard.press('Escape');
+	await page.reload();
+	await expect(editor(page)).toBeFocused();
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(options(page).first()).toContainText('notes/scratch');
+});
+
+test('the other shortcut switches the mode', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await expect(search(page)).toHaveValue('>');
+	await page.keyboard.press('ControlOrMeta+P');
+	await expect(search(page)).toHaveValue('');
+	await expect(options(page).first()).toContainText('blog/');
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await expect(search(page)).toHaveValue('>');
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await expect(search(page)).toHaveCount(0);
+});
+
+test('a command from the palette that opens a dialog works', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await search(page).fill('>documents');
+	await expect(options(page)).toHaveCount(1);
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('combobox', { name: 'Collection' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(editor(page)).toBeFocused();
+});
+
+test('the commands keep the order of their packages, and the ones that were chosen last come first', async ({
+	page,
+}) => {
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await search(page).fill('>base64');
+	await expect(options(page)).toHaveCount(2);
+	await expect(options(page).first()).toContainText('Encode to Base64');
+	await expect(options(page).nth(1)).toContainText('Decode from Base64');
+
+	await search(page).fill('>sort lines');
+	await expect(options(page)).toHaveCount(1);
+	await page.keyboard.press('Enter');
+	await expect(search(page)).toHaveCount(0);
+
+	// They are kept, so a reload shows them too.
+	await page.reload();
+	await expect(editor(page)).toBeFocused();
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await expect(options(page).first()).toContainText('Sort lines');
+	await expect(options(page).nth(1)).toContainText('Bold');
+	await expect(page.getByRole('group', { name: 'Recently used' }).getByRole('option')).toHaveCount(1);
+	await expect(page.getByRole('group', { name: 'Other commands' }).getByRole('option').first()).toContainText('Bold');
+});
+
+test('the palette sits near the top, and a click outside it closes it', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+Shift+P');
+	await expect(search(page)).toBeFocused();
+	const box = (await page.getByRole('dialog').boundingBox())!;
+	const viewport = page.viewportSize()!;
+	expect(box.y).toBeLessThan(viewport.height * 0.2);
+	// Centred across the page.
+	expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2);
+
+	// A click inside does not close it.
+	await search(page).click();
+	await expect(search(page)).toBeVisible();
+
+	await page.mouse.click(5, viewport.height - 5);
+	await expect(search(page)).toHaveCount(0);
+	await expect(editor(page)).toBeFocused();
+});

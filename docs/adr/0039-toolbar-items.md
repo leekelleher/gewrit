@@ -1,6 +1,6 @@
 # 39. Toolbar items
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 81: the label and the icon can come from the command.
 
 ## Context
 

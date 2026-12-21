@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts';
-import type { GwCommandApi, GwToolbarItemManifest } from '../extension-registry/manifest-types.ts';
+import type { GwCommandApi, GwCommandManifest, GwToolbarItemManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
 import { mount, provider, settle, unmountAll } from '../test-utils.ts';
@@ -23,8 +23,8 @@ const item = (meta: GwToolbarItemManifest['meta']): GwToolbarItemManifest => ({
 	meta,
 });
 
-const command = (api: GwCommandApi) =>
-	registry.register({ type: 'command', alias: 'Cmd', name: 'Cmd', api: async () => ({ default: api }) });
+const command = (api: GwCommandApi, meta?: GwCommandManifest['meta']) =>
+	registry.register({ type: 'command', alias: 'Cmd', name: 'Cmd', meta, api: async () => ({ default: api }) });
 
 async function mountButton(manifest?: GwToolbarItemManifest): Promise<GwToolbarButtonElement> {
 	const root = await mount(provider([GW_COMMANDS_CONTEXT, commands], [GW_EXTENSION_REGISTRY_CONTEXT, registry]));
@@ -54,6 +54,20 @@ describe('GwToolbarButtonElement', () => {
 		expect(button.querySelector('gw-icon')?.getAttribute('name')).toBe('bold');
 		expect(button.textContent?.trim()).toBe('');
 		expect(button.getAttribute('aria-label')).toBe('Bold');
+	});
+
+	it('uses the label and the icon of the command when it has none of its own', async () => {
+		command({ execute: () => {} }, { label: 'Bold', icon: 'bold' });
+		const button = inner(await mountButton(item({ command: 'Cmd' })));
+		expect(button.getAttribute('aria-label')).toBe('Bold');
+		expect(button.querySelector('gw-icon')?.getAttribute('name')).toBe('bold');
+	});
+
+	it('prefers its own label and icon to those of the command', async () => {
+		command({ execute: () => {} }, { label: 'Bold', icon: 'bold' });
+		const button = inner(await mountButton(item({ command: 'Cmd', label: 'Strong', icon: 'strong' })));
+		expect(button.getAttribute('aria-label')).toBe('Strong');
+		expect(button.querySelector('gw-icon')?.getAttribute('name')).toBe('strong');
 	});
 
 	it('translates a label that is a #key', async () => {

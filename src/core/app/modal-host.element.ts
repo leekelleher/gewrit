@@ -17,6 +17,10 @@ export class GwModalHostElement extends LitElement {
 			max-width: min(40rem, 100vw);
 		}
 
+		dialog.top {
+			margin: 10vh auto auto;
+		}
+
 		dialog.drawer {
 			position: fixed;
 			inset: 0 0 0 auto;
@@ -38,6 +42,11 @@ export class GwModalHostElement extends LitElement {
 		callback: (manager) => this.#entries.observe(manager.entries),
 	});
 
+	/** A click on the backdrop has the dialog itself as its target. A click on the content has something inside it. */
+	#lightDismiss(event: MouseEvent, entry: GwModalEntry): void {
+		if (entry.lightDismiss && event.target === event.currentTarget) entry.close();
+	}
+
 	protected override updated(): void {
 		for (const dialog of this.renderRoot.querySelectorAll<HTMLDialogElement>('dialog:not([open])')) dialog.showModal();
 	}
@@ -47,7 +56,14 @@ export class GwModalHostElement extends LitElement {
 			this.#entries.value ?? [],
 			(entry) => entry.id,
 			// Escape closes the top dialog natively. The `close` event then removes its entry.
-			(entry) => html`<dialog class=${entry.layout} @close=${() => entry.close()}>${entry.element}</dialog>`,
+			(entry) =>
+				html`<dialog
+					class=${entry.layout}
+					@click=${(event: MouseEvent) => this.#lightDismiss(event, entry)}
+					@close=${() => entry.close()}
+				>
+					${entry.element}
+				</dialog>`,
 		)}`;
 	}
 }

@@ -10,10 +10,11 @@ type CommandName = keyof typeof commands;
  * The commands are small, so they load with the package. A command that edits text on Enter or Tab has to finish
  * before the next key press: a download in between would put the next characters in the wrong place.
  */
-const command = (alias: string, title: string, exportName: CommandName): GwCommandManifest => ({
+const command = (alias: string, title: string, exportName: CommandName, label: string): GwCommandManifest => ({
 	type: 'command',
 	alias: `Gw.Command.Markdown.${alias}`,
 	name: title,
+	meta: { label },
 	api: async () => ({ default: commands[exportName] }),
 });
 
@@ -27,12 +28,12 @@ const keybinding = (alias: string, key: string, commandAlias: string): GwKeybind
 });
 
 export const extensions: GwAnyManifest[] = [
-	command('Bold', 'Bold', 'bold'),
-	command('Italic', 'Italic', 'italic'),
-	command('Indent', 'Indent line', 'indent'),
-	command('Unindent', 'Unindent line', 'unindent'),
-	command('Tab', 'Insert indent', 'tab'),
-	command('Enter', 'New line', 'enter'),
+	command('Bold', 'Bold', 'bold', '#markdown_bold'),
+	command('Italic', 'Italic', 'italic', '#markdown_italic'),
+	command('Indent', 'Indent line', 'indent', '#markdown_indent'),
+	command('Unindent', 'Unindent line', 'unindent', '#markdown_unindent'),
+	command('Tab', 'Insert indent', 'tab', '#markdown_tab'),
+	command('Enter', 'New line', 'enter', '#markdown_enter'),
 	keybinding('Bold', 'Mod+B', 'Bold'),
 	keybinding('Italic', 'Mod+I', 'Italic'),
 	keybinding('Indent', 'Mod+]', 'Indent'),
@@ -40,4 +41,11 @@ export const extensions: GwAnyManifest[] = [
 	keybinding('Tab', 'Tab', 'Tab'),
 	keybinding('UnindentTab', 'Shift+Tab', 'Unindent'),
 	keybinding('Enter', 'Enter', 'Enter'),
+	{
+		type: 'localization',
+		alias: 'Gw.Localization.Markdown.En',
+		name: 'Markdown (English)',
+		meta: { culture: 'en' },
+		localizations: () => import('./localization/en.ts'),
+	},
 ];

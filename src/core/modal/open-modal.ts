@@ -5,8 +5,10 @@ import { GW_MODAL_MANAGER_CONTEXT } from '../app/modal-manager.ts';
 import type { GwModalLayout } from '../app/modal-manager.ts';
 
 export interface GwModalDefaults {
-	/** `dialog` is centred. `drawer` is full height, on the right. Default: `dialog`. */
+	/** `dialog` is centred. `top` is centred across, near the top. `drawer` is full height, on the right. Default: `dialog`. */
 	layout?: GwModalLayout;
+	/** A click outside the modal closes it, as Escape does. Default: false. */
+	lightDismiss?: boolean;
 }
 
 /**
@@ -59,7 +61,10 @@ export async function openModal<Data, Value>(
 	};
 	element.manifest = manifest;
 	element.data = data;
-	const handle = modals.open<Value>(element, { layout: token.defaults.layout });
+	const handle = modals.open<Value>(element, {
+		layout: token.defaults.layout,
+		lightDismiss: token.defaults.lightDismiss,
+	});
 	element.modal = { close: (value) => handle.close(value) };
 	return handle.closed;
 }

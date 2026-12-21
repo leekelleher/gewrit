@@ -8,7 +8,7 @@ interface Tool {
 	/** The end of the aliases: `Gw.Command.Utilities.<alias>`. */
 	alias: string;
 	title: string;
-	/** The key of the term for the menu label, and the export of `commands.ts` to run. */
+	/** The term for the label of the command, and the export of `commands.ts` to run. */
 	term: string;
 	command: keyof typeof commands;
 	icon: string;
@@ -71,10 +71,11 @@ const tools: Tool[] = [
 	},
 ];
 
-const command = ({ alias, title, command }: Tool): GwCommandManifest => ({
+const command = ({ alias, title, term, command, icon }: Tool): GwCommandManifest => ({
 	type: 'command',
 	alias: `Gw.Command.Utilities.${alias}`,
 	name: title,
+	meta: { label: term, icon },
 	api: async () => ({ default: commands[command] }),
 });
 
@@ -87,12 +88,12 @@ const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
 	meta: { key: key!, command: `Gw.Command.Utilities.${alias}` },
 });
 
-/** An entry in the menu, for the command with the same alias. */
-const menuItem = ({ alias, title, term, icon }: Tool): GwMenuItemManifest => ({
+/** An entry in the menu, for the command with the same alias. It takes the label and the icon of the command. */
+const menuItem = ({ alias, title }: Tool): GwMenuItemManifest => ({
 	type: 'menuItem',
 	alias: `Gw.MenuItem.Utilities.${alias}`,
 	name: title,
-	meta: { command: `Gw.Command.Utilities.${alias}`, label: term, icon },
+	meta: { command: `Gw.Command.Utilities.${alias}` },
 });
 
 export const extensions: GwAnyManifest[] = [

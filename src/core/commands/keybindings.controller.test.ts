@@ -5,7 +5,7 @@ import { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwCommandsManager } from './commands.ts';
-import { describeStep, GwKeybindingsController, matchesKey } from './keybindings.controller.ts';
+import { describeStep, GwKeybindingsController, matchesKey, shortcutOf } from './keybindings.controller.ts';
 
 const key = (init: KeyboardEventInit & { key: string }) => new KeyboardEvent('keydown', init);
 
@@ -61,6 +61,24 @@ const binding = (alias: string, keySpec: string, command: string, weight?: numbe
 	name: alias,
 	weight,
 	meta: { key: keySpec, command },
+});
+
+describe('shortcutOf', () => {
+	const bindings = [binding('A', 'Mod+B', 'Bold'), binding('B', 'Mod+K U', 'Uuid'), binding('C', 'F2', 'Bold')];
+
+	it('describes the first keybinding of a command, step by step', () => {
+		expect(shortcutOf(bindings, 'Bold', false)).toBe('Ctrl+B');
+		expect(shortcutOf(bindings, 'Uuid', true)).toBe('Cmd+K U');
+	});
+
+	it('is empty for a command without a keybinding', () => {
+		expect(shortcutOf(bindings, 'Nothing')).toBe('');
+		expect(shortcutOf([], 'Bold')).toBe('');
+	});
+
+	it('uses the platform of the page by default', () => {
+		expect(shortcutOf(bindings, 'Uuid')).toMatch(/^(Ctrl|Cmd)\+K U$/);
+	});
 });
 
 describe('GwKeybindingsController', () => {

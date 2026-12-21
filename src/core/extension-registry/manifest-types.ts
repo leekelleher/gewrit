@@ -19,10 +19,15 @@ export interface GwCommandApi {
 	isEnabled?(ctx: GwCommandContext): Observable<boolean>;
 }
 
-/** Something the user can do, by alias: from a toolbar button, a keybinding, or code. */
+/**
+ * Something the user can do, by alias: from a toolbar button, a keybinding, the command palette, or code.
+ * `meta.label` is its text, and can be a term key (`#key`); the palette falls back to `name`. `meta.icon` is an icon
+ * name. A toolbar item or a menu item that has no label or icon of its own uses these.
+ */
 export interface GwCommandManifest extends GwManifest {
 	type: 'command';
 	api: () => Promise<{ default: GwCommandApi }>;
+	meta?: { label?: string; icon?: string; [key: string]: unknown };
 }
 
 /** The editor engine. The shell renders the first one (highest weight) in its main region. */
@@ -97,6 +102,46 @@ export interface GwModalManifest extends GwElementManifest {
 /** The element of a panel. Open it with `openPanel()` or `togglePanel()`, by alias. */
 export interface GwPanelManifest extends GwElementManifest {
 	type: 'panel';
+}
+
+/** One line of the command palette. */
+export interface GwPaletteRow {
+	/** The text to show and to filter by. With `translate`, it can be a term key (`#key`). */
+	label: string;
+	/** Set when `label` comes from a manifest: a value that starts with `#` is then a term key. */
+	translate?: boolean;
+	/**
+	 * A heading for the rows that follow, such as "Recently used". Rows next to each other with the same group share
+	 * one heading. With `translate`, it can be a term key too. Rows without a group have no heading.
+	 */
+	group?: string;
+	/** Smaller text next to the label, such as where a document is. The filter reads it too. */
+	detail?: string;
+	/** An icon name (see `GwIconsManifest`). */
+	icon?: string;
+	/** The keys that do the same, as the user knows them: `Ctrl+K U`. */
+	shortcut?: string;
+	/** Say when the row can be chosen. Without it, the row is always enabled. */
+	enabled?: Observable<boolean>;
+	/** Do what the row says. It runs after the palette closed, with the host of the command that opened it. */
+	run(ctx: GwCommandContext): void | Promise<void>;
+}
+
+/** The module a `paletteSource` manifest loads. The module's default export is the API. */
+export interface GwPaletteSourceApi {
+	/** The rows of the source. The palette asks once each time it opens, and filters them itself. */
+	rows(ctx: GwCommandContext): Promise<readonly GwPaletteRow[]>;
+}
+
+/**
+ * Rows for the command palette. The text the user types decides which sources answer: those whose `meta.prefix`
+ * starts it (`>`), or else those without a prefix. Sources with the same prefix share a list, highest weight first.
+ * `meta.sorted` puts the rows of the source in order of their label.
+ */
+export interface GwPaletteSourceManifest extends GwManifest {
+	type: 'paletteSource';
+	meta?: { prefix?: string; sorted?: boolean };
+	api: () => Promise<{ default: GwPaletteSourceApi }>;
 }
 
 /** Makes the API of a storage provider. It gets the same context as a command, so it can read settings. */
@@ -194,6 +239,7 @@ export interface GwManifestTypes {
 	localization: GwLocalizationManifest;
 	menuItem: GwMenuItemManifest;
 	modal: GwModalManifest;
+	paletteSource: GwPaletteSourceManifest;
 	panel: GwPanelManifest;
 	setting: GwSettingManifest;
 	storageProvider: GwStorageProviderManifest;

@@ -1,6 +1,6 @@
 # 37. Commands
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 81 gives a command a label and an icon.
 
 ## Context
 

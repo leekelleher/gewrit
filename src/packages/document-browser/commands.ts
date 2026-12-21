@@ -8,7 +8,7 @@ import {
 	select,
 } from '@gewrit/core';
 import type { GwCommandApi, GwCommandContext, GwDocumentManager, GwEditorApi } from '@gewrit/core';
-import { discardUnsaved, report, startNewDocument } from './actions.ts';
+import { discardUnsaved, openDocument, report, startNewDocument } from './actions.ts';
 import { deriveId, suggestId } from './front-matter.ts';
 import type { TextRange } from './front-matter.ts';
 import { DOCUMENT_BROWSER_MODAL, DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
@@ -29,13 +29,7 @@ export const browse: GwCommandApi = {
 		const { collection, id } = documents.state.get();
 		const picked = await openModal(host, DOCUMENT_BROWSER_MODAL, { collection, id });
 		const editor = consume(GW_EDITOR_CONTEXT).current.get();
-		if (picked && !(picked.collection === collection && picked.id === id) && (await discardUnsaved(host, documents))) {
-			try {
-				await documents.open(picked.collection, picked.id);
-			} catch (error) {
-				report(host, error);
-			}
-		}
+		if (picked && !(picked.collection === collection && picked.id === id)) await openDocument(host, documents, picked);
 		editor?.focus();
 	},
 };

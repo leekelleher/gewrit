@@ -13,6 +13,7 @@ interface TestModal extends HTMLElement {
 
 const CONFIRM = new GwModalToken<{ question: string }, boolean>('Test.Modal.Confirm');
 const DRAWER = new GwModalToken('Test.Modal.Drawer', { layout: 'drawer' });
+const LIGHT = new GwModalToken('Test.Modal.Light', { layout: 'top', lightDismiss: true });
 
 let app: GwAppElement;
 let host: HTMLElement;
@@ -27,6 +28,7 @@ beforeEach(async () => {
 	app.registry.registerMany([
 		{ type: 'modal', alias: CONFIRM.alias, name: 'Confirm', elementName },
 		{ type: 'modal', alias: DRAWER.alias, name: 'Drawer', elementName },
+		{ type: 'modal', alias: LIGHT.alias, name: 'Light', elementName },
 	]);
 });
 
@@ -77,6 +79,16 @@ describe('openModal', () => {
 		void openModal(host, CONFIRM, { question: '' });
 		await settle();
 		expect(open()[1]!.layout).toBe('dialog');
+	});
+
+	it('lets a click outside close the modal when the token says so', async () => {
+		void openModal(host, CONFIRM, { question: '' });
+		await settle();
+		expect(open()[0]!.lightDismiss).toBe(false);
+		void openModal(host, LIGHT);
+		await settle();
+		expect(open()[1]!.lightDismiss).toBe(true);
+		expect(open()[1]!.layout).toBe('top');
 	});
 
 	it('loads the element of the manifest first', async () => {

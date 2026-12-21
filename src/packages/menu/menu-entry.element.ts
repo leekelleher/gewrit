@@ -1,18 +1,10 @@
 import { css, html, LitElement, nothing } from 'lit';
-import {
-	consumeOnce,
-	ContextConsumer,
-	describeStep,
-	GW_COMMANDS_CONTEXT,
-	GW_EDITOR_CONTEXT,
-	GW_EXTENSION_REGISTRY_CONTEXT,
-	GwLocalizeController,
-	GwObserveController,
-} from '@gewrit/core';
-import type { GwCommandsManager, GwKeybindingManifest, GwMenuItemManifest } from '@gewrit/core';
+import { GwCommandController, GwLocalizeController } from '@gewrit/core';
+import type { GwMenuItemManifest } from '@gewrit/core';
 
 /**
  * One entry of the menu: a button that runs `meta.command`, with the shortcut of the command next to its label.
+ * Without a label or an icon of its own, it uses those of the command, and then the name of the manifest.
  * The button is disabled while the command is not enabled. After the command ran, the focus goes back to the editor.
  */
 export class GwMenuEntryElement extends LitElement {
@@ -66,36 +58,20 @@ export class GwMenuEntryElement extends LitElement {
 		}
 	`;
 
-	#commands?: GwCommandsManager;
 	readonly #localize = new GwLocalizeController(this);
-	readonly #enabled = new GwObserveController<boolean>(this);
-	readonly #keybindings = new GwObserveController<readonly GwKeybindingManifest[]>(this);
-
-	// The commands and the registry arrive when the element connects.
-	protected readonly commandsConsumer = new ContextConsumer(this, {
-		context: GW_COMMANDS_CONTEXT,
-		callback: (commands) => {
-			this.#commands = commands;
-			this.#follow();
-		},
-	});
-
-	protected readonly registryConsumer = new ContextConsumer(this, {
-		context: GW_EXTENSION_REGISTRY_CONTEXT,
-		callback: (registry) => this.#keybindings.observe(registry.byType<GwKeybindingManifest>('keybinding')),
-	});
+	readonly #command = new GwCommandController(this);
 
 	protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
-		if (changed.has('manifest')) this.#follow();
+		if (changed.has('manifest')) this.#command.command = this.#meta.command;
 	}
 
 	protected override render() {
 		const meta = this.#meta;
-		const label = this.#localize.string(meta.label ?? this.manifest?.name ?? '');
-		const disabled = !meta.command || this.#enabled.value === false;
-		const shortcut = this.#shortcut;
-		return html`<button type="button" ?disabled=${disabled} @click=${this.#run}>
-			<span class="label">${meta.icon ? html`<gw-icon name=${meta.icon}></gw-icon>` : nothing}${label}</span>
+		const label = this.#localize.string(meta.label ?? this.#command.label ?? this.manifest?.name ?? '');
+		const icon = meta.icon ?? this.#command.icon;
+		const shortcut = this.#command.shortcut;
+		return html`<button type="button" ?disabled=${!this.#command.enabled} @click=${this.#run}>
+			<span class="label">${icon ? html`<gw-icon name=${icon}></gw-icon>` : nothing}${label}</span>
 			${shortcut ? html`<kbd>${shortcut}</kbd>` : nothing}
 		</button>`;
 	}
@@ -105,29 +81,7 @@ export class GwMenuEntryElement extends LitElement {
 		return this.manifest?.meta ?? {};
 	}
 
-	// The first keybinding of the command, as the user knows it: `Ctrl+K U`.
-	get #shortcut(): string {
-		const command = this.#meta.command;
-		const binding = this.#keybindings.value?.find((keybinding) => keybinding.meta.command === command);
-		return binding
-			? binding.meta.key
-					.split(' ')
-					.map((step) => describeStep(step))
-					.join(' ')
-			: '';
-	}
-
-	#follow(): void {
-		const command = this.#meta.command;
-		this.#enabled.observe(this.#commands && command ? this.#commands.isEnabled(command, this) : undefined);
-	}
-
-	readonly #run = async (): Promise<void> => {
-		const command = this.#meta.command;
-		if (!this.#commands || !command) return;
-		await this.#commands.execute(command, this);
-		consumeOnce(this, GW_EDITOR_CONTEXT).current.get()?.focus();
-	};
+	readonly #run = (): Promise<void> => this.#command.run({ focusEditor: true });
 }
 
 customElements.define('gw-menu-entry', GwMenuEntryElement);

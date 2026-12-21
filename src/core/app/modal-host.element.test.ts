@@ -41,6 +41,35 @@ describe('gw-modal-host', () => {
 		expect(dialogs(host)[0]!.className).toBe('drawer');
 	});
 
+	it('uses the top layout, near the top of the page', async () => {
+		const { manager, host } = await mountHost();
+		manager.open(document.createElement('div'), { layout: 'top' });
+		await host.updateComplete;
+		const [dialog] = dialogs(host);
+		expect(dialog!.className).toBe('top');
+		expect(dialog!.getBoundingClientRect().top).toBeLessThan(window.innerHeight * 0.2);
+	});
+
+	it('closes on a click outside the content when it is told to, and not on a click inside', async () => {
+		const { manager, host } = await mountHost();
+		const content = document.createElement('button');
+		const handle = manager.open(content, { lightDismiss: true });
+		await host.updateComplete;
+		content.click();
+		expect(manager.entries.get()).toHaveLength(1);
+		dialogs(host)[0]!.click();
+		await handle.closed;
+		expect(manager.entries.get()).toHaveLength(0);
+	});
+
+	it('stays open on a click outside the content by default', async () => {
+		const { manager, host } = await mountHost();
+		manager.open(document.createElement('div'));
+		await host.updateComplete;
+		dialogs(host)[0]!.click();
+		expect(manager.entries.get()).toHaveLength(1);
+	});
+
 	it('stacks modals, and Escape closes only the top one', async () => {
 		const { manager, host } = await mountHost();
 		const first = manager.open(document.createElement('div'), { layout: 'drawer' });

@@ -11,11 +11,20 @@ import { GwMenuPanelElement } from './menu-panel.element.ts';
 /** The entries that the utilities package adds to the menu. */
 const UTILITIES = 8;
 
+/** A command with no label and no icon. */
+const BARE = 'Test.Command.Bare';
+
 let app: GwAppElement;
 
 beforeEach(async () => {
 	localStorage.removeItem('gewrit:settings');
 	app = await mountApp(...textarea, ...utilities, ...menu);
+	app.registry.register({
+		type: 'command',
+		alias: BARE,
+		name: 'Bare',
+		api: async () => ({ default: { execute() {} } }),
+	});
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 });
 
@@ -40,7 +49,7 @@ const item = (alias: string, meta: Partial<GwMenuItemManifest['meta']>, rest = {
 	type: 'menuItem',
 	alias,
 	name: alias,
-	meta: { command: 'Gw.Command.Utilities.InsertUuid', ...meta },
+	meta: { command: BARE, ...meta },
 	...rest,
 });
 
@@ -101,10 +110,24 @@ describe('the menu panel', () => {
 	});
 
 	it('shows an item from any package, with its name when it has no label and no shortcut', async () => {
-		app.registry.register(item('Test.Plain', { command: 'Gw.Command.Menu.Toggle' }, { name: 'Plain' }));
+		app.registry.register(item('Test.Plain', {}, { name: 'Plain' }));
 		const panel = await openMenu(UTILITIES + 1);
 		expect(entries(panel).map(text)).toContain('Plain');
 		expect(entries(panel).at(-1)!.renderRoot.querySelector('gw-icon')).toBeNull();
+	});
+
+	it('takes the label and the icon of the command, and prefers its own', async () => {
+		app.registry.registerMany([
+			item('Test.Command', { command: 'Gw.Command.Utilities.SortLines' }, { name: 'Ignored' }),
+			item('Test.Own', { command: 'Gw.Command.Utilities.SortLines', label: 'Own label', icon: 'own' }),
+		]);
+		const panel = await openMenu(UTILITIES + 2);
+		const [command, own] = entries(panel).slice(-2);
+		// The terms load after the first render.
+		await vi.waitFor(() => expect(text(command!)).toBe('Sort lines'));
+		expect(command!.renderRoot.querySelector('gw-icon')?.getAttribute('name')).toBe('sort');
+		expect(text(own!)).toBe('Own label');
+		expect(own!.renderRoot.querySelector('gw-icon')?.getAttribute('name')).toBe('own');
 	});
 
 	it('leaves out an item whose conditions are false, until they are true', async () => {
@@ -177,7 +200,7 @@ describe('an entry', () => {
 	it('follows a new manifest', async () => {
 		const entry = await mountEntry(item('First', { command: undefined }));
 		expect(button(entry).disabled).toBe(true);
-		entry.manifest = item('Second', { command: 'Gw.Command.Utilities.InsertUuid' });
+		entry.manifest = item('Second', { command: BARE });
 		await vi.waitFor(() => expect(button(entry).disabled).toBe(false));
 		expect(text(entry)).toMatch(/^Second/);
 	});
