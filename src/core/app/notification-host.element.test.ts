@@ -18,7 +18,7 @@ describe('gw-notification-host', () => {
 		const parent = await mount(provider([GW_NOTIFICATION_MANAGER_CONTEXT, manager]));
 		const host = await mount(new GwNotificationHostElement(), parent);
 		const content = document.createElement('span');
-		const handle = manager.add(content);
+		const handle = manager.open(content);
 		await host.updateComplete;
 		const items = host.shadowRoot!.querySelectorAll('[aria-live] .item');
 		expect(items).toHaveLength(1);

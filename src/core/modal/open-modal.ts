@@ -2,14 +2,7 @@ import { consumeOnce } from '../context/consume-once.ts';
 import type { GwModalManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import { GW_MODAL_MANAGER_CONTEXT } from '../app/modal-manager.ts';
-import type { GwModalLayout } from '../app/modal-manager.ts';
-
-export interface GwModalDefaults {
-	/** `dialog` is centred. `top` is centred across, near the top. Default: `dialog`. */
-	layout?: GwModalLayout;
-	/** A click outside the modal closes it, as Escape does. Default: false. */
-	lightDismiss?: boolean;
-}
+import type { GwModalEntry, GwModalOptions } from '../app/modal-manager.ts';
 
 /**
  * Names a `modal` extension, and carries the types of its data and its result.
@@ -19,12 +12,12 @@ export interface GwModalDefaults {
  */
 export class GwModalToken<Data = undefined, Value = undefined> {
 	readonly alias: string;
-	readonly defaults: GwModalDefaults;
+	readonly defaults: GwModalOptions;
 
 	// The type arguments only exist for `openModal()`. They are not used at runtime.
 	declare readonly _types?: { data: Data; value: Value };
 
-	constructor(alias: string, defaults: GwModalDefaults = {}) {
+	constructor(alias: string, defaults: GwModalOptions = {}) {
 		this.alias = alias;
 		this.defaults = defaults;
 	}
@@ -67,4 +60,20 @@ export async function openModal<Data, Value>(
 	});
 	element.modal = { close: (value) => handle.close(value) };
 	return handle.closed;
+}
+
+type ModalElement = HTMLElement & { manifest?: GwModalManifest };
+
+/** The open modal with this alias, if any. The newest one when there are several. */
+export function findModal(host: HTMLElement, alias: string): GwModalEntry | undefined {
+	return consumeOnce(host, GW_MODAL_MANAGER_CONTEXT)
+		.entries.get()
+		.findLast((entry) => (entry.element as ModalElement).manifest?.alias === alias);
+}
+
+/** Is a modal open? With an `alias`, is that modal open? It rejects when `host` is outside the app. */
+export function isModalOpen(host: HTMLElement, alias?: string): boolean {
+	return alias === undefined
+		? consumeOnce(host, GW_MODAL_MANAGER_CONTEXT).entries.get().length > 0
+		: findModal(host, alias) !== undefined;
 }

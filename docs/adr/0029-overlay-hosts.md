@@ -1,6 +1,6 @@
 # 29. Overlay hosts and managers
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). ADR 95: the managers share one entry list.
 
 ## Context
 

@@ -1,8 +1,8 @@
 import {
 	GW_DOCUMENT_CONTEXT,
 	GW_EDITOR_CONTEXT,
-	GW_MODAL_MANAGER_CONTEXT,
 	GwStorageError,
+	isModalOpen,
 	openModal,
 	openPalette,
 	peek,
@@ -41,7 +41,7 @@ export const save: GwCommandApi = {
 		const { host, consume } = ctx;
 		const editor = consume(GW_EDITOR_CONTEXT).current.get();
 		// A dialog that is open has its own Save. Do not stack another one.
-		if (!editor || consume(GW_MODAL_MANAGER_CONTEXT).entries.get().length > 0) return;
+		if (!editor || isModalOpen(host)) return;
 		const documents = consume(GW_DOCUMENT_CONTEXT);
 		if (saving.has(documents)) return;
 		const { collection, id } = documents.state.get();

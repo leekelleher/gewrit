@@ -40,7 +40,6 @@ export type {
 } from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
 export { GwExtensionSlotElement } from './extension-slot/extension-slot.element.ts';
-export { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from './app/modal-manager.ts';
 export type { GwModalEntry, GwModalLayout, GwModalOptions } from './app/modal-manager.ts';
 export { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from './app/notification-manager.ts';
 export type { GwNotificationEntry, GwNotificationOptions } from './app/notification-manager.ts';
@@ -77,8 +76,8 @@ export { lucide } from './icons/lucide.ts';
 export { GwLocalizeController } from './localization/localize.controller.ts';
 export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
 export type { GwConfirmData } from './modal/confirm.ts';
-export { GwModalToken, openModal } from './modal/open-modal.ts';
-export type { GwModalContext, GwModalDefaults } from './modal/open-modal.ts';
+export { GwModalToken, isModalOpen, openModal } from './modal/open-modal.ts';
+export type { GwModalContext } from './modal/open-modal.ts';
 export { openPalette } from './palette/open-palette.ts';
 export { GwNotificationElement } from './notification/notification.element.ts';
 export type { GwNotificationColor } from './notification/notification.element.ts';

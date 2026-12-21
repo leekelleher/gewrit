@@ -367,7 +367,7 @@ describe('gw-app', () => {
 
 	it('shows notifications in the notification host', async () => {
 		const app = await mount(new GwAppElement());
-		app.notifications.add(document.createElement('div'));
+		app.notifications.open(document.createElement('div'));
 		const host = app.shadowRoot!.querySelector('gw-notification-host')!;
 		await host.updateComplete;
 		expect(host.shadowRoot!.querySelectorAll('.item')).toHaveLength(1);

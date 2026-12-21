@@ -1,7 +1,6 @@
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwCommandApi, GwCommandContext, GwPaletteRow } from '../extension-registry/manifest-types.ts';
-import { GW_MODAL_MANAGER_CONTEXT } from '../app/modal-manager.ts';
-import { GwModalToken, openModal } from '../modal/open-modal.ts';
+import { findModal, GwModalToken, openModal } from '../modal/open-modal.ts';
 import type { GwCommandPaletteElement } from './palette.element.ts';
 
 /**
@@ -20,10 +19,7 @@ const PALETTE_MODAL = new GwModalToken<{ query: string }, GwPaletteRow>('Gw.Moda
  * does not give the focus back.
  */
 export async function openPalette(ctx: GwCommandContext, prefix: string): Promise<void> {
-	const open = ctx
-		.consume(GW_MODAL_MANAGER_CONTEXT)
-		.entries.get()
-		.find((entry) => entry.element.localName === 'gw-command-palette');
+	const open = findModal(ctx.host, PALETTE_MODAL.alias);
 	if (open) {
 		const palette = open.element as GwCommandPaletteElement;
 		if (palette.mode === prefix) open.close();

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from 'vites
 import type { GwModalManifest } from '../extension-registry/manifest-types.ts';
 import { GwAppElement } from '../app/app.element.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
-import { GwModalToken, openModal } from './open-modal.ts';
+import { findModal, GwModalToken, isModalOpen, openModal } from './open-modal.ts';
 import type { GwModalContext } from './open-modal.ts';
 
 interface TestModal extends HTMLElement {
@@ -115,5 +115,40 @@ describe('openModal', () => {
 		await expect(openModal(document.createElement('div'), CONFIRM, { question: '' })).rejects.toThrow(
 			'Nothing provides',
 		);
+	});
+});
+
+describe('isModalOpen', () => {
+	it('tells whether any modal is open, and whether the one with an alias is', async () => {
+		expect(isModalOpen(host)).toBe(false);
+		expect(isModalOpen(host, CONFIRM.alias)).toBe(false);
+		void openModal(host, CONFIRM, { question: '' });
+		await settle();
+		expect(isModalOpen(host)).toBe(true);
+		expect(isModalOpen(host, CONFIRM.alias)).toBe(true);
+		expect(isModalOpen(host, LIGHT.alias)).toBe(false);
+		open()[0]!.close();
+		expect(isModalOpen(host)).toBe(false);
+	});
+
+	it('counts a modal that was opened without an alias, as any modal only', () => {
+		app.modals.open(document.createElement('div'));
+		expect(isModalOpen(host)).toBe(true);
+		expect(isModalOpen(host, CONFIRM.alias)).toBe(false);
+	});
+
+	it('rejects when the host is outside the app', () => {
+		expect(() => isModalOpen(document.createElement('div'))).toThrow('Nothing provides');
+	});
+});
+
+describe('findModal', () => {
+	it('gives the newest open modal with the alias', async () => {
+		void openModal(host, CONFIRM, { question: 'first' });
+		await settle();
+		void openModal(host, CONFIRM, { question: 'second' });
+		await settle();
+		expect(findModal(host, CONFIRM.alias)).toBe(open()[1]);
+		expect(findModal(host, 'Missing')).toBeUndefined();
 	});
 });

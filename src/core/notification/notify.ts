@@ -26,7 +26,7 @@ export function showNotification(
 	element.message = data.message;
 	element.headline = data.headline;
 	if (data.color) element.color = data.color;
-	const handle = notifications.add(element, { duration });
+	const handle = notifications.open(element, { duration });
 	element.addEventListener('close', () => handle.close());
 	return handle;
 }

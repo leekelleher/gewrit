@@ -1,48 +1,36 @@
 import { createGwContext } from '../context/context.ts';
-import { State } from '../state/state.ts';
-import { deferred } from './overlay.ts';
-import type { GwOverlayHandle } from './overlay.ts';
+import { GwOverlayList } from './overlay.ts';
+import type { GwOverlayEntry, GwOverlayHandle } from './overlay.ts';
 
 /** `dialog` is centred. `top` is centred across, near the top. */
 export type GwModalLayout = 'dialog' | 'top';
 
 export interface GwModalOptions {
+	/** Default: `dialog`. */
 	layout?: GwModalLayout;
 	/** A click outside the modal closes it, as Escape does. Default: false. */
 	lightDismiss?: boolean;
 }
 
-export interface GwModalEntry {
-	readonly id: number;
+export interface GwModalEntry extends GwOverlayEntry {
 	readonly element: HTMLElement;
 	readonly layout: GwModalLayout;
 	readonly lightDismiss: boolean;
-	close(value?: unknown): void;
 }
 
 /** Holds the open modals. Modals stack: the last one opened is on top. */
 export class GwModalManager {
-	readonly entries = new State<readonly GwModalEntry[]>([]);
-	#nextId = 0;
+	readonly #list = new GwOverlayList<GwModalEntry>();
+
+	get entries() {
+		return this.#list.entries;
+	}
 
 	open<R = unknown>(
 		element: HTMLElement,
 		{ layout = 'dialog', lightDismiss = false }: GwModalOptions = {},
 	): GwOverlayHandle<R> {
-		const { promise, resolve } = deferred<R>();
-		const entry: GwModalEntry = {
-			id: ++this.#nextId,
-			element,
-			layout,
-			lightDismiss,
-			close: (value) => {
-				if (!this.entries.get().includes(entry)) return;
-				this.entries.set(this.entries.get().filter((other) => other !== entry));
-				resolve(value as R | undefined);
-			},
-		};
-		this.entries.set([...this.entries.get(), entry]);
-		return { close: entry.close, closed: promise };
+		return this.#list.open<R>({ element, layout, lightDismiss });
 	}
 }
 
