@@ -2,7 +2,7 @@ import type { GwAppElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as documentBrowser } from './index.ts';
+import { extensions as documents } from './index.ts';
 import { RECENT_KEY, RECENT_LIMIT, readRecent, remember } from './recent.ts';
 
 const stored = () => JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null');
@@ -97,7 +97,7 @@ describe('the recent entry point', () => {
 	let app: GwAppElement;
 
 	beforeEach(async () => {
-		app = await mountApp(...textarea, ...fakeStorage().extensions, ...documentBrowser);
+		app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
 		await app.entryPoints.start();
 		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	});

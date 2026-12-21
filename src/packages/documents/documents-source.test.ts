@@ -5,7 +5,7 @@ import type { FakeStorage } from '../test-utils.ts';
 import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import source from './documents-source.ts';
-import { extensions as documentBrowser } from './index.ts';
+import { extensions as documents } from './index.ts';
 import { RECENT_KEY } from './recent.ts';
 
 let app: GwAppElement;
@@ -15,7 +15,7 @@ let storage: FakeStorage;
 beforeEach(async () => {
 	localStorage.removeItem(RECENT_KEY);
 	storage = fakeStorage();
-	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
+	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;
 });

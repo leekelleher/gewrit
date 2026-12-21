@@ -38,10 +38,10 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 
 ## Phase 5: built-in extensions — done
 
-- Built-in packages load by URL, like any other package ([ADR 47](adr/0047-built-in-packages.md)): `textarea`, `markdown`, `theme`, `storage-http`, `storage-local` and `document-browser`.
+- Built-in packages load by URL, like any other package ([ADR 47](adr/0047-built-in-packages.md)): `textarea`, `markdown`, `theme`, `storage-http`, `storage-local` and `documents`.
 - `textarea` is the plain editor engine. The editor contract gained a selection setter, the engine's element and an edit mode ([ADR 49](adr/0049-editor-contract-additions.md)). `markdown` has Ctrl+B and Ctrl+I, indent, and lists that continue, ported from Scratchpad. Its keys were scoped to the editor ([ADR 48](adr/0048-keybinding-scope.md)), and use a condition since Phase 7.
 - The `storageProvider` type, with an HTTP and a browser provider ([ADR 51](adr/0051-storage-provider-type.md), [52](adr/0052-storage-http.md), [57](adr/0057-storage-local.md)), and a core document manager ([ADR 50](adr/0050-document-manager.md)).
-- `document-browser` has a drawer to browse and open documents, New and Save, the ids of new documents ([ADR 53](adr/0053-new-document-id.md)) and save conflicts ([ADR 54](adr/0054-save-conflicts.md)). Unsaved changes are guarded with a core `confirm()` ([ADR 55](adr/0055-confirm.md)).
+- `documents` has a drawer to browse and open documents, New and Save, the ids of new documents ([ADR 53](adr/0053-new-document-id.md)) and save conflicts ([ADR 54](adr/0054-save-conflicts.md)). Unsaved changes are guarded with a core `confirm()` ([ADR 55](adr/0055-confirm.md)).
 - `theme` toggles light and dark mode ([ADR 56](adr/0056-theme.md)). Built-in text is localized ([ADR 59](adr/0059-localized-text.md)).
 - The coverage gate covers the packages too ([ADR 58](adr/0058-coverage-gate-packages.md)).
 - Left for later, from the prototype: the URL hash (`#collection/id`), and a visible document name in the header. The page title shows the name and the unsaved marker.
@@ -100,11 +100,12 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - A command has a label and an icon, and the toolbar and menu items fall back to them ([ADR 81](adr/0081-command-label-and-icon.md)).
 - `GwCommandController` in core: the toolbar button and the menu entry share it ([ADR 82](adr/0082-command-controller.md)).
 - New type `paletteSource` and the `palette` package: `Mod+Shift+P` and `F1` list every command, `Mod+P` finds documents ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
-- `document-browser` remembers the documents that were opened last, and shows them first ([ADR 84](adr/0084-recent-documents.md)).
+- `documents` remembers the documents that were opened last, and shows them first ([ADR 84](adr/0084-recent-documents.md)).
 - The palette lists commands in the order of their manifests, and the ones chosen last first, in a group of their own ([ADR 85](adr/0085-palette-command-order-and-recents.md), [86](adr/0086-palette-groups.md)).
 - The palette sits near the top and closes on a click outside it: a `top` layout and `lightDismiss` for modals ([ADR 87](adr/0087-modal-top-layout-and-light-dismiss.md)).
 - The palette is the entry point: the document, theme and menu toolbar buttons are gone ([ADR 88](adr/0088-palette-is-the-entry-point.md)).
 - The document browser drawer is removed: the palette opens documents ([ADR 91](adr/0091-remove-the-document-browser.md)).
+- `document-browser` is now `documents` ([ADR 92](adr/0092-rename-document-browser-to-documents.md)).
 - The commands list starts with the recent documents ([ADR 90](adr/0090-recent-documents-in-the-commands-list.md)).
 - The `menu` package and the `menuItem` type are removed: the palette is the one list of commands ([ADR 89](adr/0089-remove-the-menu.md)).
 - Version 0.2.0 (Phases 1–10 are tagged 0.1.0).

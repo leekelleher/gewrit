@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
 import { fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as documentBrowser } from './index.ts';
+import { extensions as documents } from './index.ts';
 import { hashOf, parseHash } from './url-hash.entry.ts';
 
 const HELLO = '2026-09-02-hello-gewrit';
@@ -25,9 +25,9 @@ afterEach(async () => {
 	resetUrl();
 });
 
-/** Mount the app with the document browser, and run its entry points. */
+/** Mount the app with the documents package, and run its entry points. */
 async function boot(): Promise<GwEditorApi> {
-	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
+	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	await app.entryPoints.start();
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	return app.editor.current.get()!;
@@ -87,7 +87,7 @@ describe('the URL hash', () => {
 
 	it('waits for the engine before it opens the document', async () => {
 		location.hash = `#blog/${OLD}`;
-		app = await mountApp(...storage.extensions, ...documentBrowser);
+		app = await mountApp(...storage.extensions, ...documents);
 		await app.entryPoints.start();
 		await settle();
 		expect(state().id).toBeUndefined();

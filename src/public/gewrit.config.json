@@ -4,7 +4,7 @@
 		"packages/markdown.js",
 		"packages/theme.js",
 		"packages/storage-local.js",
-		"packages/document-browser.js",
+		"packages/documents.js",
 		"packages/utilities.js",
 		"packages/palette.js"
 	],

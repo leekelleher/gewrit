@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser';
 import type { FakeStorage } from '../test-utils.ts';
 import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as documentBrowser } from './index.ts';
+import { extensions as documents } from './index.ts';
 
 const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
 
@@ -14,7 +14,7 @@ let storage: FakeStorage;
 
 beforeEach(async () => {
 	storage = fakeStorage();
-	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
+	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	// The engine loads lazily.
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;

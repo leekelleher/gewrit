@@ -113,7 +113,7 @@ A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows th
 
 ### Header and footer items
 
-A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is a status line, so text that changes in a footer item is announced. Both honour `conditions`. The built-in `document-browser` package uses a header item for the name of the open document. Core uses a footer item for the pending chord, and gives it the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
+A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is a status line, so text that changes in a footer item is announced. Both honour `conditions`. The built-in `documents` package uses a header item for the name of the open document. Core uses a footer item for the pending chord, and gives it the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
 
 ### The command palette
 

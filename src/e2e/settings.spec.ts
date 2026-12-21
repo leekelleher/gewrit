@@ -35,7 +35,7 @@ test('storage-local reads its collections from the site settings', async ({ page
 	});
 	await openApp(
 		page,
-		['packages/textarea.js', 'packages/storage-local.js', 'packages/document-browser.js', 'packages/palette.js'],
+		['packages/textarea.js', 'packages/storage-local.js', 'packages/documents.js', 'packages/palette.js'],
 		{ 'storage-local.collections': 'drafts, ideas' },
 	);
 	await page.keyboard.press('ControlOrMeta+P');

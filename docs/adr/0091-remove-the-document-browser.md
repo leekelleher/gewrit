@@ -14,4 +14,4 @@ The terms that only the drawer used are removed, and `doc_browse` is now `doc_op
 
 ## Consequences
 
-There is one list of documents. A user cannot pick a collection from a select: they type its name. The palette lists the open document too, as the drawer did. The package keeps its name, `document-browser`: it still has the commands, the modals for Save as and conflicts, the URL, the recent documents and the document source. This amends ADR 88, which named `Mod+Shift+K`.
+There is one list of documents. A user cannot pick a collection from a select: they type its name. The palette lists the open document too, as the drawer did. ADR 92 renames the package to `documents`: it still has the commands, the modals for Save as and conflicts, the URL, the recent documents and the document source. This amends ADR 88, which named `Mod+Shift+K`.

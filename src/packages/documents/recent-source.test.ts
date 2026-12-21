@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
 import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as documentBrowser } from './index.ts';
+import { extensions as documents } from './index.ts';
 import { RECENT_KEY } from './recent.ts';
 import source from './recent-source.ts';
 
@@ -15,7 +15,7 @@ let storage: FakeStorage;
 beforeEach(async () => {
 	localStorage.removeItem(RECENT_KEY);
 	storage = fakeStorage();
-	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
+	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;
 });
@@ -35,7 +35,7 @@ const recent = (...ids: [string, string][]) =>
 
 describe('the recent documents source', () => {
 	it('is for the commands list, above the commands', () => {
-		const manifest = documentBrowser.find((entry) => entry.alias === 'Gw.PaletteSource.Documents.Recent');
+		const manifest = documents.find((entry) => entry.alias === 'Gw.PaletteSource.Documents.Recent');
 		expect(manifest).toMatchObject({ type: 'paletteSource', weight: 100, meta: { prefix: '>' } });
 	});
 

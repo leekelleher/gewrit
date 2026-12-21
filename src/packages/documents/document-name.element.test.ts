@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
 import { deepQuery, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as documentBrowser } from './index.ts';
+import { extensions as documents } from './index.ts';
 import type { GwDocumentNameElement } from './document-name.element.ts';
 
 let app: GwAppElement;
@@ -12,7 +12,7 @@ let storage: FakeStorage;
 
 beforeEach(async () => {
 	storage = fakeStorage();
-	app = await mountApp(...textarea, ...storage.extensions, ...documentBrowser);
+	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;
 });

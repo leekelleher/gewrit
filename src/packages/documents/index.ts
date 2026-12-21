@@ -3,7 +3,7 @@ import * as commands from './commands.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
 /** Open, create and save documents, through the storage provider of the app. The command palette lists them. */
-export const name = 'Document browser';
+export const name = 'Documents';
 
 const command = (
 	alias: string,
@@ -90,7 +90,7 @@ export const extensions: GwAnyManifest[] = [
 	{
 		type: 'localization',
 		alias: 'Gw.Localization.Document.En',
-		name: 'Document browser (English)',
+		name: 'Documents (English)',
 		meta: { culture: 'en' },
 		localizations: () => import('./localization/en.ts'),
 	},

@@ -1,8 +1,8 @@
 import { State } from '@gewrit/core';
 import type { GwAppElement, GwEditorApi, GwManifest, GwPaletteRow, GwPaletteSourceApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { extensions as documentBrowser } from '../document-browser/index.ts';
-import { RECENT_KEY } from '../document-browser/recent.ts';
+import { extensions as documents } from '../documents/index.ts';
+import { RECENT_KEY } from '../documents/recent.ts';
 import { fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as utilities } from '../utilities/index.ts';
@@ -37,7 +37,7 @@ beforeEach(async () => {
 	localStorage.removeItem(RECENT_KEY);
 	localStorage.removeItem(RECENT_COMMANDS_KEY);
 	localStorage.removeItem('gewrit:settings');
-	app = await mountApp(...textarea, ...utilities, ...fakeStorage().extensions, ...documentBrowser, ...palette);
+	app = await mountApp(...textarea, ...utilities, ...fakeStorage().extensions, ...documents, ...palette);
 	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
 	editor = app.editor.current.get()!;
 });
