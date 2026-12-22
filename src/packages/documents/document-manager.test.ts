@@ -2,6 +2,7 @@ import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry, State } from '@gewr
 import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwDocumentManager } from './document-manager.ts';
+import { documentKey, listDrafts, readDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
 import type { GwStorageProviderApi, GwStorageProviderManifest } from './storage.ts';
 
@@ -38,6 +39,11 @@ const manifest = (
 	weight?: number,
 ): GwStorageProviderManifest => ({ type: 'storageProvider', alias, name: alias, weight, api });
 
+const clearDrafts = () => {
+	sessionStorage.clear();
+	for (const key of Object.keys(localStorage)) if (key.startsWith('gewrit:draft:')) localStorage.removeItem(key);
+};
+
 describe('GwDocumentManager', () => {
 	let registry: GwExtensionRegistry;
 	let holder: GwEditorContext;
@@ -51,6 +57,7 @@ describe('GwDocumentManager', () => {
 	const siteTitle = document.title;
 
 	beforeEach(() => {
+		clearDrafts();
 		registry = new GwExtensionRegistry();
 		editor = fakeEditor();
 		holder = { current: new State<GwEditorApi | undefined>(editor) };
@@ -64,6 +71,7 @@ describe('GwDocumentManager', () => {
 
 	afterEach(() => {
 		manager.stop();
+		clearDrafts();
 		document.title = siteTitle;
 	});
 
@@ -324,13 +332,13 @@ describe('GwDocumentManager', () => {
 	});
 
 	describe('delete', () => {
-		it('deletes the open document with the version it was read at, and keeps its text as a document not saved', async () => {
+		it('deletes the open document with the version it was read at, and puts an empty new one in the editor', async () => {
 			await manager.open('blog', 'a');
 			await manager.delete();
 			expect(provider.delete).toHaveBeenCalledWith('blog', 'a', 'v1');
 			expect(manager.state.get()).toEqual({ collection: 'blog', baseline: '' });
-			expect(editor.getText()).toBe('Text of a');
-			expect(manager.dirty.get()).toBe(true);
+			expect(editor.getText()).toBe('');
+			expect(manager.dirty.get()).toBe(false);
 		});
 
 		it('skips the version check when it is forced', async () => {
@@ -367,6 +375,229 @@ describe('GwDocumentManager', () => {
 		});
 	});
 
+	describe('drafts', () => {
+		const KEY = documentKey('blog', 'a');
+		const only = () => listDrafts()[0];
+
+		it('keeps the changes of a saved document, with the version it was read at, until they are undone', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await vi.waitFor(() => expect(readDraft(KEY)).toMatchObject({ text: 'Changed', version: 'v1' }));
+			editor.setText('Text of a');
+			await vi.waitFor(() => expect(readDraft(KEY)).toBeUndefined());
+		});
+
+		it('keeps a new text under a key of its own, with its collection', async () => {
+			manager.newDocument('notes');
+			editor.setText('Fresh');
+			await vi.waitFor(() => expect(only()?.draft).toMatchObject({ text: 'Fresh', collection: 'notes' }));
+			expect(only()!.ref).toBeUndefined();
+			expect(only()!.draft.version).toBeUndefined();
+		});
+
+		it('writes at once when the page goes away', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			window.dispatchEvent(new Event('pagehide'));
+			expect(readDraft(KEY)?.text).toBe('Changed');
+		});
+
+		it('writes at once before another document takes its place', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			manager.newDocument('blog');
+			expect(readDraft(KEY)?.text).toBe('Changed');
+		});
+
+		it('writes what is left when it stops', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			manager.stop();
+			expect(readDraft(KEY)?.text).toBe('Changed');
+		});
+
+		it('leaves the draft of another tab alone while nothing was typed here', async () => {
+			await manager.open('blog', 'a');
+			writeDraft(KEY, { text: 'From another tab', time: 1, version: 'v1' });
+			window.dispatchEvent(new Event('pagehide'));
+			manager.newDocument('blog');
+			expect(readDraft(KEY)?.text).toBe('From another tab');
+		});
+
+		it('puts the draft on top of the document that it opens, and saves from its version', async () => {
+			writeDraft(KEY, { text: 'Draft', time: 1, version: 'v0' });
+			expect(await manager.open('blog', 'a')).toBe(true);
+			expect(editor.getText()).toBe('Draft');
+			expect(manager.state.get()).toMatchObject({ baseline: 'Text of a', version: 'v0' });
+			expect(manager.dirty.get()).toBe(true);
+			await manager.save();
+			expect(provider.save).toHaveBeenCalledWith('blog', 'a', 'Draft', 'v0');
+		});
+
+		it('drops a draft that says what is stored', async () => {
+			writeDraft(KEY, { text: 'Text of a', time: 1, version: 'v0' });
+			expect(await manager.open('blog', 'a')).toBe(false);
+			expect(manager.state.get().version).toBe('v1');
+			expect(readDraft(KEY)).toBeUndefined();
+		});
+
+		it('keeps the typed text when the open document is opened again', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			expect(await manager.open('blog', 'a')).toBe(true);
+			expect(editor.getText()).toBe('Changed');
+		});
+
+		it('opens the draft of a document that is gone as a new text', async () => {
+			writeDraft(KEY, { text: 'Draft', time: 1, version: 'v0' });
+			provider.read.mockRejectedValue(new GwStorageError('not-found', 'Gone'));
+			expect(await manager.open('blog', 'a')).toBe(true);
+			expect(editor.getText()).toBe('Draft');
+			expect(manager.state.get()).toEqual({ collection: 'blog', baseline: '' });
+			expect(readDraft(KEY)).toBeUndefined();
+			expect(only()?.draft.text).toBe('Draft');
+		});
+
+		it('fails to open a gone document that has no draft, and any other failure', async () => {
+			provider.read.mockRejectedValue(new GwStorageError('not-found', 'Gone'));
+			await expect(manager.open('blog', 'a')).rejects.toMatchObject({ kind: 'not-found' });
+			writeDraft(KEY, { text: 'Draft', time: 1, version: 'v0' });
+			provider.read.mockRejectedValue(new GwStorageError('failed', 'Down'));
+			await expect(manager.open('blog', 'a')).rejects.toMatchObject({ kind: 'failed' });
+			expect(manager.state.get()).toEqual({ baseline: '' });
+		});
+
+		it('drops the draft of a document that is saved', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await manager.save();
+			expect(readDraft(KEY)).toBeUndefined();
+		});
+
+		it('keeps what was typed while the save ran, on the new version', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			let release!: (saved: { version: string }) => void;
+			provider.save.mockReturnValue(new Promise((resolve) => (release = resolve)));
+			const done = manager.save();
+			await vi.waitFor(() => expect(provider.save).toHaveBeenCalled());
+			editor.setText('Changed more');
+			release({ version: 'v2' });
+			await done;
+			expect(readDraft(KEY)).toMatchObject({ text: 'Changed more', version: 'v2' });
+		});
+
+		it('drops the saved draft when another document was opened while the save ran', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			let release!: (saved: { version: string }) => void;
+			provider.save.mockReturnValue(new Promise((resolve) => (release = resolve)));
+			const done = manager.save();
+			await vi.waitFor(() => expect(provider.save).toHaveBeenCalled());
+			manager.newDocument('blog');
+			release({ version: 'v2' });
+			await done;
+			expect(readDraft(KEY)).toBeUndefined();
+		});
+
+		it('drops the draft of a new text that is saved', async () => {
+			manager.newDocument('blog');
+			editor.setText('Fresh');
+			await manager.save({ id: 'fresh' });
+			expect(listDrafts()).toEqual([]);
+		});
+
+		it('drops the draft of a document that is deleted', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await manager.delete();
+			expect(listDrafts()).toEqual([]);
+			expect(editor.getText()).toBe('');
+		});
+
+		it('goes back to the saved text when the changes are discarded', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await manager.discard();
+			expect(editor.getText()).toBe('Text of a');
+			expect(manager.dirty.get()).toBe(false);
+			expect(listDrafts()).toEqual([]);
+		});
+
+		it('empties a new text when it is discarded', async () => {
+			manager.newDocument('blog');
+			editor.setText('Fresh');
+			await manager.discard();
+			expect(editor.getText()).toBe('');
+			expect(listDrafts()).toEqual([]);
+		});
+
+		describe('resume', () => {
+			const OLD = 'gewrit:draft:new:old';
+			const NEWER = 'gewrit:draft:new:newer';
+			beforeEach(() => {
+				writeDraft(OLD, { text: 'Old', time: 1, collection: 'notes' });
+				writeDraft(NEWER, { text: 'Newer', time: 2 });
+			});
+
+			it('opens the newest new text in a tab that has none of its own', () => {
+				expect(manager.resume()).toBe(true);
+				expect(editor.getText()).toBe('Newer');
+				expect(manager.dirty.get()).toBe(true);
+			});
+
+			it('opens the text of the tab after a reload', () => {
+				sessionStorage.setItem('gewrit:draft', OLD);
+				expect(manager.resume()).toBe(true);
+				expect(editor.getText()).toBe('Old');
+				expect(manager.state.get()).toEqual({ collection: 'notes', baseline: '' });
+			});
+
+			it('stays empty when the new text of the tab was empty', () => {
+				sessionStorage.setItem('gewrit:draft', 'gewrit:draft:new:empty');
+				expect(manager.resume()).toBe(false);
+				expect(editor.getText()).toBe('');
+			});
+
+			it('opens the draft that it is asked for, and goes on writing to it', async () => {
+				expect(manager.resume(OLD)).toBe(true);
+				editor.setText('Old and more');
+				await vi.waitFor(() => expect(readDraft(OLD)?.text).toBe('Old and more'));
+				expect(manager.resume('gewrit:draft:new:none')).toBe(false);
+			});
+
+			it('does not replace a text that was typed already', () => {
+				editor.setText('Typed before the start');
+				expect(manager.resume()).toBe(false);
+				expect(editor.getText()).toBe('Typed before the start');
+			});
+
+			it('finds nothing without drafts', () => {
+				clearDrafts();
+				expect(manager.resume()).toBe(false);
+			});
+		});
+
+		it('asks the browser to keep the page only while a draft cannot be written', async () => {
+			const leave = () => {
+				const event = new Event('beforeunload', { cancelable: true });
+				window.dispatchEvent(event);
+				return event.defaultPrevented;
+			};
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			expect(leave()).toBe(false);
+			const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+				throw new Error('full');
+			});
+			editor.setText('Changed more');
+			expect(leave()).toBe(true);
+			full.mockRestore();
+			editor.setText('Changed again');
+			expect(leave()).toBe(false);
+		});
+	});
+
 	describe('the page', () => {
 		it('names the document in the title, and marks unsaved changes', async () => {
 			expect(document.title).toBe(siteTitle);
@@ -381,18 +612,6 @@ describe('GwDocumentManager', () => {
 			expect(document.title).toBe(siteTitle);
 			editor.setText('Hello');
 			expect(document.title).toBe(`● A new one — ${siteTitle}`);
-		});
-
-		it('asks the browser to confirm before the page closes with unsaved changes', async () => {
-			const clean = new Event('beforeunload', { cancelable: true });
-			window.dispatchEvent(clean);
-			expect(clean.defaultPrevented).toBe(false);
-
-			await manager.open('blog', 'a');
-			editor.setText('Changed');
-			const dirty = new Event('beforeunload', { cancelable: true });
-			window.dispatchEvent(dirty);
-			expect(dirty.defaultPrevented).toBe(true);
 		});
 
 		it('lets go of the page when it stops', async () => {

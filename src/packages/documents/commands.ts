@@ -1,15 +1,32 @@
 import { confirm, editorCommand, isModalOpen, openModal, openPalette, peek } from '@gewrit/core';
 import type { GwCommandApi } from '@gewrit/core';
-import { discardUnsaved, report, startNewDocument } from './actions.ts';
+import { report, startNewDocument } from './actions.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 import type { SaveAsData } from './tokens.ts';
 import { GW_DOCUMENT_CONTEXT, GwStorageError } from '@gewrit/documents';
 import type { GwDocumentManager } from '@gewrit/documents';
 
-/** Start an empty document. */
-export const newDocument = editorCommand(async (editor, { host, consume }) => {
+/** Start an empty document. What was not saved stays as a draft. */
+export const newDocument = editorCommand((editor, { consume }) => {
+	startNewDocument(consume(GW_DOCUMENT_CONTEXT), editor);
+});
+
+/** Go back to the saved text, after the user confirms: the changes are then gone for good. */
+export const discard = editorCommand(async (editor, { host, consume }) => {
 	const documents = consume(GW_DOCUMENT_CONTEXT);
-	if (await discardUnsaved(host, documents)) startNewDocument(documents, editor);
+	const confirmed = await confirm(host, {
+		headline: '#doc_discard_headline',
+		message: '#doc_discard_message',
+		confirmLabel: '#doc_discard',
+		color: 'danger',
+	});
+	if (!confirmed) return;
+	try {
+		await documents.discard();
+	} catch (error) {
+		report(host, error);
+	}
+	editor.focus();
 });
 
 /** The documents that are being saved. A second Save would start from the same version, and fail. */
@@ -24,7 +41,7 @@ export const save = editorCommand(async (_editor, { host, consume }) => {
 	if (isModalOpen(host)) return;
 	const documents = consume(GW_DOCUMENT_CONTEXT);
 	if (saving.has(documents)) return;
-	const { collection, id } = documents.state.get();
+	const { id } = documents.state.get();
 
 	saving.add(documents);
 	try {
@@ -33,7 +50,7 @@ export const save = editorCommand(async (_editor, { host, consume }) => {
 		} else if (!documents.dirty.get()) {
 			peek(host, { message: '#doc_no_changes' });
 			return;
-		} else if (!(await saveExisting(host, documents, collection!, id))) {
+		} else if (!(await saveExisting(host, documents))) {
 			return;
 		}
 		peek(host, { message: '#doc_saved', color: 'positive' });
@@ -45,12 +62,7 @@ export const save = editorCommand(async (_editor, { host, consume }) => {
 });
 
 /** Resolves to false when the user changed their mind, or took the other version. */
-async function saveExisting(
-	host: HTMLElement,
-	documents: GwDocumentManager,
-	collection: string,
-	id: string,
-): Promise<boolean> {
+async function saveExisting(host: HTMLElement, documents: GwDocumentManager): Promise<boolean> {
 	try {
 		await documents.save();
 		return true;
@@ -62,7 +74,7 @@ async function saveExisting(
 		await documents.save({ force: true });
 		return true;
 	}
-	if (choice === 'reload') await documents.open(collection, id);
+	if (choice === 'reload') await documents.discard();
 	return false;
 }
 

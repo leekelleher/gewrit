@@ -149,4 +149,7 @@ export function fakeStorage(): FakeStorage {
 /** Remove the apps added with `mountApp()`. Call it in `afterEach`. */
 export function unmountApps(): void {
 	for (const app of document.querySelectorAll('gw-app')) app.remove();
+	// An app writes its drafts when it goes. They are not for the next test.
+	sessionStorage.clear();
+	for (const key of Object.keys(localStorage)) if (key.startsWith('gewrit:draft:')) localStorage.removeItem(key);
 }

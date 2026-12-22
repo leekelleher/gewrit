@@ -61,16 +61,16 @@ test.describe('the URL', () => {
 		await expect(editor(page)).toHaveValue(/Hello, Gewrit/);
 	});
 
-	test('Back with unsaved changes asks first, and Cancel keeps them', async ({ page }) => {
+	test('Back with unsaved changes switches, and Forward brings them back', async ({ page }) => {
 		await boot(page);
 		await open(page, OLD);
 		await open(page, HELLO);
 		await editor(page).click();
 		await page.keyboard.type('mine ');
 		await page.evaluate(() => history.back());
-		await page.getByRole('button', { name: 'Cancel' }).click();
-		await expect(page).toHaveURL(new RegExp(`#blog/${HELLO}$`));
-		await expect(editor(page)).toHaveValue(/mine $/);
+		await expect(editor(page)).toHaveValue(/An old post/);
+		await page.evaluate(() => history.forward());
+		await expect(editor(page)).toHaveValue(/mine /);
 	});
 });
 

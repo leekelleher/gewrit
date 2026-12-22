@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
 import { documentsOf, fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
+import { writeDraft } from './drafts.ts';
 import { extensions as documents } from './index.ts';
 import { hashOf, parseHash } from './url-hash.entry.ts';
 
@@ -34,18 +35,8 @@ async function boot(): Promise<GwEditorApi> {
 }
 
 const state = () => documentsOf(app).state.get();
+const statuses = () => app.notifications.statuses.get().map((entry) => entry.data.message);
 const toasts = () => app.notifications.entries.get().map((entry) => entry.element as GwNotificationElement);
-
-/** Press the button of the confirm modal that is open. */
-async function answerConfirm(button: 'confirm' | 'cancel') {
-	const confirm = await vi.waitFor(() => {
-		const entry = app.modals.entries.get().find((e) => e.element.localName === 'gw-confirm-modal');
-		expect(entry).toBeDefined();
-		return entry!.element;
-	});
-	await vi.waitFor(() => expect(confirm.shadowRoot!.querySelector(`button.${button}`)).not.toBeNull());
-	confirm.shadowRoot!.querySelector<HTMLElement>(`button.${button}`)!.click();
-}
 
 describe('parseHash', () => {
 	it('reads the collection and the id', () => {
@@ -153,27 +144,34 @@ describe('the URL hash', () => {
 		expect(state().collection).toBe('blog');
 	});
 
-	it('asks before it drops unsaved changes, and goes on when the user agrees', async () => {
+	it('switches without asking, and brings the draft back with a message', async () => {
 		const editor = await boot();
 		await documentsOf(app).open('blog', HELLO);
 		await documentsOf(app).open('blog', OLD);
 		editor.setText('changed');
 		history.back();
-		await answerConfirm('confirm');
 		await vi.waitFor(() => expect(state().id).toBe(HELLO));
-		expect(editor.getText()).not.toBe('changed');
+		expect(app.modals.entries.get()).toHaveLength(0);
+		history.forward();
+		await vi.waitFor(() => expect(editor.getText()).toBe('changed'));
+		expect(statuses()).toContain('#doc_restored');
 	});
 
-	it('keeps the document and puts the hash back when the user cancels', async () => {
+	it('brings back the new text of the tab when Back lands on no hash', async () => {
 		const editor = await boot();
+		editor.setText('A new text');
 		await documentsOf(app).open('blog', HELLO);
-		await documentsOf(app).open('blog', OLD);
-		editor.setText('changed');
 		history.back();
-		await answerConfirm('cancel');
-		await vi.waitFor(() => expect(location.hash).toBe(`#blog/${OLD}`));
-		expect(state().id).toBe(OLD);
-		expect(editor.getText()).toBe('changed');
+		await vi.waitFor(() => expect(editor.getText()).toBe('A new text'));
+		expect(state().id).toBeUndefined();
+	});
+
+	it('puts the newest new text in a fresh tab, and says so', async () => {
+		writeDraft('gewrit:draft:new:x', { text: 'Left behind', time: 1 });
+		const editor = await boot();
+		await vi.waitFor(() => expect(editor.getText()).toBe('Left behind'));
+		expect(statuses()).toContain('#doc_restored');
+		expect(location.hash).toBe('');
 	});
 
 	it('reports a document that cannot be opened, and puts the hash back', async () => {

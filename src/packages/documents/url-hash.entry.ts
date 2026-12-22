@@ -1,6 +1,6 @@
 import { GW_EDITOR_CONTEXT } from '@gewrit/core';
 import type { GwEntryPointApi, Unsubscribe } from '@gewrit/core';
-import { discardUnsaved, report, startNewDocument } from './actions.ts';
+import { report, sayRestored, startNewDocument } from './actions.ts';
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 import type { GwDocumentState } from '@gewrit/documents';
 
@@ -37,8 +37,8 @@ const urlOf = (state: GwDocumentState): string => `${location.pathname}${locatio
 
 /**
  * Keeps the hash of the URL and the open document the same. A document that is opened or first saved adds a history
- * entry, so Back and Forward switch documents. A link or a reload with a hash opens that document. Unsaved changes
- * are asked about first; when the user keeps them, the hash goes back to the open document.
+ * entry, so Back and Forward switch documents. A link or a reload with a hash opens that document. Without one, the
+ * new text that was not saved comes back. Unsaved changes are kept as drafts, so nothing is asked.
  */
 const entry: GwEntryPointApi = {
 	onInit({ consume }) {
@@ -56,9 +56,11 @@ const entry: GwEntryPointApi = {
 			if (!editor || matches(target, documents.state.get())) return;
 			// A message and a question need an element inside the app. The engine is one.
 			const host = editor.element;
-			if (target.kind === 'invalid' || !(await discardUnsaved(host, documents))) return restore();
+			if (target.kind === 'invalid') return restore();
 			try {
-				if (target.kind === 'open') await documents.open(target.collection, target.id);
+				if (target.kind === 'open') {
+					if (await documents.open(target.collection, target.id)) sayRestored(host);
+				} else if (documents.resume()) sayRestored(host);
 				else startNewDocument(documents, editor);
 			} catch (error) {
 				report(host, error);
@@ -82,12 +84,12 @@ const entry: GwEntryPointApi = {
 				});
 			}
 			const target = parseHash(location.hash);
-			if (target.kind === 'open') {
-				try {
-					await documents.open(target.collection, target.id);
-				} catch (error) {
-					report(editors.current.get()!.element, error);
-				}
+			try {
+				const restored =
+					target.kind === 'open' ? await documents.open(target.collection, target.id) : documents.resume();
+				if (restored) sayRestored(editors.current.get()!.element);
+			} catch (error) {
+				report(editors.current.get()!.element, error);
 			}
 			if (stopped) return;
 			// A hash that did not open, or that makes no sense, must not stay in the URL.

@@ -1,4 +1,4 @@
-import { confirm, stay } from '@gewrit/core';
+import { peek, stay } from '@gewrit/core';
 import type { GwEditorApi } from '@gewrit/core';
 import type { DocumentRef } from './tokens.ts';
 import { GwStorageError } from '@gewrit/documents';
@@ -13,26 +13,17 @@ export function report(host: HTMLElement, error: unknown): void {
 	stay(host, { message: messageOf(error), color: 'danger' });
 }
 
-/** Can the unsaved changes go? There is nothing to ask when there are none. */
-export async function discardUnsaved(host: HTMLElement, documents: GwDocumentManager): Promise<boolean> {
-	if (!documents.dirty.get()) return true;
-	return confirm(host, {
-		headline: '#doc_discard_headline',
-		message: '#doc_discard_message',
-		confirmLabel: '#doc_discard',
-		color: 'danger',
-	});
-}
+/** Say that unsaved text came back. */
+export const sayRestored = (host: HTMLElement): void => void peek(host, { message: '#doc_restored' });
 
-/** Open a document in the editor. Unsaved changes are asked about first. A failure is reported. */
+/** Open a document in the editor, with its draft. A failure is reported. */
 export async function openDocument(
 	host: HTMLElement,
 	documents: GwDocumentManager,
 	{ collection, id }: DocumentRef,
 ): Promise<void> {
-	if (!(await discardUnsaved(host, documents))) return;
 	try {
-		await documents.open(collection, id);
+		if (await documents.open(collection, id)) sayRestored(host);
 	} catch (error) {
 		report(host, error);
 	}

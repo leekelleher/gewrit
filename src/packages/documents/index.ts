@@ -7,6 +7,8 @@ export const name = 'Documents';
 
 /** True while the document that is open is a saved one. */
 const SAVED_CONDITION = 'Gw.Condition.Document.Saved';
+/** True while the text has changes that are not saved. */
+const DIRTY_CONDITION = 'Gw.Condition.Document.Dirty';
 
 const command = (
 	alias: string,
@@ -54,6 +56,14 @@ export const extensions: GwAnyManifest[] = [
 	command('Open', 'Open document', 'openDocument', '#doc_open', 'search'),
 	// Only while a saved document is open: there is nothing to delete in a new one.
 	command('Delete', 'Delete document', 'deleteDocument', '#doc_delete', 'trash', [{ alias: SAVED_CONDITION }]),
+	// Only while there is something to discard.
+	command('Discard', 'Discard changes', 'discard', '#doc_discard_changes', 'undo', [{ alias: DIRTY_CONDITION }]),
+	{
+		type: 'condition',
+		alias: DIRTY_CONDITION,
+		name: 'Document changed',
+		api: () => import('./dirty.condition.ts'),
+	},
 	{
 		type: 'condition',
 		alias: SAVED_CONDITION,

@@ -5,6 +5,7 @@ import type { FakeStorage } from '../test-utils.ts';
 import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import source from './documents-source.ts';
+import { documentKey, listDrafts, writeDraft } from './drafts.ts';
 import { extensions as documents } from './index.ts';
 import { RECENT_KEY } from './recent.ts';
 
@@ -67,6 +68,37 @@ describe('the documents source', () => {
 		]);
 	});
 
+	it('starts with a group of the documents and new texts that have a draft', async () => {
+		writeDraft(documentKey('notes', 'scratch'), { text: 'changed', time: 1, version: '1' });
+		writeDraft('gewrit:draft:new:x', { text: '\n# My heading\nmore', time: 2 });
+		writeDraft('gewrit:draft:new:y', { text: '   ', time: 0 });
+		writeDraft(documentKey('blog', 'gone'), { text: 'x', time: 3, version: '1' });
+		const list = await rows();
+		const unsaved = list.filter((row) => row.group === '#doc_unsaved_group');
+		expect(list.slice(0, unsaved.length)).toEqual(unsaved);
+		expect(unsaved.map((row) => [row.label, row.detail])).toEqual([
+			['gone', 'blog/gone'],
+			['My heading', undefined],
+			['scratch', 'notes/scratch'],
+			['#doc_new', undefined],
+		]);
+		expect(list.filter((row) => row.detail === 'notes/scratch')).toHaveLength(1);
+	});
+
+	it('leaves the open document out of that group', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		editor.setText('changed');
+		window.dispatchEvent(new Event('pagehide'));
+		expect((await rows()).filter((row) => row.group === '#doc_unsaved_group')).toEqual([]);
+	});
+
+	it('opens a new text of that group', async () => {
+		writeDraft('gewrit:draft:new:x', { text: 'Left behind', time: 1 });
+		const [row] = await rows();
+		await row!.run(ctx());
+		expect(editor.getText()).toBe('Left behind');
+	});
+
 	it('opens the document of a row', async () => {
 		const row = (await rows())[2]!;
 		await row.run(ctx());
@@ -82,19 +114,20 @@ describe('the documents source', () => {
 		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
-	it('asks before it throws unsaved changes away, and opens nothing when the user cancels', async () => {
+	it('opens another document without asking, and keeps the unsaved text as a draft', async () => {
 		editor.setText('Precious text');
-		const done = (await rows())[2]!.run(ctx());
-		const confirm = await vi.waitFor(() => {
-			const entry = app.modals.entries.get().find((e) => e.element.localName === 'gw-confirm-modal');
-			expect(entry).toBeDefined();
-			return entry!.element;
-		});
-		await vi.waitFor(() => expect(confirm.shadowRoot!.querySelector('button.cancel')).not.toBeNull());
-		confirm.shadowRoot!.querySelector<HTMLElement>('button.cancel')!.click();
-		await done;
-		expect(editor.getText()).toBe('Precious text');
-		expect(documentsOf(app).state.get().id).toBeUndefined();
+		await (await rows())[2]!.run(ctx());
+		expect(app.modals.entries.get()).toHaveLength(0);
+		expect(documentsOf(app).state.get().id).toBeDefined();
+		expect(listDrafts().map((entry) => entry.draft.text)).toEqual(['Precious text']);
+	});
+
+	it('says so when a row brings a draft back', async () => {
+		writeDraft(documentKey('notes', 'scratch'), { text: 'changed', time: 1, version: '1' });
+		const [row] = await rows();
+		await row!.run(ctx());
+		expect(editor.getText()).toBe('changed');
+		expect(app.notifications.statuses.get().map((entry) => entry.data.message)).toContain('#doc_restored');
 	});
 
 	it('fails when the storage does', async () => {

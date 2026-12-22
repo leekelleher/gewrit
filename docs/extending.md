@@ -288,7 +288,9 @@ A provider that cannot delete documents throws `GwStorageError('failed', …)` f
 
 Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../src/packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 
-Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)`, with the token from `@gewrit/documents`, gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()` and `save()` ([ADR 50](adr/0050-document-manager.md)).
+Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)`, with the token from `@gewrit/documents`, gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()`, `save()`, `delete()`, `discard()` and `resume()` ([ADR 50](adr/0050-document-manager.md)).
+
+Text that is not saved is kept as a draft in the browser, and comes back without a question. So `open()` and `newDocument()` lose nothing, and a caller does not have to ask first. `open()` resolves to `true` when it restored a draft, and `resume()` brings back a new text ([ADR 109](adr/0109-drafts.md)).
 
 ### Settings
 

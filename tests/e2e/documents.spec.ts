@@ -83,17 +83,19 @@ test('starts an empty document, and asks for a filename to save it', async ({ pa
 	await expect(page).toHaveTitle('just-a-note — Gewrit');
 });
 
-test('asks before it throws unsaved changes away', async ({ page }) => {
+test('keeps unsaved text, and asks only before it is discarded', async ({ page }) => {
 	await page.keyboard.type('Precious text');
 	await runCommand(page, 'New document');
-	const dialog = page.getByRole('dialog');
-	await expect(dialog.getByText('Discard your unsaved changes?')).toBeVisible();
-	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-	await dialog.getByRole('button', { name: 'Cancel' }).click();
-	await expect(editor(page)).toHaveValue('Precious text');
+	await expect(editor(page)).toHaveValue('');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 
-	await runCommand(page, 'New document');
-	await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
+	await page.reload();
+	await expect(editor(page)).toHaveValue('');
+	await editor(page).fill('Other text');
+	await runCommand(page, 'Discard changes');
+	const dialog = page.getByRole('dialog');
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await dialog.getByRole('button', { name: 'Discard' }).click();
 	await expect(editor(page)).toHaveValue('');
 });
 

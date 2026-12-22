@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import type { FakeStorage } from '../test-utils.ts';
 import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
+import { listDrafts } from './drafts.ts';
 import { extensions as documents } from './index.ts';
 
 const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
@@ -65,17 +66,12 @@ describe('New', () => {
 		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
-	it('asks before it throws unsaved changes away', async () => {
+	it('starts another text without asking, and keeps the draft', async () => {
 		editor.setText('My unsaved text');
-		const first = run('New');
-		await answerConfirm('cancel');
-		await first;
-		expect(editor.getText()).toBe('My unsaved text');
-
-		const second = run('New');
-		await answerConfirm('confirm');
-		await second;
+		await run('New');
+		expect(app.modals.entries.get()).toHaveLength(0);
 		expect(editor.getText()).toBe('');
+		expect(listDrafts().map((entry) => entry.draft.text)).toEqual(['My unsaved text']);
 	});
 
 	it('does nothing without an editor', async () => {
@@ -308,6 +304,47 @@ describe('Save', () => {
 			expect(documentsOf(app).dirty.get()).toBe(true);
 			expect(toasts()).toHaveLength(0);
 		});
+	});
+});
+
+describe('Discard changes', () => {
+	it('is only there while the text has unsaved changes', async () => {
+		const seen: boolean[] = [];
+		const stop = app.commands
+			.isAvailable('Gw.Command.Document.Discard', editor.element)
+			.subscribe((value) => seen.push(value));
+		await vi.waitFor(() => expect(seen.at(-1)).toBe(false));
+		editor.setText('A change');
+		await vi.waitFor(() => expect(seen.at(-1)).toBe(true));
+		stop();
+	});
+
+	it('asks, and then goes back to the saved text', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		const saved = editor.getText();
+		editor.setText('A change');
+		const first = run('Discard');
+		await answerConfirm('cancel');
+		await first;
+		expect(editor.getText()).toBe('A change');
+
+		const second = run('Discard');
+		await answerConfirm('confirm');
+		await second;
+		expect(editor.getText()).toBe(saved);
+		expect(listDrafts()).toEqual([]);
+	});
+
+	it('reports a document that cannot be read again, with the saved text in the editor', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		const saved = editor.getText();
+		editor.setText('A change');
+		storage.failing = true;
+		const done = run('Discard');
+		await answerConfirm('confirm');
+		await done;
+		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
+		expect(editor.getText()).toBe(saved);
 	});
 });
 

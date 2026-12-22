@@ -1,6 +1,6 @@
 # 71. The document is in the URL hash
 
-Status: accepted (18-12-2026)
+Status: accepted (18-12-2026). ADR 109 drops the question before a switch: drafts keep the text.
 
 ## Context
 
