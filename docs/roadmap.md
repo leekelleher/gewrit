@@ -129,19 +129,33 @@ The app was reviewed as a whole.
 
 **Exit:** the end-to-end tests cover the palette (`palette`), the palette source of the greeter (`settings`), the deletion of a document (`documents`) and an axe check of the palette (`accessibility`). Version 0.3.0.
 
+## Phase 12: a pure shell — done
+
+- The core is an editor shell. The document manager, the storage contract, the `storageProvider` type, the page title and the unload guard are in the `documents` package, which shares them as `@gewrit/documents` ([ADR 107](adr/0107-pure-shell.md)).
+- New type `context`: a package provides a shared API of its own ([ADR 106](adr/0106-context-type.md)).
+- Documents are plain text. A new document is empty, and the user types its filename. The blog template and both front matter parsers are gone ([ADR 108](adr/0108-plain-text-documents.md)).
+- Unsaved text is kept as drafts, and no switch asks a question ([ADR 109](adr/0109-drafts.md)).
+- Tabs with the same text stay in step ([ADR 110](adr/0110-tabs-in-step.md)).
+- A failed package or a broken configuration shows on the page ([ADR 104](adr/0104-start-up-failures.md)), and settings follow a change in another tab ([ADR 105](adr/0105-settings-in-two-tabs.md)).
+
+**Exit:** the end-to-end tests cover drafts (`drafts`), two tabs (`tabs`) and the start-up failures (`failures`). Version 0.4.0.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
 
-| #   | Phase                                                                                                                                                  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 12  | A pure shell: documents and storage move out of the core to `@gewrit/documents`, plain text documents, drafts, tabs in step, visible start-up failures |
-| 13  | A front matter editor, media upload, custom schemas. Front matter is parsed in three places until then                                                 |
-| 14  | A PHP server package: a `storageProvider` package and its PHP server                                                                                   |
-| 15  | Using Gewrit on leekelleher.com                                                                                                                        |
-| 16  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel                                                |
+| #   | Phase                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 13  | A front matter editor, media upload, custom schemas. Front matter returns in a package of its own, with the template and the filename made from it |
+| 14  | A PHP server package: a `storageProvider` package and its PHP server                                                                               |
+| 15  | Using Gewrit on leekelleher.com                                                                                                                    |
+| 16  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel                                            |
 
 ## Later (to assess)
 
 - A settings screen that renders the `setting` manifests.
 - A pass over the `gw-command-palette` element and the footer by hand with a screen reader (NVDA or Narrator). The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).
+- Backup and import of all documents, from the palette. `storage-local` keeps them in one browser only, so clearing the site data loses them.
+- Offline use and install: a service worker, a web app manifest and `navigator.storage.persist()`.
+- Fewer concepts: `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
+- The size of the documentation.

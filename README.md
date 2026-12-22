@@ -1,12 +1,12 @@
 # Gewrit
 
-An extensible editor shell. The core is an empty toolbar, a command palette and an extension system. Everything else is an extension: the text editor, Markdown, utilities and storage.
+An extensible editor shell. The core is an empty toolbar, a command palette and an extension system. It is an editor shell: everything else is an extension, such as the text editor, Markdown, utilities, documents and storage.
 
-> **Status: early.** Phase 11 (the command palette) is done, and a consistency pass followed it (version 0.3.0): a Markdown editor that opens and saves documents on a server (or in the browser), and runs every command from a palette. The architecture is not yet stable, and Phase 12 is in progress. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 12 (a pure shell) is done (version 0.4.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 
-- **A static client.** HTML, CSS and JavaScript only. The server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. Without one, documents stay in the browser.
+- **A static client.** HTML, CSS and JavaScript only. A server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. The built-in one keeps documents in the browser.
 - **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
 - **Minimal UI.** A full-window editor with a small toolbar at the top right, and a command palette, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
 
