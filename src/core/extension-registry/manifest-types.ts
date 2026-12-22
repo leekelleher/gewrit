@@ -146,6 +146,26 @@ export interface GwStorageProviderManifest extends GwManifest {
 	api: () => Promise<{ default: GwStorageProviderFactory }>;
 }
 
+/** What a context factory gives: the token, its value, and how to clean up when the app disconnects. */
+export interface GwProvidedContext<T = unknown> {
+	context: GwContext<string, T>;
+	value: T;
+	stop?(): void;
+}
+
+/** Makes the value of a context. It runs once, and it can read the contexts that exist already. */
+export type GwContextFactory = (ctx: GwHostContext) => GwProvidedContext;
+
+/**
+ * A context that a package provides to the whole app. The app creates them when it boots, after all packages
+ * registered and before the entry points run, highest weight first. One that registers later is ignored.
+ * A consumer in an element must pass `subscribe: true`: the element can exist before the context does.
+ */
+export interface GwContextManifest extends GwManifest {
+	type: 'context';
+	api: () => Promise<{ default: GwContextFactory }>;
+}
+
 /** The part of the registry that an entry point can use. What it registers goes away when the entry point does. */
 export type GwEntryPointRegistry = Pick<
 	GwExtensionRegistry,
@@ -218,6 +238,7 @@ export interface GwLocalizationManifest extends GwManifest {
 export interface GwManifestTypes {
 	command: GwCommandManifest;
 	condition: GwConditionManifest;
+	context: GwContextManifest;
 	editor: GwEditorManifest;
 	entryPoint: GwEntryPointManifest;
 	footerItem: GwFooterItemManifest;

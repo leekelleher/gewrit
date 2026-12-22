@@ -74,6 +74,7 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | `localization`    | Terms for one culture        | `meta: { culture }`, `localizations: () => import(…)` |
 | `storageProvider` | Where documents are kept     | `api: () => import(…)`, default export is a factory   |
 | `setting`         | A value to configure         | `meta: { key, valueType, default, scope, options? }`  |
+| `context`         | A shared API of a package    | `api: () => import(…)`, default export is a factory   |
 | `entryPoint`      | Code that runs at boot       | `api: () => import(…)`, default export `{ onInit }`   |
 
 ### Commands
@@ -315,6 +316,24 @@ An `entryPoint` runs code when the app starts, after all packages registered. It
 ```
 
 `registry` has `register`, `registerMany`, `unregister`, `get` and `byType`. What you register goes away when your entry point manifest is unregistered, after your cleanup ran. The app waits for all entry points before it shows the page, so keep them quick. One that throws is reported with a notification, and the app starts anyway ([ADR 60](adr/0060-entry-point.md)).
+
+### Contexts of your own
+
+A `context` shares one API of a package with everything inside the app. Its module's default export is a factory. It gets the same context as a command, and returns the token, the value and, optionally, a cleanup ([ADR 106](adr/0106-context-type.md)):
+
+```js
+{ type: 'context', alias: 'My.Context.Clock', name: 'Clock', api: () => import('./clock-context.js') }
+
+// clock-context.js
+import { CLOCK_CONTEXT } from './clock.js'; // createGwContext('My.Context.Clock')
+export default ({ consume }) => ({ context: CLOCK_CONTEXT, value: createClock(), stop: () => {} });
+```
+
+The app creates contexts when it boots, after all packages registered and before the entry points run, highest `weight` first, so a later one can read an earlier one. One that registers later is ignored. A context can be provided once. Elements can exist before the contexts do, so consume with `subscribe: true`:
+
+```js
+new ContextConsumer(this, { context: CLOCK_CONTEXT, subscribe: true, callback: (clock) => {} });
+```
 
 ### Localization
 

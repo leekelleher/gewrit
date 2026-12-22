@@ -20,6 +20,7 @@ export async function mountApp(...extensions: GwManifest[]): Promise<GwAppElemen
 	const app = new GwAppElement();
 	document.body.append(app);
 	app.registry.registerMany(extensions);
+	await app.startContexts();
 	await app.updateComplete;
 	await settle();
 	return app;

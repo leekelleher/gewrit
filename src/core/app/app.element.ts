@@ -1,3 +1,4 @@
+import { ContextRoot } from '@lit/context';
 import { css, html, LitElement } from 'lit';
 import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts';
 import { GW_KEYBINDINGS_CONTEXT, GwKeybindingsController } from '../commands/keybindings.controller.ts';
@@ -9,7 +10,7 @@ import { GwEntryPointsManager } from '../entry-points/entry-points.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwHostContext } from '../extension-registry/manifest-types.ts';
+import type { GwContextManifest, GwHostContext } from '../extension-registry/manifest-types.ts';
 import '../extension-slot/extension-slot.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
@@ -22,6 +23,10 @@ import '../modal/modal-host.element.ts';
 import '../notification/notification-host.element.ts';
 import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from '../modal/modal-manager.ts';
 import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from '../notification/notification-manager.ts';
+
+// A consumer can ask for the context of a package before the package provides it. This keeps such requests until a
+// provider arrives. It sits above the app: on the app it would also keep the requests that the app answers itself.
+new ContextRoot().attach(document.documentElement);
 
 /**
  * The app shell. It owns the registry, the commands and the overlay managers, and provides them as contexts.
@@ -65,14 +70,9 @@ export class GwAppElement extends LitElement {
 	);
 
 	/** Runs the `entryPoint` extensions. The boot code starts it, after the packages registered. */
-	readonly entryPoints = new GwEntryPointsManager(this.registry, this.#context, (manifest, error) => {
-		console.error(`The entry point "${manifest.alias}" failed.`, error);
-		showNotification(this.notifications, {
-			headline: '#gw_entry_point_failed',
-			message: manifest.name,
-			color: 'danger',
-		});
-	});
+	readonly entryPoints = new GwEntryPointsManager(this.registry, this.#context, (manifest, error) =>
+		this.#reportFailure('entry point', manifest, error),
+	);
 
 	static override styles = css`
 		:host {
@@ -238,9 +238,40 @@ export class GwAppElement extends LitElement {
 	}
 
 	#booted = false;
+	/** The `context` manifests that were created, or that failed. */
+	readonly #contexts = new Set<GwContextManifest>();
+	readonly #contextStops: (() => void)[] = [];
+
+	/** Create the contexts of the registered `context` extensions. The boot does this. */
+	async startContexts(): Promise<void> {
+		for (const manifest of this.registry.byType('context').get()) {
+			if (this.#contexts.has(manifest)) continue;
+			this.#contexts.add(manifest);
+			try {
+				const { context, value, stop } = (await manifest.api()).default(this.#context);
+				if (this.#provided.has(context)) {
+					stop?.();
+					throw new Error(`The context "${String(context)}" is provided already.`);
+				}
+				this.#provide(context, value);
+				if (stop) this.#contextStops.push(stop);
+			} catch (error) {
+				this.#reportFailure('context', manifest, error);
+			}
+		}
+	}
+
+	#reportFailure(what: string, manifest: { alias: string; name: string }, error: unknown): void {
+		console.error(`The ${what} "${manifest.alias}" failed.`, error);
+		showNotification(this.notifications, {
+			headline: '#gw_entry_point_failed',
+			message: manifest.name,
+			color: 'danger',
+		});
+	}
 
 	/**
-	 * Start the app from its config: the settings, then the packages, then the entry points. Setting `config` last
+	 * Start the app from its config: the settings, then the packages, the contexts and the entry points. Setting `config` last
 	 * tells the page that boot is done. An app boots once.
 	 */
 	async boot(config: GewritConfig): Promise<void> {
@@ -250,6 +281,14 @@ export class GwAppElement extends LitElement {
 		this.settings.configure(config.settings);
 		await loadPackages(this.registry, config.packages, (which) => {
 			showNotification(this.notifications, { headline: '#gw_package_failed', message: which, color: 'danger' });
+		});
+		await this.startContexts();
+		this.registry.byType('context').subscribe((manifests) => {
+			for (const manifest of manifests) {
+				if (this.#contexts.has(manifest)) continue;
+				this.#contexts.add(manifest);
+				console.warn(`The context "${manifest.alias}" registered after boot. It is ignored.`);
+			}
 		});
 		// Wait for the entry points, so the page does not show before they ran (the theme, for example).
 		await this.entryPoints.start();
@@ -271,6 +310,7 @@ export class GwAppElement extends LitElement {
 		super.disconnectedCallback();
 		this.documents.stop();
 		this.settings.stop();
+		for (const stop of this.#contextStops.splice(0)) stop();
 	}
 
 	override render() {
