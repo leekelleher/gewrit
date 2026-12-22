@@ -159,3 +159,4 @@ Each phase gets its own planning session when it starts.
 - Offline use and install: a service worker, a web app manifest and `navigator.storage.persist()`.
 - Fewer concepts: `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
 - The size of the documentation.
+- A workspace with several inputs, such as a form. `GW_EDITOR_CONTEXT` then means the focused input, and the document manager needs a contract of its own for the content of the document: today it reads the active editor as the whole text.
