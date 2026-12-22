@@ -7,5 +7,6 @@ playwright-report/
 .vitest/
 *.tsbuildinfo
 .env.local
+*.local.md
 .DS_Store
 .claude/settings.local.json
