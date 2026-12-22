@@ -2,13 +2,13 @@ import { ContextConsumer, GwLocalizeController } from '@gewrit/core';
 import type { GwModalContext } from '@gewrit/core';
 import { html, LitElement, nothing } from 'lit';
 import { modalStyles } from './styles.ts';
-import type { DocumentRef } from './tokens.ts';
+import type { DocumentRef, SaveAsData } from './tokens.ts';
 import { GW_DOCUMENT_CONTEXT, isDocumentId } from '@gewrit/documents';
 import type { GwCollection } from '@gewrit/documents';
 
 /**
- * The content of the "Save as" dialog, which a new document needs for its first save: a collection and an id.
- * It gets `.data` (`{ collection?, id }`, the first guess) and `.modal` from `openModal()`.
+ * The content of the "Save as" dialog, which a new document needs for its first save: a collection and a filename.
+ * It gets `.data` (`SaveAsData`) and `.modal` from `openModal()`.
  */
 export class GwDocumentSaveAsElement extends LitElement {
 	static override properties = {
@@ -20,7 +20,7 @@ export class GwDocumentSaveAsElement extends LitElement {
 
 	static override styles = modalStyles;
 
-	declare data: { collection?: string; id: string };
+	declare data: SaveAsData;
 	declare modal?: GwModalContext<DocumentRef>;
 	declare _collections: GwCollection[];
 	declare _invalid: boolean;
@@ -45,7 +45,7 @@ export class GwDocumentSaveAsElement extends LitElement {
 		});
 	}
 
-	// The dialog is already open when the first render is done. Start in the id, selected, for the user to change.
+	// The dialog is already open when the first render is done. Start in the filename, selected, for the user to change.
 	protected override firstUpdated(): void {
 		this.renderRoot.querySelector<HTMLInputElement>('input')?.select();
 	}
@@ -62,6 +62,12 @@ export class GwDocumentSaveAsElement extends LitElement {
 		this.modal?.close({ collection, id });
 	}
 
+	/** The term that says what is wrong with the filename, if anything is. */
+	get #error(): string | undefined {
+		if (this._invalid) return 'doc_id_invalid';
+		return this.data.taken ? 'doc_id_taken' : undefined;
+	}
+
 	protected override render() {
 		return html`
 			<form @submit=${this.#submit}>
@@ -74,7 +80,7 @@ export class GwDocumentSaveAsElement extends LitElement {
 				</select>
 				<label for="id">${this.#localize.term('doc_id')}</label>
 				<input id="id" name="id" required autocomplete="off" spellcheck="false" .value=${this.data.id} />
-				${this._invalid ? html`<p class="error" role="alert">${this.#localize.term('doc_id_invalid')}</p>` : nothing}
+				${this.#error ? html`<p class="error" role="alert">${this.#localize.term(this.#error)}</p>` : nothing}
 				<div class="buttons">
 					<button type="button" @click=${() => this.modal?.close()}>${this.#localize.term('gw_cancel')}</button>
 					<button type="submit">${this.#localize.term('doc_save')}</button>

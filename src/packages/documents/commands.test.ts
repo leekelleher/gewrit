@@ -50,11 +50,10 @@ const statuses = () => app.notifications.statuses.get().map((entry) => entry.dat
 const serverDocument = (collection: string, id: string) => storage.store.get(collection)!.get(id);
 
 describe('New', () => {
-	it('starts a document with front matter, and the caret after "title: "', async () => {
+	it('starts an empty document, with the focus in the editor', async () => {
+		await documentsOf(app).open('notes', 'scratch');
 		await run('New');
-		const text = editor.getText();
-		expect(text).toMatch(/^---\ntitle: \ndate: \d{4}-\d{2}-\d{2}\nslug: \ntags: \n---\n\n$/);
-		expect(editor.getSelection()).toEqual({ start: 11, end: 11 });
+		expect(editor.getText()).toBe('');
 		expect(editor.element.shadowRoot!.activeElement).not.toBeNull();
 		expect(documentsOf(app).dirty.get()).toBe(false);
 	});
@@ -76,7 +75,7 @@ describe('New', () => {
 		const second = run('New');
 		await answerConfirm('confirm');
 		await second;
-		expect(editor.getText()).toContain('title: ');
+		expect(editor.getText()).toBe('');
 	});
 
 	it('does nothing without an editor', async () => {
@@ -111,50 +110,33 @@ describe('Save', () => {
 		await vi.waitFor(() => expect(serverDocument('notes', 'scratch')!.text).toBe('Changed text'));
 	});
 
-	it('creates a new document with the id from its front matter, and writes the slug into the text', async () => {
-		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
-		await run('New');
-		editor.setText('---\ntitle: My new post\ndate: 2026-12-12\nslug: \ntags: \n---\n\nHello.');
-		editor.setSelection(60, 60);
-		await run('Save');
-		const created = serverDocument('blog', '2026-12-12-my-new-post');
-		expect(created?.text).toBe('---\ntitle: My new post\ndate: 2026-12-12\nslug: my-new-post\ntags: \n---\n\nHello.');
-		expect(editor.getText()).toBe(created!.text);
-		expect(editor.getSelection()).toEqual({ start: 60 + 'my-new-post'.length, end: 60 + 'my-new-post'.length });
-		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'blog', id: '2026-12-12-my-new-post' });
-		expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
-	});
+	const field = (dialog: Element) => dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!;
 
-	it('keeps the caret where it was when it is before the slug', async () => {
-		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
-		await run('New');
-		editor.setText('---\ntitle: My new post\ndate: 2026-12-12\nslug: \n---\n');
-		editor.setSelection(5, 9);
-		await run('Save');
-		expect(editor.getSelection()).toEqual({ start: 5, end: 9 });
-	});
+	/** Answer the "Save as" dialog: type a filename, and choose a collection. */
+	async function saveAs(id: string, collection?: string) {
+		const dialog = await modal('gw-document-save-as');
+		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelectorAll('option')).toHaveLength(2));
+		field(dialog).value = id;
+		if (collection) dialog.shadowRoot!.querySelector<HTMLSelectElement>('#collection')!.value = collection;
+		click(dialog, 'button[type=submit]');
+		return dialog;
+	}
 
-	it('creates a new document when the front matter has the slug already', async () => {
-		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
-		await run('New');
-		editor.setText('---\ntitle: T\ndate: 2026-12-12\nslug: given\n---\n');
-		await run('Save');
-		expect(serverDocument('blog', '2026-12-12-given')).toBeDefined();
-	});
-
-	it('asks for a collection and an id when the front matter has none', async () => {
-		editor.setText('Just a note\nwith two lines');
+	it('asks for a collection and a filename, and leaves the text as it is', async () => {
+		const text = '---\ntitle: My post\ndate: 2026-12-12\nslug: \n---\n';
+		editor.setText(text);
 		const done = run('Save');
 		const dialog = await modal('gw-document-save-as');
 		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelectorAll('option')).toHaveLength(2));
-		expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('just-a-note');
-		expect(dialog.shadowRoot!.activeElement).toBe(dialog.shadowRoot!.querySelector('#id'));
-
-		dialog.shadowRoot!.querySelector<HTMLSelectElement>('#collection')!.value = 'notes';
-		click(dialog, 'button[type=submit]');
+		expect(field(dialog).value).toBe('');
+		expect(dialog.shadowRoot!.activeElement).toBe(field(dialog));
+		expect(dialog.shadowRoot!.querySelector('label[for=id]')!.textContent).toBe('Filename');
+		await saveAs('my-post', 'notes');
 		await done;
-		expect(serverDocument('notes', 'just-a-note')?.text).toBe('Just a note\nwith two lines');
-		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes', id: 'just-a-note' });
+		expect(serverDocument('notes', 'my-post')?.text).toBe(text);
+		expect(editor.getText()).toBe(text);
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes', id: 'my-post' });
+		expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
 	});
 
 	it('suggests the collection of the new document', async () => {
@@ -168,11 +150,34 @@ describe('Save', () => {
 		);
 	});
 
-	it('asks when the front matter has a date and a title, but the collection is not known', async () => {
-		editor.setText('---\ntitle: Hello\ndate: 2026-12-12\nslug: \n---\n');
-		void run('Save');
+	it('asks again when the filename is taken, and says why', async () => {
+		editor.setText('A note');
+		const done = run('Save');
+		await saveAs('scratch', 'notes');
+		await vi.waitFor(async () => {
+			const again = await modal('gw-document-save-as');
+			expect(again.shadowRoot!.querySelector('.error')?.textContent).toContain('already');
+			expect(field(again).value).toBe('scratch');
+			expect(again.shadowRoot!.querySelector<HTMLSelectElement>('#collection')!.value).toBe('notes');
+		});
+		expect(toasts()).toHaveLength(0);
+		await saveAs('another', 'notes');
+		await done;
+		expect(serverDocument('notes', 'another')?.text).toBe('A note');
+		expect(serverDocument('notes', 'scratch')!.version).toBe(1);
+	});
+
+	it('reports a failed create of a new document, and does not ask again', async () => {
+		editor.setText('A note');
+		const done = run('Save');
 		const dialog = await modal('gw-document-save-as');
-		expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('2026-12-12-hello');
+		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelectorAll('option')).toHaveLength(2));
+		storage.failing = true;
+		await saveAs('fine');
+		await done;
+		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
+		expect(app.modals.entries.get()).toHaveLength(0);
+		expect(editor.getText()).toBe('A note');
 	});
 
 	it('does not save when the user cancels the question', async () => {
@@ -213,41 +218,6 @@ describe('Save', () => {
 		expect(app.modals.entries.get()).toHaveLength(1);
 	});
 
-	it('asks for another id when the one from the front matter is taken, and keeps the text', async () => {
-		await documentsOf(app).open('notes', 'scratch');
-		await run('New');
-		const text = '---\ntitle: T\ndate: 2008-03-09\nslug: an-old-post\n---\n';
-		documentsOf(app).newDocument('blog', text);
-		const done = run('Save');
-		const dialog = await modal('gw-document-save-as');
-		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelector('form')).not.toBeNull());
-		expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('2008-03-09-an-old-post');
-		expect(documentsOf(app).state.get().id).toBeUndefined();
-		expect(editor.getText()).toBe(text);
-
-		const id = dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!;
-		id.value = '2008-03-09-another';
-		id.dispatchEvent(new Event('input'));
-		click(dialog, 'button[type=submit]');
-		await done;
-		expect(serverDocument('blog', '2008-03-09-another')?.text).toBe(text);
-		expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
-	});
-
-	it('says so when the user gives an id that is taken as well', async () => {
-		await documentsOf(app).open('notes', 'scratch');
-		await run('New');
-		documentsOf(app).newDocument('blog', '---\ntitle: T\ndate: 2008-03-09\nslug: an-old-post\n---\n');
-		const done = run('Save');
-		const dialog = await modal('gw-document-save-as');
-		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelector('form')).not.toBeNull());
-		click(dialog, 'button[type=submit]');
-		await done;
-		expect(toasts()[0]).toMatchObject({ color: 'danger' });
-		expect(toasts()[0]!.message).toContain('already exists');
-		expect(documentsOf(app).state.get().id).toBeUndefined();
-	});
-
 	it('does not save twice when it runs again before the first save is done', async () => {
 		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
@@ -263,36 +233,6 @@ describe('Save', () => {
 		expect(serverDocument('notes', 'scratch')).toMatchObject({ text: 'Changed again', version: 3 });
 	});
 
-	it('writes the slug into the text when the user keeps the id that came from the title', async () => {
-		editor.setText('---\ntitle: My new post\ndate: 2026-12-12\nslug: \n---\n');
-		const done = run('Save');
-		const dialog = await modal('gw-document-save-as');
-		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelectorAll('option')).toHaveLength(2));
-		expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('2026-12-12-my-new-post');
-		dialog.shadowRoot!.querySelector<HTMLSelectElement>('#collection')!.value = 'blog';
-		click(dialog, 'button[type=submit]');
-		await done;
-		const text = '---\ntitle: My new post\ndate: 2026-12-12\nslug: my-new-post\n---\n';
-		expect(serverDocument('blog', '2026-12-12-my-new-post')?.text).toBe(text);
-		expect(editor.getText()).toBe(text);
-	});
-
-	it('leaves the text alone when the user chooses another id than the one from the title', async () => {
-		const text = '---\ntitle: My new post\ndate: 2026-12-12\nslug: \n---\n';
-		editor.setText(text);
-		const done = run('Save');
-		const dialog = await modal('gw-document-save-as');
-		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelectorAll('option')).toHaveLength(2));
-		const id = dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!;
-		id.value = 'something-else';
-		id.dispatchEvent(new Event('input'));
-		dialog.shadowRoot!.querySelector<HTMLSelectElement>('#collection')!.value = 'blog';
-		click(dialog, 'button[type=submit]');
-		await done;
-		expect(serverDocument('blog', 'something-else')?.text).toBe(text);
-		expect(editor.getText()).toBe(text);
-	});
-
 	it('says so when the server cannot be reached, and keeps the changes', async () => {
 		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
@@ -300,18 +240,6 @@ describe('Save', () => {
 		await run('Save');
 		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
 		expect(documentsOf(app).dirty.get()).toBe(true);
-	});
-
-	it('reports a failed create of a new document, and does not ask for another id', async () => {
-		await documentsOf(app).open('notes', 'scratch');
-		await run('New');
-		const text = '---\ntitle: T\ndate: 2026-12-12\nslug: given\n---\n';
-		documentsOf(app).newDocument('blog', text);
-		storage.failing = true;
-		await run('Save');
-		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
-		expect(app.modals.entries.get()).toHaveLength(0);
-		expect(editor.getText()).toBe(text);
 	});
 
 	it('reports an error that is not a storage error, and logs it', async () => {
@@ -406,7 +334,7 @@ describe('Delete', () => {
 		expect(serverDocument('notes', 'scratch')).toBeUndefined();
 		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes' });
 		expect(documentsOf(app).state.get().id).toBeUndefined();
-		expect(editor.getText()).toContain('title: ');
+		expect(editor.getText()).toBe('');
 		expect(statuses()[0]).toMatchObject({ message: '#doc_deleted', color: 'positive' });
 		expect(toasts()).toHaveLength(0);
 	});

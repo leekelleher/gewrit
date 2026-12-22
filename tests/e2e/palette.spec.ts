@@ -75,7 +75,6 @@ test('Mod+P lists the documents, and opens the one that matches the words that a
 	await page.keyboard.press('ControlOrMeta+P');
 	await expect(search(page)).toHaveValue('');
 	await expect(options(page)).toHaveCount(4);
-	await expect(options(page).first()).toContainText('Hello, Gewrit');
 	await expect(options(page).first()).toContainText('blog/2026-09-02-hello-gewrit');
 
 	await search(page).fill('blog old');
@@ -126,7 +125,7 @@ test('a command from the palette that opens a dialog works', async ({ page }) =>
 	await search(page).fill('>save');
 	await expect(options(page)).toHaveCount(1);
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Id' })).toHaveValue('just-a-note');
+	await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Filename' })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });

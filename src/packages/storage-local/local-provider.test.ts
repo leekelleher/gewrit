@@ -75,29 +75,13 @@ describe('storage-local', () => {
 		expect(localStorage.getItem('gewrit:local:notes/idea')).toBe('{"text":"An idea","version":1}');
 	});
 
-	it('lists the documents of a collection, newest first, with titles and dates', async () => {
-		expect(await api.list('blog')).toEqual([]);
-		await api.create('blog', '2025-01-15-b', '---\ntitle: "Second"\ndate: 2025-01-15\n---\n');
-		await api.create('blog', '2026-09-02-a', '---\ntitle: First\n---\n');
-		await api.create('blog', 'dated-by-front-matter', '---\ndate: 2024-05-06T10:00\n---\n');
-		await api.create('blog', 'plain', 'No front matter');
+	it('lists the ids of the documents of a collection, newest first', async () => {
+		await api.create('blog', '2025-01-15-b', '---\ntitle: "Second"\n---\n');
+		await api.create('blog', '2026-09-02-a', 'Some text');
+		await api.create('blog', 'plain', '');
 		await api.create('notes', 'other-collection', 'Not in blog');
 		localStorage.setItem('unrelated', 'x');
-		expect(await api.list('blog')).toEqual([
-			{ id: 'plain', title: '' },
-			{ id: 'dated-by-front-matter', title: '', date: '2024-05-06' },
-			{ id: '2026-09-02-a', title: 'First', date: '2026-09-02' },
-			{ id: '2025-01-15-b', title: 'Second', date: '2025-01-15' },
-		]);
-	});
-
-	it('takes the title and the date from the front matter only', async () => {
-		await api.create('notes', 'body', 'Some text\ntitle: TODO\ndate: 2020-02-02\n');
-		await api.create('notes', 'fenced', '---\ntitle: Real\n---\ntitle: Body\n');
-		expect(await api.list('notes')).toEqual([
-			{ id: 'fenced', title: 'Real' },
-			{ id: 'body', title: '' },
-		]);
+		expect(await api.list('blog')).toEqual([{ id: 'plain' }, { id: '2026-09-02-a' }, { id: '2025-01-15-b' }]);
 	});
 
 	it('skips damaged entries in a list, and rejects a read of one', async () => {
@@ -105,7 +89,7 @@ describe('storage-local', () => {
 		localStorage.setItem('gewrit:local:notes/bad-json', 'not json');
 		localStorage.setItem('gewrit:local:notes/bad-shape', '{"text":1,"version":"x"}');
 		localStorage.setItem('gewrit:local:notes/null', 'null');
-		expect(await api.list('notes')).toEqual([{ id: 'fine', title: '' }]);
+		expect(await api.list('notes')).toEqual([{ id: 'fine' }]);
 		for (const id of ['bad-json', 'bad-shape', 'null']) {
 			await expect(api.read('notes', id)).rejects.toMatchObject({ kind: 'failed' });
 		}

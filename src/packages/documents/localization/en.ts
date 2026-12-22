@@ -16,7 +16,8 @@ export default {
 	doc_discard_message: 'Discard your unsaved changes?',
 	doc_discard: 'Discard',
 	doc_save_as: 'Save as',
-	doc_id: 'Id',
+	doc_id: 'Filename',
+	doc_id_taken: 'A document with this filename already exists.',
 	doc_id_invalid: 'Use letters, digits, dot, underscore and hyphen. Start with a letter or digit.',
 	doc_conflict_headline: 'The document changed',
 	doc_conflict_message:

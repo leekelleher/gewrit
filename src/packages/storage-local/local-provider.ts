@@ -64,17 +64,6 @@ function writeEntry(collection: string, id: string, entry: Entry): void {
 	}
 }
 
-/** A field of the front matter at the start of the text. */
-function field(text: string, name: string): string {
-	const block = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text)?.[1] ?? '';
-	return block.match(new RegExp(`^${name}:[ \\t]*(.*?)[ \\t]*$`, 'm'))?.[1]?.replace(/^["']|["']$/g, '') ?? '';
-}
-
-function summarise(id: string, text: string): GwDocumentSummary {
-	const date = id.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? field(text, 'date').match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-	return { id, title: field(text, 'title'), ...(date ? { date } : {}) };
-}
-
 const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 	async collections() {
 		return collections.map((c) => ({ ...c }));
@@ -89,7 +78,8 @@ const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 			if (!name?.startsWith(prefix)) continue;
 			const id = name.slice(prefix.length);
 			try {
-				summaries.push(summarise(id, (readEntry(collection, id) as Entry).text));
+				readEntry(collection, id);
+				summaries.push({ id });
 			} catch {
 				// A damaged entry is not a document. The others are still there.
 			}

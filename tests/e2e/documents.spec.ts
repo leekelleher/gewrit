@@ -57,31 +57,26 @@ test('marks unsaved changes in the title, and saves with Ctrl+S', async ({ page 
 	await expect(page.getByText('No changes to save.')).toBeVisible();
 });
 
-test('creates a document with the id from its front matter', async ({ page }) => {
+test('starts an empty document, and asks for a filename to save it', async ({ page }) => {
 	await open(page, '2008-03-09-an-old-post');
 	await runCommand(page, 'New document');
-	await expect(editor(page)).toHaveValue(/^---\ntitle: \ndate: \d{4}-\d{2}-\d{2}\nslug: \ntags: \n---\n\n$/);
-	await page.keyboard.type('My new post');
-	await page.keyboard.press('ControlOrMeta+S');
-	await expect(page.getByText('Saved.')).toBeVisible();
-	await expect(editor(page)).toHaveValue(/slug: my-new-post\n/);
-	expect(await storedIds(page, 'blog')).toEqual(
-		expect.arrayContaining([expect.stringMatching(/^\d{4}-\d{2}-\d{2}-my-new-post$/)]),
-	);
-});
-
-test('asks for a collection and an id when there is no front matter', async ({ page }) => {
+	await expect(editor(page)).toHaveValue('');
 	await page.keyboard.type('Just a note');
 	await page.keyboard.press('ControlOrMeta+S');
-	const dialog = page.getByRole('dialog');
-	await expect(dialog.getByRole('textbox', { name: 'Id' })).toHaveValue('just-a-note');
 
-	await dialog.getByRole('textbox', { name: 'Id' }).fill('not valid!');
+	const dialog = page.getByRole('dialog');
+	const filename = dialog.getByRole('textbox', { name: 'Filename' });
+	await expect(filename).toHaveValue('');
+	await filename.fill('not valid!');
 	await dialog.getByRole('button', { name: 'Save' }).click();
-	await expect(dialog.getByRole('alert')).toBeVisible();
+	await expect(dialog.getByRole('alert')).toContainText('Use letters');
 
 	await dialog.getByRole('combobox', { name: 'Collection' }).selectOption('notes');
-	await dialog.getByRole('textbox', { name: 'Id' }).fill('just-a-note');
+	await filename.fill('scratch');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog.getByRole('alert')).toContainText('already exists');
+
+	await filename.fill('just-a-note');
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Saved.')).toBeVisible();
 	expect(await storedIds(page, 'notes')).toContain('just-a-note');
@@ -99,7 +94,7 @@ test('asks before it throws unsaved changes away', async ({ page }) => {
 
 	await runCommand(page, 'New document');
 	await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
-	await expect(editor(page)).toHaveValue(/^---\ntitle: /);
+	await expect(editor(page)).toHaveValue('');
 });
 
 test('asks what to do when the document changed in the storage', async ({ page }) => {
@@ -131,7 +126,8 @@ test('deletes the open document from the palette, after a question, and starts a
 	await page.getByRole('combobox').fill('>delete');
 	await expect(page.getByRole('option')).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('combobox')).toHaveCount(0);
+	// Not the combobox: a closed dialog hides it before its close event removes the palette.
+	await expect(page.locator('gw-modal-host dialog')).toHaveCount(0);
 
 	await open(page, OLD);
 	await expect(page).toHaveURL(new RegExp(`#blog/${OLD}$`));
@@ -149,7 +145,7 @@ test('deletes the open document from the palette, after a question, and starts a
 	await expect(page.locator('gw-status')).toContainText('Deleted.');
 	expect(await storedIds(page, 'blog')).not.toContain(OLD);
 	await expect(page).toHaveURL(/\/$/);
-	await expect(editor(page)).toHaveValue(/^---\ntitle: /);
+	await expect(editor(page)).toHaveValue('');
 	await expect(editor(page)).toBeFocused();
 
 	// The document is gone from the list too.

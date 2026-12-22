@@ -1,6 +1,5 @@
 import { confirm, stay } from '@gewrit/core';
 import type { GwEditorApi } from '@gewrit/core';
-import { newDocumentTemplate } from './front-matter.ts';
 import type { DocumentRef } from './tokens.ts';
 import { GwStorageError } from '@gewrit/documents';
 import type { GwDocumentManager } from '@gewrit/documents';
@@ -39,10 +38,8 @@ export async function openDocument(
 	}
 }
 
-/** Put a new document in the editor, with front matter for today. It stays in the collection of the open one. */
+/** Put an empty document in the editor. It stays in the collection of the open one. */
 export function startNewDocument(documents: GwDocumentManager, editor: GwEditorApi): void {
-	const { text, caret } = newDocumentTemplate(new Date().toLocaleDateString('en-CA'));
-	documents.newDocument(documents.state.get().collection, text);
-	editor.setSelection(caret, caret);
+	documents.newDocument(documents.state.get().collection);
 	editor.focus();
 }

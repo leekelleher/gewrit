@@ -7,7 +7,7 @@ export const sameDocument = (a: DocumentRef, b: Partial<DocumentRef>): boolean =
 	a.collection === b.collection && a.id === b.id;
 
 /** A palette row for a document: its title (or id), where it is, and a click that opens it. */
-export const documentRow = (ref: DocumentRef, title: string, group?: string): GwPaletteRow => ({
+export const documentRow = (ref: DocumentRef, title: string | undefined, group?: string): GwPaletteRow => ({
 	label: title || ref.id,
 	detail: `${ref.collection}/${ref.id}`,
 	icon: 'file',

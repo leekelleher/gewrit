@@ -1,6 +1,6 @@
 # 53. The id of a new document
 
-Status: accepted (12-12-2026)
+Status: superseded by ADR 108 (22-12-2026)
 
 ## Context
 

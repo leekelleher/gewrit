@@ -31,10 +31,8 @@ export interface GwCollection {
 /** A line in the list of documents. */
 export interface GwDocumentSummary {
 	id: string;
-	/** Empty when the document has no title. */
-	title: string;
-	/** `YYYY-MM-DD`, when the document has a date. */
-	date?: string;
+	/** For providers that have one. Without it, a list shows the id. */
+	title?: string;
 }
 
 export interface GwStoredDocument {

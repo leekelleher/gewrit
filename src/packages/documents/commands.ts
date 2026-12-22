@@ -1,12 +1,12 @@
-import { applyEdit, confirm, editorCommand, isModalOpen, openModal, openPalette, peek } from '@gewrit/core';
-import type { GwCommandApi, GwEditorApi, GwHostContext } from '@gewrit/core';
+import { confirm, editorCommand, isModalOpen, openModal, openPalette, peek } from '@gewrit/core';
+import type { GwCommandApi } from '@gewrit/core';
 import { discardUnsaved, report, startNewDocument } from './actions.ts';
-import { deriveId, suggestId } from './front-matter.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
+import type { SaveAsData } from './tokens.ts';
 import { GW_DOCUMENT_CONTEXT, GwStorageError } from '@gewrit/documents';
 import type { GwDocumentManager } from '@gewrit/documents';
 
-/** Start a new document, with front matter for today. */
+/** Start an empty document. */
 export const newDocument = editorCommand(async (editor, { host, consume }) => {
 	const documents = consume(GW_DOCUMENT_CONTEXT);
 	if (await discardUnsaved(host, documents)) startNewDocument(documents, editor);
@@ -16,11 +16,10 @@ export const newDocument = editorCommand(async (editor, { host, consume }) => {
 const saving = new WeakSet<GwDocumentManager>();
 
 /**
- * Save the document. A new one needs a collection and an id: the front matter gives the id (`date` and `slug`), and
- * when it cannot, the user is asked. A document that changed on the server since it was read asks what to do.
+ * Save the document. For a new one, the user is asked for a collection and a filename. A document that changed on the
+ * server since it was read asks what to do.
  */
-export const save = editorCommand(async (editor, ctx) => {
-	const { host, consume } = ctx;
+export const save = editorCommand(async (_editor, { host, consume }) => {
 	// A dialog that is open has its own Save. Do not stack another one.
 	if (isModalOpen(host)) return;
 	const documents = consume(GW_DOCUMENT_CONTEXT);
@@ -30,7 +29,7 @@ export const save = editorCommand(async (editor, ctx) => {
 	saving.add(documents);
 	try {
 		if (id === undefined) {
-			if (!(await saveNew(ctx, editor, documents))) return;
+			if (!(await saveNew(host, documents))) return;
 		} else if (!documents.dirty.get()) {
 			peek(host, { message: '#doc_no_changes' });
 			return;
@@ -67,30 +66,21 @@ async function saveExisting(
 	return false;
 }
 
-async function saveNew({ host }: GwHostContext, editor: GwEditorApi, documents: GwDocumentManager): Promise<boolean> {
-	const text = editor.getText();
-	const derived = deriveId(text);
-	const { collection } = documents.state.get();
-	let slug = derived?.edit;
-
-	if (derived && collection) {
-		if (slug) applyEdit(editor, slug);
-		slug = undefined;
+/** Ask for a filename until the document is saved. Resolves to false when the user changed their mind. */
+async function saveNew(host: HTMLElement, documents: GwDocumentManager): Promise<boolean> {
+	let data: SaveAsData = { collection: documents.state.get().collection, id: '' };
+	for (;;) {
+		const picked = await openModal(host, DOCUMENT_SAVE_AS_MODAL, data);
+		if (!picked) return false;
 		try {
-			await documents.save({ id: derived.id });
+			await documents.save(picked);
 			return true;
 		} catch (error) {
-			// The id is taken: the user can choose another.
+			// The filename is taken: the user can choose another.
 			if (!(error instanceof GwStorageError && error.kind === 'exists')) throw error;
+			data = { ...picked, taken: true };
 		}
 	}
-
-	const picked = await openModal(host, DOCUMENT_SAVE_AS_MODAL, { collection, id: derived?.id ?? suggestId(text) });
-	if (!picked) return false;
-	// The slug is only written when the user keeps the id that came from the front matter.
-	if (slug && picked.id === derived?.id) applyEdit(editor, slug);
-	await documents.save(picked);
-	return true;
 }
 
 /**

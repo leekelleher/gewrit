@@ -268,7 +268,7 @@ const create: GwStorageProviderFactory = (ctx) => ({
 		return [{ id: 'blog', label: 'Blog' }];
 	},
 	async list(collection) {
-		return [{ id: 'a', title: 'A', date: '2026-12-12' }];
+		return [{ id: 'a', title: 'A' }]; // `title` is optional: without it, the list shows the id
 	},
 	async read(collection, id) {
 		return { id, text: '…', version: '1' };

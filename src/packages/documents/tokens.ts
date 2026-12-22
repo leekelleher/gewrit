@@ -6,10 +6,15 @@ export interface DocumentRef {
 	id: string;
 }
 
-/** Asks where to save a new document. The data is the first guess. Resolves to the choice of the user. */
-export const DOCUMENT_SAVE_AS_MODAL = new GwModalToken<{ collection?: string; id: string }, DocumentRef>(
-	'Gw.Modal.DocumentSaveAs',
-);
+/** What the "Save as" dialog starts with. `taken` says that there is a document with this id already. */
+export interface SaveAsData {
+	collection?: string;
+	id: string;
+	taken?: boolean;
+}
+
+/** Asks where to save a new document. Resolves to the choice of the user. */
+export const DOCUMENT_SAVE_AS_MODAL = new GwModalToken<SaveAsData, DocumentRef>('Gw.Modal.DocumentSaveAs');
 
 /** The document changed on the server since it was read. Resolves to what the user wants to do about it. */
 export const DOCUMENT_CONFLICT_MODAL = new GwModalToken<undefined, 'overwrite' | 'reload'>('Gw.Modal.DocumentConflict');

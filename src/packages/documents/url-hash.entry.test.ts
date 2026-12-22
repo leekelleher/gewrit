@@ -149,7 +149,7 @@ describe('the URL hash', () => {
 		await documentsOf(app).open('blog', HELLO);
 		history.back();
 		await vi.waitFor(() => expect(state().id).toBeUndefined());
-		expect(editor.getText()).toContain('title: ');
+		expect(editor.getText()).toBe('');
 		expect(state().collection).toBe('blog');
 	});
 
