@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwDocumentManager } from './document-manager.ts';
 import { documentKey, listDrafts, readDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
+import { TAB_CHANNEL } from './tabs.ts';
+import type { TabMessage } from './tabs.ts';
 import type { GwStorageProviderApi, GwStorageProviderManifest } from './storage.ts';
 
 /** An editor that holds text and nothing else. */
@@ -65,7 +67,7 @@ describe('GwDocumentManager', () => {
 		registry.register(
 			manifest('Test.Storage', async () => ({ default: () => provider as unknown as GwStorageProviderApi })),
 		);
-		manager = new GwDocumentManager(ctx, (key) => (key === 'doc_new' ? 'A new one' : key));
+		manager = new GwDocumentManager(ctx, (key) => (key === 'doc_new' ? 'A new one' : key), vi.fn());
 		manager.start();
 	});
 
@@ -595,6 +597,160 @@ describe('GwDocumentManager', () => {
 			full.mockRestore();
 			editor.setText('Changed again');
 			expect(leave()).toBe(false);
+		});
+	});
+
+	describe('other tabs', () => {
+		const KEY = documentKey('blog', 'a');
+		let other: BroadcastChannel;
+		let heard: TabMessage[];
+		let deletedElsewhere: () => void;
+		let selection: { start: number; end: number };
+
+		beforeEach(() => {
+			deletedElsewhere = vi.fn();
+			manager.stop();
+			selection = { start: 0, end: 0 };
+			editor.getSelection = () => selection;
+			editor.setSelection = (start, end) => void (selection = { start, end });
+			manager = new GwDocumentManager(ctx, (key) => key, deletedElsewhere);
+			manager.start();
+			heard = [];
+			other = new BroadcastChannel(TAB_CHANNEL);
+			other.addEventListener('message', (event) => heard.push(event.data as TabMessage));
+		});
+
+		afterEach(() => other.close());
+
+		/** Send a message as another tab does, and wait until the manager has had it. */
+		async function send(message: TabMessage): Promise<void> {
+			const mine = new BroadcastChannel(TAB_CHANNEL);
+			const arrived = new Promise((resolve) => mine.addEventListener('message', resolve));
+			other.postMessage(message);
+			await arrived;
+			await new Promise((resolve) => setTimeout(resolve));
+			mine.close();
+		}
+
+		const types = () => heard.map((message) => message.type);
+
+		it('tells them what was typed, with the draft', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await vi.waitFor(() => expect(heard).toEqual([{ type: 'changed', key: KEY, text: 'Changed' }]));
+		});
+
+		it('takes over what another tab typed, keeps the caret, and says nothing back', async () => {
+			await manager.open('blog', 'a');
+			selection = { start: 2, end: 40 };
+			await send({ type: 'changed', key: KEY, text: 'Theirs' });
+			expect(editor.getText()).toBe('Theirs');
+			expect(selection).toEqual({ start: 2, end: 6 });
+			expect(manager.dirty.get()).toBe(true);
+			window.dispatchEvent(new Event('pagehide'));
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			expect(heard).toEqual([]);
+			expect(readDraft(KEY)).toBeUndefined();
+		});
+
+		it('takes no notice of a text that is not open', async () => {
+			await manager.open('blog', 'a');
+			await send({ type: 'changed', key: documentKey('blog', 'b'), text: 'Theirs' });
+			expect(editor.getText()).toBe('Text of a');
+		});
+
+		it('takes no notice without an editor', async () => {
+			await manager.open('blog', 'a');
+			holder.current.set(undefined);
+			await send({ type: 'changed', key: KEY, text: 'Theirs' });
+			expect(editor.getText()).toBe('Text of a');
+		});
+
+		it('takes over the text and the version that another tab saved', async () => {
+			await manager.open('blog', 'a');
+			await send({ type: 'saved', key: KEY, text: 'Theirs', version: 'v5', collection: 'blog', id: 'a' });
+			expect(editor.getText()).toBe('Theirs');
+			expect(manager.dirty.get()).toBe(false);
+			expect(manager.state.get()).toEqual({ collection: 'blog', id: 'a', version: 'v5', baseline: 'Theirs' });
+		});
+
+		it('tells them what it saved, and what was typed while it ran', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await manager.save();
+			await vi.waitFor(() => expect(types()).toContain('saved'));
+			expect(heard.find((message) => message.type === 'saved')).toEqual({
+				type: 'saved',
+				key: KEY,
+				text: 'Changed',
+				version: 'v2',
+				collection: 'blog',
+				id: 'a',
+			});
+		});
+
+		it('tells them what it saved after it went on to another document', async () => {
+			await manager.open('blog', 'a');
+			let release!: (saved: { version: string }) => void;
+			provider.save.mockReturnValue(new Promise((resolve) => (release = resolve)));
+			const done = manager.save();
+			await vi.waitFor(() => expect(provider.save).toHaveBeenCalled());
+			manager.newDocument('blog');
+			release({ version: 'v2' });
+			await done;
+			await vi.waitFor(() => expect(types()).toContain('saved'));
+		});
+
+		it('follows a new text that another tab saved for the first time', async () => {
+			writeDraft('gewrit:draft:new:x', { text: 'Fresh', time: 1 });
+			manager.resume();
+			await send({
+				type: 'saved',
+				key: 'gewrit:draft:new:x',
+				text: 'Fresh',
+				version: 'v1',
+				collection: 'notes',
+				id: 'fresh',
+			});
+			expect(manager.state.get()).toEqual({ collection: 'notes', id: 'fresh', version: 'v1', baseline: 'Fresh' });
+			expect(manager.dirty.get()).toBe(false);
+		});
+
+		it('tells them that the changes were discarded', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await manager.discard();
+			await vi.waitFor(() => expect(types()).toContain('discarded'));
+		});
+
+		it('goes back to the saved text when another tab discards', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			await send({ type: 'discarded', key: KEY });
+			expect(editor.getText()).toBe('Text of a');
+			expect(manager.dirty.get()).toBe(false);
+		});
+
+		it('tells them that a document was deleted', async () => {
+			await manager.open('blog', 'a');
+			await manager.delete();
+			await vi.waitFor(() => expect(heard).toContainEqual({ type: 'deleted', key: KEY }));
+		});
+
+		it('keeps the text as a new one when another tab deletes the document, and says so', async () => {
+			await manager.open('blog', 'a');
+			await send({ type: 'deleted', key: KEY });
+			expect(manager.state.get()).toEqual({ collection: 'blog', baseline: '' });
+			expect(editor.getText()).toBe('Text of a');
+			expect(listDrafts().map((entry) => entry.draft.text)).toEqual(['Text of a']);
+			expect(deletedElsewhere).toHaveBeenCalledOnce();
+		});
+
+		it('hears nothing after it stops', async () => {
+			await manager.open('blog', 'a');
+			manager.stop();
+			await send({ type: 'changed', key: KEY, text: 'Theirs' });
+			expect(editor.getText()).toBe('Text of a');
 		});
 	});
 

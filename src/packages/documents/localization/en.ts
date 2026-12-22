@@ -12,6 +12,7 @@ export default {
 	doc_unsaved: 'Unsaved changes',
 	doc_unsaved_group: 'Unsaved',
 	doc_restored: 'Draft restored.',
+	doc_deleted_elsewhere: 'Deleted in another tab. The text is kept as a new one.',
 	doc_discard_changes: 'Discard changes',
 	doc_saved: 'Saved.',
 	doc_no_changes: 'No changes to save.',

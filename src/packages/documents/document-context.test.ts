@@ -1,13 +1,28 @@
 import { State } from '@gewrit/core';
 import type { GwEditorApi } from '@gewrit/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { documentsOf, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { extensions as textarea } from '../textarea/index.ts';
+import { documentKey } from './drafts.ts';
 import { extensions as documents } from './index.ts';
+import { TAB_CHANNEL } from './tabs.ts';
 
 const editor = (): GwEditorApi => ({ text: new State('changed'), getText: () => 'changed' }) as unknown as GwEditorApi;
 
 describe('the document context', () => {
 	afterEach(unmountApps);
+
+	it('says in the footer that another tab deleted the document', async () => {
+		const app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
+		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+		await documentsOf(app).open('notes', 'scratch');
+		const other = new BroadcastChannel(TAB_CHANNEL);
+		other.postMessage({ type: 'deleted', key: documentKey('notes', 'scratch') });
+		await vi.waitFor(() =>
+			expect(app.notifications.statuses.get().map((entry) => entry.data.message)).toContain('#doc_deleted_elsewhere'),
+		);
+		other.close();
+	});
 
 	it('provides the document manager, and keeps the page title only while the app is connected', async () => {
 		const title = document.title;

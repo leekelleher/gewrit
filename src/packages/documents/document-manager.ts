@@ -9,6 +9,8 @@ import type {
 } from '@gewrit/core';
 import { documentKey, listDrafts, newKey, readDraft, removeDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
+import { TAB_CHANNEL } from './tabs.ts';
+import type { TabMessage } from './tabs.ts';
 import type { GwCollection, GwDocumentSummary, GwStorageProviderApi } from './storage.ts';
 
 /** How long after a change the draft is written, in milliseconds. */
@@ -52,12 +54,15 @@ export class GwDocumentManager {
 	#touched = false;
 	#timer?: ReturnType<typeof setTimeout>;
 	#unwritten = false;
+	#channel?: BroadcastChannel;
+	readonly #onDeletedElsewhere: (editor: GwEditorApi) => void;
 
 	/**
 	 * `ctx` gives the registry and the editor, and it is what a storage provider gets. `term` gives the text of a
-	 * localization term, for the page title.
+	 * localization term, for the page title. `onDeletedElsewhere` is called when another tab deleted the open document.
 	 */
-	constructor(ctx: GwHostContext, term: (key: string) => string) {
+	constructor(ctx: GwHostContext, term: (key: string) => string, onDeletedElsewhere: (editor: GwEditorApi) => void) {
+		this.#onDeletedElsewhere = onDeletedElsewhere;
 		this.#registry = ctx.consume(GW_EXTENSION_REGISTRY_CONTEXT);
 		this.#editor = ctx.consume(GW_EDITOR_CONTEXT);
 		this.#term = term;
@@ -115,9 +120,13 @@ export class GwDocumentManager {
 		];
 		window.addEventListener('beforeunload', guard);
 		window.addEventListener('pagehide', flush);
+		this.#channel = new BroadcastChannel(TAB_CHANNEL);
+		this.#channel.addEventListener('message', (event) => this.#receive(event.data as TabMessage));
 
 		this.#stop = () => {
 			this.#flush();
+			this.#channel?.close();
+			this.#channel = undefined;
 			stopText?.();
 			for (const stop of stops) stop();
 			window.removeEventListener('beforeunload', guard);
@@ -205,8 +214,10 @@ export class GwDocumentManager {
 	async discard(): Promise<void> {
 		const editor = this.#requireEditor();
 		const { collection, id, baseline } = this.#state.get();
+		const key = this.#key();
 		editor.setText(baseline);
 		this.#store();
+		this.#post({ type: 'discarded', key });
 		// Read it again: the storage may hold a newer text than the one that was read.
 		if (id !== undefined) await this.open(collection!, id);
 	}
@@ -254,6 +265,7 @@ export class GwDocumentManager {
 		}
 		await (await this.#provider()).delete(collection, id, force ? GW_ANY_VERSION : version!);
 		removeDraft(documentKey(collection, id));
+		this.#post({ type: 'deleted', key: documentKey(collection, id) });
 		if (this.#state.get() !== state) return;
 		// What was typed goes with the document.
 		this.#touched = false;
@@ -265,6 +277,8 @@ export class GwDocumentManager {
 	 * `draft` is the key that the saved text was kept under.
 	 */
 	#saved(before: GwDocumentState, after: GwDocumentState, draft: string): void {
+		const { baseline: text, version, collection, id } = after as Required<GwDocumentState>;
+		this.#post({ type: 'saved', key: draft, text, version, collection, id });
 		if (this.#state.get() !== before) {
 			if (readDraft(draft)?.text === after.baseline) removeDraft(draft);
 			return;
@@ -285,6 +299,44 @@ export class GwDocumentManager {
 		this.#touched = false;
 	}
 
+	/** The key of the draft of the text that the editor holds. */
+	#key(): string {
+		const { collection, id } = this.#state.get();
+		return id === undefined ? this.#newKey : documentKey(collection!, id);
+	}
+
+	#post(message: TabMessage): void {
+		this.#channel?.postMessage(message);
+	}
+
+	/** Another tab did something. When it was with the text that is open here, this tab does the same. */
+	#receive(message: TabMessage): void {
+		const editor = this.#editor.current.get();
+		if (!editor || message.key !== this.#key()) return;
+		const state = this.#state.get();
+		if (message.type === 'deleted') {
+			this.#newKey = newKey();
+			this.#state.set({ collection: state.collection, baseline: '' });
+			this.#store();
+			this.#onDeletedElsewhere(editor);
+			return;
+		}
+		if (message.type === 'saved') {
+			const { collection, id, version, text } = message;
+			this.#take(editor, { collection, id, version, baseline: text }, text);
+			return;
+		}
+		this.#take(editor, state, message.type === 'changed' ? message.text : state.baseline);
+	}
+
+	/** Put the text of another tab in the editor, with the caret where it was. It is not written or sent again. */
+	#take(editor: GwEditorApi, state: GwDocumentState, text: string): void {
+		const { start, end } = editor.getSelection();
+		this.#load(state, text);
+		editor.setSelection(Math.min(start, text.length), Math.min(end, text.length));
+		this.#unwritten = false;
+	}
+
 	#flush(): void {
 		if (this.#touched) this.#store();
 	}
@@ -296,8 +348,9 @@ export class GwDocumentManager {
 		const editor = this.#editor.current.get();
 		if (!editor) return;
 		const { collection, id, version, baseline } = this.#state.get();
-		const key = id === undefined ? this.#newKey : documentKey(collection!, id);
+		const key = this.#key();
 		const text = editor.getText();
+		this.#post({ type: 'changed', key, text });
 		if (text === baseline) {
 			removeDraft(key);
 			this.#unwritten = false;
