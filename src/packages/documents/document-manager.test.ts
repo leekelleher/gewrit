@@ -637,13 +637,13 @@ describe('GwDocumentManager', () => {
 		it('tells them what was typed, with the draft', async () => {
 			await manager.open('blog', 'a');
 			editor.setText('Changed');
-			await vi.waitFor(() => expect(heard).toEqual([{ type: 'changed', key: KEY, text: 'Changed' }]));
+			await vi.waitFor(() => expect(heard).toEqual([{ type: 'changed', key: KEY, text: 'Changed', version: 'v1' }]));
 		});
 
 		it('takes over what another tab typed, keeps the caret, and says nothing back', async () => {
 			await manager.open('blog', 'a');
 			selection = { start: 2, end: 40 };
-			await send({ type: 'changed', key: KEY, text: 'Theirs' });
+			await send({ type: 'changed', key: KEY, text: 'Theirs', version: 'v1' });
 			expect(editor.getText()).toBe('Theirs');
 			expect(selection).toEqual({ start: 2, end: 6 });
 			expect(manager.dirty.get()).toBe(true);
@@ -662,7 +662,7 @@ describe('GwDocumentManager', () => {
 		it('takes no notice without an editor', async () => {
 			await manager.open('blog', 'a');
 			holder.current.set(undefined);
-			await send({ type: 'changed', key: KEY, text: 'Theirs' });
+			await send({ type: 'changed', key: KEY, text: 'Theirs', version: 'v1' });
 			expect(editor.getText()).toBe('Text of a');
 		});
 
@@ -749,9 +749,133 @@ describe('GwDocumentManager', () => {
 		it('hears nothing after it stops', async () => {
 			await manager.open('blog', 'a');
 			manager.stop();
-			await send({ type: 'changed', key: KEY, text: 'Theirs' });
+			await send({ type: 'changed', key: KEY, text: 'Theirs', version: 'v1' });
 			expect(editor.getText()).toBe('Text of a');
 		});
+	});
+
+	describe('no text is lost', () => {
+		const KEY = documentKey('blog', 'a');
+		const full = () =>
+			vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+				throw new Error('full');
+			});
+		/** A provider call that stays open until it is released. */
+		function held<T>(method: ReturnType<typeof vi.fn>): (value: T) => void {
+			let release!: (value: T) => void;
+			method.mockReturnValueOnce(new Promise<T>((resolve) => (release = resolve)));
+			return (value) => release(value);
+		}
+
+		let other: BroadcastChannel;
+		beforeEach(() => void (other = new BroadcastChannel(TAB_CHANNEL)));
+		afterEach(() => {
+			other.close();
+			vi.restoreAllMocks();
+		});
+
+		async function send(message: TabMessage): Promise<void> {
+			const mine = new BroadcastChannel(TAB_CHANNEL);
+			const arrived = new Promise((resolve) => mine.addEventListener('message', resolve));
+			other.postMessage(message);
+			await arrived;
+			await new Promise((resolve) => setTimeout(resolve));
+			mine.close();
+		}
+
+		it('does not leave a text whose draft cannot be written', async () => {
+			await manager.open('blog', 'a');
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+			full();
+			editor.setText('Precious');
+			await expect(manager.open('blog', 'b')).rejects.toMatchObject({ kind: 'failed' });
+			expect(() => manager.newDocument('blog')).toThrow('draft');
+			writeDraftless();
+			expect(() => manager.resume('gewrit:draft:new:x')).toThrow('draft');
+			expect(editor.getText()).toBe('Precious');
+		});
+
+		/** A draft that is there although the storage takes no more. */
+		function writeDraftless(): void {
+			const value = JSON.stringify({ text: 'Older', time: 1 });
+			vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key) => (key === 'gewrit:draft:new:x' ? value : null));
+		}
+
+		it('keeps the old draft of a gone document when the new one cannot be written', async () => {
+			writeDraft(KEY, { text: 'Draft', time: 1, version: 'v0' });
+			provider.read.mockRejectedValue(new GwStorageError('not-found', 'Gone'));
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+			full();
+			await manager.open('blog', 'a');
+			expect(editor.getText()).toBe('Draft');
+			expect(readDraft(KEY)?.text).toBe('Draft');
+		});
+
+		it('changes nothing when it resumes the new text that is open', async () => {
+			manager.newDocument('blog');
+			editor.setText('First');
+			window.dispatchEvent(new Event('pagehide'));
+			const key = listDrafts()[0]!.key;
+			editor.setText('First and more');
+			expect(manager.resume(key)).toBe(false);
+			expect(editor.getText()).toBe('First and more');
+		});
+
+		it('ignores a change that was typed on another version', async () => {
+			await manager.open('blog', 'a');
+			await send({ type: 'changed', key: KEY, text: 'Older', version: 'v0' });
+			expect(editor.getText()).toBe('Text of a');
+		});
+
+		it('keeps what was typed here when another tab says that it saved', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Newer');
+			await send({ type: 'saved', key: KEY, text: 'Older', version: 'v5', collection: 'blog', id: 'a' });
+			expect(editor.getText()).toBe('Newer');
+			expect(manager.state.get()).toMatchObject({ version: 'v5', baseline: 'Older' });
+			expect(readDraft(KEY)).toMatchObject({ text: 'Newer', version: 'v5' });
+		});
+
+		it('sends no older text after its own save', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			const release = held<{ version: string }>(provider.save);
+			const done = manager.save();
+			await vi.waitFor(() => expect(provider.save).toHaveBeenCalled());
+			const heard: TabMessage[] = [];
+			other.addEventListener('message', (event) => heard.push(event.data as TabMessage));
+			release({ version: 'v2' });
+			await done;
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			expect(heard.map((message) => message.type)).toEqual(['saved']);
+		});
+
+		it('drafts what was typed before it started', async () => {
+			manager.stop();
+			editor.setText('Typed early');
+			manager.start();
+			await vi.waitFor(() => expect(listDrafts()[0]?.draft.text).toBe('Typed early'));
+		});
+
+		it('lets the last open win, also when an earlier one answers later', async () => {
+			const release = held<{ id: string; text: string; version: string }>(provider.read);
+			const slow = manager.open('blog', 'slow');
+			await vi.waitFor(() => expect(provider.read).toHaveBeenCalled());
+			await manager.open('blog', 'a');
+			release({ id: 'slow', text: 'Slow', version: 'v1' });
+			expect(await slow).toBe(false);
+			expect(editor.getText()).toBe('Text of a');
+		});
+	});
+
+	it('says nothing about an open that failed after another one was chosen', async () => {
+		let fail!: (error: Error) => void;
+		provider.read.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+		const slow = manager.open('blog', 'slow');
+		await vi.waitFor(() => expect(provider.read).toHaveBeenCalled());
+		manager.newDocument('blog');
+		fail(new GwStorageError('failed', 'Down'));
+		expect(await slow).toBe(false);
 	});
 
 	describe('the page', () => {

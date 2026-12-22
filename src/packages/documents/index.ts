@@ -34,6 +34,15 @@ const documentsSource: GwPaletteSourceManifest = {
 	api: () => import('./documents-source.ts'),
 };
 
+/** The texts that are not saved, above the documents. */
+const unsavedSource: GwPaletteSourceManifest = {
+	type: 'paletteSource',
+	alias: 'Gw.PaletteSource.Documents.Unsaved',
+	name: 'Unsaved',
+	weight: 10,
+	api: () => import('./unsaved-source.ts'),
+};
+
 /** The recent documents, at the top of the commands list. */
 const recentDocumentsSource: GwPaletteSourceManifest = {
 	type: 'paletteSource',
@@ -103,6 +112,7 @@ export const extensions: GwAnyManifest[] = [
 		name: 'Recent documents',
 		api: () => import('./recent.entry.ts'),
 	},
+	unsavedSource,
 	documentsSource,
 	recentDocumentsSource,
 	{

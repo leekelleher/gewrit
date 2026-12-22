@@ -348,6 +348,61 @@ describe('Discard changes', () => {
 	});
 });
 
+describe('a question about a document that was left meanwhile', () => {
+	it('discards and deletes nothing', async () => {
+		for (const command of ['Discard', 'Delete'] as const) {
+			await documentsOf(app).open('notes', 'scratch');
+			editor.setText('A change');
+			const done = run(command);
+			await vi.waitFor(() => expect(app.modals.entries.get()).toHaveLength(1));
+			await documentsOf(app).open('blog', '2008-03-09-an-old-post');
+			editor.setText('Other change');
+			await answerConfirm('confirm');
+			await done;
+			expect(editor.getText()).toBe('Other change');
+			expect(serverDocument('blog', '2008-03-09-an-old-post')).toBeDefined();
+			documentsOf(app).newDocument('notes');
+		}
+	});
+
+	it('saves nothing under the filename of another text', async () => {
+		editor.setText('One');
+		const done = run('Save');
+		const dialog = await modal('gw-document-save-as');
+		documentsOf(app).newDocument('notes', 'Two');
+		app.modals.entries.get()[0]!.close({ collection: 'notes', id: 'one' });
+		await done;
+		expect(dialog).toBeDefined();
+		expect(serverDocument('notes', 'one')).toBeUndefined();
+	});
+
+	it.each(['button:last-child', 'button:nth-child(2)'])('leaves a conflict answer (%s) unused', async (button) => {
+		await documentsOf(app).open('notes', 'scratch');
+		editor.setText('My changes');
+		serverDocument('notes', 'scratch')!.version += 1;
+		const done = run('Save');
+		const dialog = await modal('gw-document-conflict');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
+		editor.setText('Other change');
+		click(dialog, button);
+		await done;
+		expect(editor.getText()).toBe('Other change');
+		expect(toasts()).toHaveLength(0);
+	});
+
+	it('reports a new document that cannot be started', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('full');
+		});
+		editor.setText('Precious');
+		await run('New');
+		expect(toasts()[0]).toMatchObject({ color: 'danger' });
+		expect(editor.getText()).toBe('Precious');
+		full.mockRestore();
+	});
+});
+
 describe('Delete', () => {
 	it('is only there while a saved document is open', async () => {
 		const seen: boolean[] = [];

@@ -54,6 +54,10 @@ export class GwDocumentManager {
 	#touched = false;
 	#timer?: ReturnType<typeof setTimeout>;
 	#unwritten = false;
+	/** Was the text typed here since it was last loaded, saved or taken from another tab? Then it is the newer one. */
+	#edited = false;
+	/** Counts what was put in the editor, so that a slow read does not replace a newer choice. */
+	#request = 0;
 	#channel?: BroadcastChannel;
 	readonly #onDeletedElsewhere: (editor: GwEditorApi) => void;
 
@@ -99,6 +103,7 @@ export class GwDocumentManager {
 		const changed = (): void => {
 			recompute();
 			this.#touched = true;
+			this.#edited = true;
 			clearTimeout(this.#timer);
 			this.#timer = setTimeout(() => this.#flush(), DRAFT_DELAY);
 		};
@@ -113,7 +118,9 @@ export class GwDocumentManager {
 			this.#editor.current.subscribe((editor) => {
 				stopText?.();
 				stopText = editor?.text.subscribe(changed, { immediate: false });
-				recompute();
+				// What was typed before this is not saved either.
+				if (editor && editor.getText() !== '' && editor.getText() !== this.#state.get().baseline) changed();
+				else recompute();
 			}),
 			this.#state.subscribe(updateTitle),
 			this.#dirty.subscribe(updateTitle),
@@ -141,6 +148,12 @@ export class GwDocumentManager {
 		this.#stop?.();
 	}
 
+	/** Names the text that is open. It changes when another one takes its place, or when a new one is first saved. */
+	get key(): string {
+		const { collection, id } = this.#state.get();
+		return id === undefined ? this.#newKey : documentKey(collection!, id);
+	}
+
 	/** The collections of the storage provider. */
 	async collections(): Promise<GwCollection[]> {
 		return (await this.#provider()).collections();
@@ -153,25 +166,29 @@ export class GwDocumentManager {
 
 	/**
 	 * Read a document and put it in the editor, with its draft on top. Nothing changes when the read fails. A document
-	 * that is gone but has a draft opens as a new text. Resolves to true when a draft was restored.
+	 * that is gone but has a draft opens as a new text. Resolves to true when a draft was restored. It does nothing when
+	 * something else was chosen while it read, and rejects when the draft of the open text cannot be written.
 	 */
 	async open(collection: string, id: string): Promise<boolean> {
 		const key = documentKey(collection, id);
+		const request = ++this.#request;
 		let stored;
 		try {
 			stored = await (await this.#provider()).read(collection, id);
 		} catch (error) {
-			this.#flush();
+			if (request !== this.#request) return false;
+			this.#keep();
 			const orphan = readDraft(key);
 			if (!orphan || !(error instanceof GwStorageError && error.kind === 'not-found')) throw error;
 			this.#newKey = newKey();
 			this.#load({ collection, baseline: '' }, orphan.text);
-			this.#store();
-			removeDraft(key);
+			// The old draft is the only copy until the new one is written.
+			if (this.#store()) removeDraft(key);
 			return true;
 		}
+		if (request !== this.#request) return false;
 		// What was typed up to now belongs to the document that is open, which can be this one.
-		this.#flush();
+		this.#keep();
 		let draft = readDraft(key);
 		if (draft?.text === stored.text) {
 			removeDraft(key);
@@ -186,7 +203,8 @@ export class GwDocumentManager {
 	/** Start a new document that is not saved yet, with `text` in the editor. */
 	newDocument(collection?: string, text = ''): void {
 		this.#requireEditor();
-		this.#flush();
+		this.#keep();
+		this.#request++;
 		this.#newKey = newKey();
 		sessionStorage.setItem(TAB_KEY, this.#newKey);
 		this.#load({ collection, baseline: text }, text);
@@ -198,12 +216,14 @@ export class GwDocumentManager {
 	 */
 	resume(key?: string): boolean {
 		const editor = this.#requireEditor();
+		if (key === this.key) return false;
 		const own = key ?? sessionStorage.getItem(TAB_KEY) ?? listDrafts().find((draft) => !draft.ref)?.key;
 		const draft = own === undefined ? undefined : readDraft(own);
 		if (!draft) return false;
 		// A new text that is being typed is not replaced.
 		if (key === undefined && this.#state.get().id === undefined && editor.getText() !== '') return false;
-		this.#flush();
+		this.#keep();
+		this.#request++;
 		this.#newKey = own!;
 		sessionStorage.setItem(TAB_KEY, own!);
 		this.#load({ collection: draft.collection, baseline: '' }, draft.text);
@@ -214,9 +234,10 @@ export class GwDocumentManager {
 	async discard(): Promise<void> {
 		const editor = this.#requireEditor();
 		const { collection, id, baseline } = this.#state.get();
-		const key = this.#key();
+		const key = this.key;
 		editor.setText(baseline);
 		this.#store();
+		this.#edited = false;
 		this.#post({ type: 'discarded', key });
 		// Read it again: the storage may hold a newer text than the one that was read.
 		if (id !== undefined) await this.open(collection!, id);
@@ -269,6 +290,7 @@ export class GwDocumentManager {
 		if (this.#state.get() !== state) return;
 		// What was typed goes with the document.
 		this.#touched = false;
+		this.#unwritten = false;
 		this.newDocument(collection);
 	}
 
@@ -286,7 +308,8 @@ export class GwDocumentManager {
 		removeDraft(draft);
 		this.#state.set(after);
 		// What was typed while the save ran stays, on the new version.
-		this.#store();
+		if (this.#editor.current.get()?.getText() !== after.baseline) this.#store();
+		else this.#settled();
 	}
 
 	/** Put a document in the editor. Loading is not a change, so no draft is written for it. */
@@ -295,14 +318,22 @@ export class GwDocumentManager {
 		// The state first, so that the new text is compared with the right baseline.
 		this.#state.set(state);
 		editor.setText(text);
-		clearTimeout(this.#timer);
-		this.#touched = false;
+		this.#settled();
 	}
 
-	/** The key of the draft of the text that the editor holds. */
-	#key(): string {
-		const { collection, id } = this.#state.get();
-		return id === undefined ? this.#newKey : documentKey(collection!, id);
+	/** The text in the editor is not ours to write. */
+	#settled(): void {
+		clearTimeout(this.#timer);
+		this.#touched = false;
+		this.#edited = false;
+		this.#unwritten = false;
+	}
+
+	/** Make sure that the open text is kept before another one takes its place. */
+	#keep(): void {
+		this.#flush();
+		if (!this.#unwritten || this.#store()) return;
+		throw new GwStorageError('failed', 'No draft of this text can be kept. Save it, or discard the changes, first.');
 	}
 
 	#post(message: TabMessage): void {
@@ -312,7 +343,7 @@ export class GwDocumentManager {
 	/** Another tab did something. When it was with the text that is open here, this tab does the same. */
 	#receive(message: TabMessage): void {
 		const editor = this.#editor.current.get();
-		if (!editor || message.key !== this.#key()) return;
+		if (!editor || message.key !== this.key) return;
 		const state = this.#state.get();
 		if (message.type === 'deleted') {
 			this.#newKey = newKey();
@@ -323,9 +354,17 @@ export class GwDocumentManager {
 		}
 		if (message.type === 'saved') {
 			const { collection, id, version, text } = message;
-			this.#take(editor, { collection, id, version, baseline: text }, text);
+			const after = { collection, id, version, baseline: text };
+			// What was typed here is newer than what was saved: it stays, on the new version.
+			if (this.#edited) {
+				removeDraft(message.key);
+				this.#state.set(after);
+				this.#store();
+			} else this.#take(editor, after, text);
 			return;
 		}
+		// Typed on another version: taking it over would hide that from the next save.
+		if (message.type === 'changed' && message.version !== state.version) return;
 		this.#take(editor, state, message.type === 'changed' ? message.text : state.baseline);
 	}
 
@@ -334,7 +373,6 @@ export class GwDocumentManager {
 		const { start, end } = editor.getSelection();
 		this.#load(state, text);
 		editor.setSelection(Math.min(start, text.length), Math.min(end, text.length));
-		this.#unwritten = false;
 	}
 
 	#flush(): void {
@@ -342,23 +380,24 @@ export class GwDocumentManager {
 	}
 
 	/** Make the draft say what the editor says: written while the text differs from the saved one, else removed. */
-	#store(): void {
+	#store(): boolean {
 		clearTimeout(this.#timer);
 		this.#touched = false;
 		const editor = this.#editor.current.get();
-		if (!editor) return;
+		if (!editor) return true;
 		const { collection, id, version, baseline } = this.#state.get();
-		const key = this.#key();
+		const key = this.key;
 		const text = editor.getText();
-		this.#post({ type: 'changed', key, text });
+		this.#post({ type: 'changed', key, text, version });
 		if (text === baseline) {
 			removeDraft(key);
 			this.#unwritten = false;
-			return;
+			return true;
 		}
 		const of = id === undefined ? { collection } : { version };
 		this.#unwritten = !writeDraft(key, { text, time: Date.now(), ...of });
-		if (id === undefined) sessionStorage.setItem(TAB_KEY, key);
+		if (id === undefined && !this.#unwritten) sessionStorage.setItem(TAB_KEY, key);
+		return !this.#unwritten;
 	}
 
 	#requireEditor(): GwEditorApi {

@@ -4,7 +4,7 @@
 export const TAB_CHANNEL = 'gewrit:documents';
 
 export type TabMessage =
-	| { type: 'changed'; key: string; text: string }
+	| { type: 'changed'; key: string; text: string; version?: string }
 	| { type: 'saved'; key: string; text: string; version: string; collection: string; id: string }
 	| { type: 'discarded'; key: string }
 	| { type: 'deleted'; key: string };

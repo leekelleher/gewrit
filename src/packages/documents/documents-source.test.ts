@@ -5,6 +5,7 @@ import type { FakeStorage } from '../test-utils.ts';
 import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import source from './documents-source.ts';
+import unsaved from './unsaved-source.ts';
 import { documentKey, listDrafts, writeDraft } from './drafts.ts';
 import { extensions as documents } from './index.ts';
 import { RECENT_KEY } from './recent.ts';
@@ -30,7 +31,11 @@ const ctx = (): GwHostContext => ({
 	host: editor.element,
 	consume: (context) => consumeOnce(editor.element, context),
 });
-const rows = (): Promise<readonly GwPaletteRow[]> => source.rows(ctx());
+/** The rows of the two sources of the documents mode, in their order. */
+const rows = async (): Promise<readonly GwPaletteRow[]> => [
+	...(await unsaved.rows(ctx())),
+	...(await source.rows(ctx())),
+];
 const details = async () => (await rows()).map((row) => row.detail);
 const recent = (...ids: [string, string][]) =>
 	localStorage.setItem(RECENT_KEY, JSON.stringify(ids.map(([collection, id]) => ({ collection, id }))));
@@ -128,6 +133,26 @@ describe('the documents source', () => {
 		await row!.run(ctx());
 		expect(editor.getText()).toBe('changed');
 		expect(app.notifications.statuses.get().map((entry) => entry.data.message)).toContain('#doc_restored');
+	});
+
+	it('lists the unsaved texts while the storage fails', async () => {
+		writeDraft(documentKey('notes', 'scratch'), { text: 'changed', time: 1, version: '1' });
+		storage.failing = true;
+		expect((await unsaved.rows(ctx())).map((row) => row.detail)).toEqual(['notes/scratch']);
+	});
+
+	it('says so when a new text cannot take the place of one that cannot be kept', async () => {
+		writeDraft('gewrit:draft:new:x', { text: 'Left behind', time: 1 });
+		const [row] = await rows();
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('full');
+		});
+		editor.setText('Precious');
+		await row!.run(ctx());
+		full.mockRestore();
+		expect(editor.getText()).toBe('Precious');
+		expect(app.notifications.entries.get()).toHaveLength(1);
 	});
 
 	it('fails when the storage does', async () => {

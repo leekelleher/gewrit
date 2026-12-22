@@ -7,20 +7,26 @@ import { GW_DOCUMENT_CONTEXT, GwStorageError } from '@gewrit/documents';
 import type { GwDocumentManager } from '@gewrit/documents';
 
 /** Start an empty document. What was not saved stays as a draft. */
-export const newDocument = editorCommand((editor, { consume }) => {
-	startNewDocument(consume(GW_DOCUMENT_CONTEXT), editor);
+export const newDocument = editorCommand((editor, { host, consume }) => {
+	try {
+		startNewDocument(consume(GW_DOCUMENT_CONTEXT), editor);
+	} catch (error) {
+		report(host, error);
+	}
 });
 
 /** Go back to the saved text, after the user confirms: the changes are then gone for good. */
 export const discard = editorCommand(async (editor, { host, consume }) => {
 	const documents = consume(GW_DOCUMENT_CONTEXT);
+	const asked = documents.key;
 	const confirmed = await confirm(host, {
 		headline: '#doc_discard_headline',
 		message: '#doc_discard_message',
 		confirmLabel: '#doc_discard',
 		color: 'danger',
 	});
-	if (!confirmed) return;
+	// Back, or another tab, can change what is open while the question is there.
+	if (!confirmed || documents.key !== asked) return;
 	try {
 		await documents.discard();
 	} catch (error) {
@@ -69,7 +75,9 @@ async function saveExisting(host: HTMLElement, documents: GwDocumentManager): Pr
 	} catch (error) {
 		if (!(error instanceof GwStorageError) || error.kind !== 'conflict') throw error;
 	}
+	const asked = documents.key;
 	const choice = await openModal(host, DOCUMENT_CONFLICT_MODAL);
+	if (documents.key !== asked) return false;
 	if (choice === 'overwrite') {
 		await documents.save({ force: true });
 		return true;
@@ -81,9 +89,10 @@ async function saveExisting(host: HTMLElement, documents: GwDocumentManager): Pr
 /** Ask for a filename until the document is saved. Resolves to false when the user changed their mind. */
 async function saveNew(host: HTMLElement, documents: GwDocumentManager): Promise<boolean> {
 	let data: SaveAsData = { collection: documents.state.get().collection, id: '' };
+	const asked = documents.key;
 	for (;;) {
 		const picked = await openModal(host, DOCUMENT_SAVE_AS_MODAL, data);
-		if (!picked) return false;
+		if (!picked || documents.key !== asked) return false;
 		try {
 			await documents.save(picked);
 			return true;
@@ -102,13 +111,15 @@ async function saveNew(host: HTMLElement, documents: GwDocumentManager): Promise
  */
 export const deleteDocument = editorCommand(async (editor, { host, consume }) => {
 	const documents = consume(GW_DOCUMENT_CONTEXT);
+	const asked = documents.key;
 	const confirmed = await confirm(host, {
 		headline: '#doc_delete_headline',
 		message: '#doc_delete_message',
 		confirmLabel: '#doc_delete_confirm',
 		color: 'danger',
 	});
-	if (!confirmed) return;
+	// Back, or another tab, can change what is open while the question is there.
+	if (!confirmed || documents.key !== asked) return;
 	try {
 		await documents.delete();
 	} catch (error) {

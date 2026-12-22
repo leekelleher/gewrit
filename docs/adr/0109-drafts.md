@@ -14,6 +14,8 @@ Drafts come back without a question. Opening a document puts its draft on top, w
 
 The discard question goes. "Discard changes" is a command, and it asks, because that text is gone for good. The browser's leave warning stays only for a draft that could not be written.
 
+A text is never replaced while its draft cannot be written: the switch is refused, with a message. An answer to a question (discard, delete, filename, conflict) counts only while the text it asked about is still open. The drafts are a palette source of their own, so they are listed while the storage fails.
+
 ## Consequences
 
 Switching never asks. Drafts are plain text in the browser, also when a server holds the documents: whoever shares the browser profile can read them. New texts stay until they are saved or discarded.
