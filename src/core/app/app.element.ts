@@ -136,7 +136,7 @@ export class GwAppElement extends LitElement {
 			align-items: center;
 			gap: 0.75rem;
 			flex: none;
-			height: var(--gw-footer-height, 1rem);
+			height: var(--gw-footer-height, 2.5rem);
 			padding: 0 1rem;
 			font-size: 0.75rem;
 			line-height: var(--gw-footer-height, 1rem);

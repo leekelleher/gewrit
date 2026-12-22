@@ -18,7 +18,7 @@ export class GwModalHostElement extends LitElement {
 		}
 
 		dialog.top {
-			margin: 10vh auto auto;
+			margin: 6vh auto auto;
 		}
 	`;
 
