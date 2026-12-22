@@ -1,14 +1,8 @@
-import {
-	GW_ANY_VERSION,
-	GW_SETTINGS_CONTEXT,
-	GwAppElement,
-	GwExtensionRegistry,
-	GwSettingsManager,
-	GwStorageError,
-	isDocumentId,
-} from '@gewrit/core';
-import type { GwAnyManifest, GwHostContext, GwDocumentSummary, GwManifest, GwSettingValue } from '@gewrit/core';
+import { consumeOnce, GW_SETTINGS_CONTEXT, GwAppElement, GwExtensionRegistry, GwSettingsManager } from '@gewrit/core';
+import type { GwAnyManifest, GwHostContext, GwManifest, GwSettingValue } from '@gewrit/core';
 import { documents } from '../../tests/fixtures/documents.ts';
+import { GW_ANY_VERSION, GW_DOCUMENT_CONTEXT, GwStorageError, isDocumentId } from '@gewrit/documents';
+import type { GwDocumentSummary } from '@gewrit/documents';
 
 /** Wait for pending microtasks and a frame, for example after a lazy element loader. */
 export function settle(): Promise<void> {
@@ -47,6 +41,10 @@ export function settingsContext(
 		},
 	};
 }
+
+/** The document manager of an app that has the documents package. */
+export const documentsOf = (app: GwAppElement) =>
+	consumeOnce(app.renderRoot.querySelector('main')!, GW_DOCUMENT_CONTEXT);
 
 /** Find the first element that matches `selector`, looking through shadow roots. */
 export function deepQuery<T extends Element = Element>(root: ParentNode, selector: string): T | null {

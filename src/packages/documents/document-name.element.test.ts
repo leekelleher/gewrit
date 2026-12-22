@@ -1,7 +1,7 @@
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
-import { deepQuery, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, deepQuery, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 import type { GwDocumentNameElement } from './document-name.element.ts';
@@ -40,14 +40,14 @@ describe('the document name in the footer', () => {
 
 	it('shows the collection and the id of the open document', async () => {
 		const name = await item();
-		await app.documents.open('blog', '2026-09-02-hello-gewrit');
+		await documentsOf(app).open('blog', '2026-09-02-hello-gewrit');
 		await vi.waitFor(() => expect(label(name)).toBe('blog / 2026-09-02-hello-gewrit'));
 		expect(name.shadowRoot!.querySelector('[role="img"]')).toBeNull();
 	});
 
 	it('marks unsaved changes, and says what the mark means', async () => {
 		const name = await item();
-		await app.documents.open('blog', '2026-09-02-hello-gewrit');
+		await documentsOf(app).open('blog', '2026-09-02-hello-gewrit');
 		editor.setText('changed');
 		await vi.waitFor(() => expect(label(name)).toBe('blog / 2026-09-02-hello-gewrit ●'));
 		await vi.waitFor(() =>
@@ -57,7 +57,7 @@ describe('the document name in the footer', () => {
 
 	it('calls a new document with text "New document"', async () => {
 		const name = await item();
-		app.documents.newDocument('blog', 'text');
+		documentsOf(app).newDocument('blog', 'text');
 		editor.setText('more text');
 		// The terms load lazily.
 		await vi.waitFor(() => expect(label(name)).toBe('New document ●'));
@@ -73,7 +73,7 @@ describe('the document name in the footer', () => {
 
 	it('opens the palette for the documents when it is clicked', async () => {
 		const name = await item();
-		await app.documents.open('blog', '2026-09-02-hello-gewrit');
+		await documentsOf(app).open('blog', '2026-09-02-hello-gewrit');
 		await vi.waitFor(() => expect(name.shadowRoot!.querySelector('button')).not.toBeNull());
 		name.shadowRoot!.querySelector('button')!.click();
 		const palettes = () => app.modals.entries.get().filter((entry) => entry.element.localName === 'gw-command-palette');

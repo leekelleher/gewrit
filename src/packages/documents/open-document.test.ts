@@ -1,6 +1,6 @@
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 import { RECENT_KEY } from './recent.ts';
@@ -66,14 +66,14 @@ describe('the command that opens a document', () => {
 			.querySelector('input')!
 			.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 		await done;
-		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
 		expect(editor.getText()).toContain('An old post');
 	});
 
 	it('shows the documents opened last first', async () => {
 		await app.entryPoints.start();
-		await app.documents.open('notes', 'scratch');
-		await app.documents.open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('notes', 'scratch');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
 		void app.commands.execute(OPEN, editor.element);
 		const element = await palette();
 		await vi.waitFor(() => expect(labels(element)[0]).toBe('scratch notes/scratch'));

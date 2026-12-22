@@ -1,7 +1,9 @@
-import { confirm, GwStorageError, stay } from '@gewrit/core';
-import type { GwDocumentManager, GwEditorApi } from '@gewrit/core';
+import { confirm, stay } from '@gewrit/core';
+import type { GwEditorApi } from '@gewrit/core';
 import { newDocumentTemplate } from './front-matter.ts';
 import type { DocumentRef } from './tokens.ts';
+import { GwStorageError } from '@gewrit/documents';
+import type { GwDocumentManager } from '@gewrit/documents';
 
 /** The text to show for anything that was thrown. */
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));

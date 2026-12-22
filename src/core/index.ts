@@ -43,8 +43,6 @@ export type {
 	GwPaletteSourceManifest,
 	GwSettingManifest,
 	GwSettingValue,
-	GwStorageProviderFactory,
-	GwStorageProviderManifest,
 	GwToolbarItemManifest,
 } from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
@@ -58,16 +56,6 @@ export type { GwRecentList } from './recent/recent-list.ts';
 export { GW_KEYBINDINGS_CONTEXT } from './commands/keybindings.controller.ts';
 export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
-export { GW_DOCUMENT_CONTEXT, GwDocumentManager } from './document/document-manager.ts';
-export type { GwDocumentState } from './document/document-manager.ts';
-export { GW_ANY_VERSION, GwStorageError, isDocumentId } from './storage/storage.ts';
-export type {
-	GwCollection,
-	GwDocumentSummary,
-	GwStorageErrorKind,
-	GwStorageProviderApi,
-	GwStoredDocument,
-} from './storage/storage.ts';
 export { GW_EDITOR_CONTEXT } from './editor/editor-context.ts';
 export type { GwEditorApi, GwEditorContext, GwEditorSelection } from './editor/editor-context.ts';
 export { lucide } from './icons/lucide.ts';

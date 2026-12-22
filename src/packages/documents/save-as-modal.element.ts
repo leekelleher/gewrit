@@ -1,8 +1,10 @@
-import { ContextConsumer, GW_DOCUMENT_CONTEXT, GwLocalizeController, isDocumentId } from '@gewrit/core';
-import type { GwCollection, GwModalContext } from '@gewrit/core';
+import { ContextConsumer, GwLocalizeController } from '@gewrit/core';
+import type { GwModalContext } from '@gewrit/core';
 import { html, LitElement, nothing } from 'lit';
 import { modalStyles } from './styles.ts';
 import type { DocumentRef } from './tokens.ts';
+import { GW_DOCUMENT_CONTEXT, isDocumentId } from '@gewrit/documents';
+import type { GwCollection } from '@gewrit/documents';
 
 /**
  * The content of the "Save as" dialog, which a new document needs for its first save: a collection and an id.
@@ -32,6 +34,7 @@ export class GwDocumentSaveAsElement extends LitElement {
 		this._invalid = false;
 		new ContextConsumer(this, {
 			context: GW_DOCUMENT_CONTEXT,
+			subscribe: true,
 			callback: (manager) => {
 				// Without collections the dialog still works: it cannot save, and the user can cancel.
 				void manager.collections().then(

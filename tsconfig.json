@@ -17,7 +17,8 @@
 		"skipLibCheck": true,
 		"noEmit": true,
 		"paths": {
-			"@gewrit/core": ["./src/core/index.ts"]
+			"@gewrit/core": ["./src/core/index.ts"],
+			"@gewrit/documents": ["./src/packages/documents/api.ts"]
 		}
 	},
 	"include": ["src", "tests", "*.ts"]

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
 import { GW_KEYBINDINGS_CONTEXT } from '../commands/keybindings.controller.ts';
 import { consumeOnce } from '../context/consume-once.ts';
-import { GW_DOCUMENT_CONTEXT } from '../document/document-manager.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import { GW_SETTINGS_CONTEXT } from '../settings/settings.ts';
 import { createGwContext } from '../context/context.ts';
@@ -55,31 +54,6 @@ describe('gw-app', () => {
 		expect(consumeOnce(child, GW_COMMANDS_CONTEXT)).toBe(app.commands);
 		expect(consumeOnce(child, GW_EDITOR_CONTEXT)).toBe(app.editor);
 		expect(app.editor.current.get()).toBeUndefined();
-	});
-
-	it('provides the document manager, and keeps the page title only while it is connected', async () => {
-		const title = document.title;
-		const app = await mount(new GwAppElement());
-		const child = document.createElement('div');
-		app.shadowRoot!.querySelector('main')!.append(child);
-		expect(consumeOnce(child, GW_DOCUMENT_CONTEXT)).toBe(app.documents);
-
-		app.editor.current.set({ text: new State('changed'), getText: () => 'changed' } as unknown as GwEditorApi);
-		expect(document.title).toContain('● ');
-		app.remove();
-		expect(document.title).toBe(title);
-	});
-
-	it('names an unsaved new document with the core term', async () => {
-		const app = await mount(new GwAppElement());
-		const editor = { text: new State('changed'), getText: () => 'changed' } as unknown as GwEditorApi;
-		// The core terms load lazily.
-		await vi.waitFor(() => {
-			app.editor.current.set(undefined);
-			app.editor.current.set(editor);
-			expect(document.title).toContain('● New document');
-		});
-		app.remove();
 	});
 
 	it('follows the --gw-color-scheme token, and the system without it', async () => {
@@ -271,7 +245,7 @@ describe('gw-app', () => {
 			api: async () => ({
 				default: {
 					onInit(ctx) {
-						seen = [ctx.host, ctx.consume(GW_SETTINGS_CONTEXT), ctx.consume(GW_DOCUMENT_CONTEXT)];
+						seen = [ctx.host, ctx.consume(GW_SETTINGS_CONTEXT)];
 						try {
 							ctx.consume(createGwContext('Test.Nothing'));
 						} catch (error) {
@@ -282,7 +256,7 @@ describe('gw-app', () => {
 			}),
 		});
 		await app.entryPoints.start();
-		expect(seen).toEqual([app, app.settings, app.documents]);
+		expect(seen).toEqual([app, app.settings]);
 		expect(String(failure)).toContain('Nothing provides the context "Test.Nothing"');
 		await app.entryPoints.stop();
 	});

@@ -1,6 +1,6 @@
 import type { GwAppElement, GwConditionContext } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 import saved from './saved.condition.ts';
@@ -18,13 +18,17 @@ afterEach(() => {
 
 describe('the condition that a saved document is open', () => {
 	it('is true only while the document that is open has an id', async () => {
-		const condition = saved({ host: app, consume: () => app.documents, config: {} } as unknown as GwConditionContext);
+		const condition = saved({
+			host: app,
+			consume: () => documentsOf(app),
+			config: {},
+		} as unknown as GwConditionContext);
 		const seen: boolean[] = [];
 		const stop = condition.subscribe((value) => seen.push(value));
 		expect(condition.get()).toBe(false);
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		expect(condition.get()).toBe(true);
-		app.documents.newDocument('notes', 'text');
+		documentsOf(app).newDocument('notes', 'text');
 		expect(condition.get()).toBe(false);
 		stop();
 		expect(seen).toEqual([false, true, false]);

@@ -1,12 +1,14 @@
-import { createGwContext } from '../context/context.ts';
-import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwHostContext } from '../extension-registry/manifest-types.ts';
-import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
-import type { Observable } from '../state/observable.ts';
-import { State } from '../state/state.ts';
-import type { Unsubscribe } from '../state/state.ts';
-import { GW_ANY_VERSION, GwStorageError } from '../storage/storage.ts';
-import type { GwCollection, GwDocumentSummary, GwStorageProviderApi } from '../storage/storage.ts';
+import { createGwContext, GW_EDITOR_CONTEXT, GW_EXTENSION_REGISTRY_CONTEXT, State } from '@gewrit/core';
+import type {
+	GwEditorApi,
+	GwEditorContext,
+	GwExtensionRegistry,
+	GwHostContext,
+	Observable,
+	Unsubscribe,
+} from '@gewrit/core';
+import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
+import type { GwCollection, GwDocumentSummary, GwStorageProviderApi } from './storage.ts';
 
 /** Which document the editor holds. */
 export interface GwDocumentState {
@@ -38,15 +40,13 @@ export class GwDocumentManager {
 	readonly #ctx: GwHostContext;
 	#stop?: Unsubscribe;
 
-	/** `term` gives the text of a localization term, for the page title. `ctx` is what a storage provider gets. */
-	constructor(
-		registry: GwExtensionRegistry,
-		editor: GwEditorContext,
-		term: (key: string) => string,
-		ctx: GwHostContext,
-	) {
-		this.#registry = registry;
-		this.#editor = editor;
+	/**
+	 * `ctx` gives the registry and the editor, and it is what a storage provider gets. `term` gives the text of a
+	 * localization term, for the page title.
+	 */
+	constructor(ctx: GwHostContext, term: (key: string) => string) {
+		this.#registry = ctx.consume(GW_EXTENSION_REGISTRY_CONTEXT);
+		this.#editor = ctx.consume(GW_EDITOR_CONTEXT);
 		this.#term = term;
 		this.#ctx = ctx;
 	}
@@ -61,7 +61,7 @@ export class GwDocumentManager {
 		return this.#dirty;
 	}
 
-	/** Follow the editor, and keep the page title and the unload guard current. The app calls it when it connects. */
+	/** Follow the editor, and keep the page title and the unload guard current. The context factory calls it. */
 	start(): void {
 		if (this.#stop) return;
 		const siteTitle = document.title;
@@ -74,7 +74,7 @@ export class GwDocumentManager {
 		const updateTitle = (): void => {
 			const { id } = this.#state.get();
 			const dirty = this.#dirty.get();
-			const name = id ?? (dirty ? this.#term('gw_new_document') : undefined);
+			const name = id ?? (dirty ? this.#term('doc_new') : undefined);
 			const title = `${dirty ? '● ' : ''}${name ? `${name} — ` : ''}${siteTitle}`;
 			if (document.title !== title) document.title = title;
 		};

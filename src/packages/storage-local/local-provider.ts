@@ -1,5 +1,11 @@
-import { GW_ANY_VERSION, GW_SETTINGS_CONTEXT, GwStorageError, isDocumentId } from '@gewrit/core';
-import type { GwCollection, GwDocumentSummary, GwStorageProviderApi, GwStorageProviderFactory } from '@gewrit/core';
+import { GW_SETTINGS_CONTEXT } from '@gewrit/core';
+import { GW_ANY_VERSION, GwStorageError, isDocumentId } from '@gewrit/documents';
+import type {
+	GwCollection,
+	GwDocumentSummary,
+	GwStorageProviderApi,
+	GwStorageProviderFactory,
+} from '@gewrit/documents';
 
 /**
  * Documents in `localStorage`, one entry per document: `gewrit:local:<collection>/<id>` holds `{ text, version }`.

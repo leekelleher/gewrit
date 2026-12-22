@@ -2,7 +2,7 @@ import { consumeOnce } from '@gewrit/core';
 import type { GwAppElement, GwHostContext, GwEditorApi, GwPaletteRow } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
-import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 import { RECENT_KEY } from './recent.ts';
@@ -53,7 +53,7 @@ describe('the recent documents source', () => {
 	});
 
 	it('leaves out documents that are gone, and the one that is open', async () => {
-		await app.documents.open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
 		recent(['blog', 'deleted'], ['nowhere', 'scratch'], ['blog', '2008-03-09-an-old-post'], ['notes', 'scratch']);
 		expect((await rows()).map((row) => row.detail)).toEqual(['notes/scratch']);
 	});
@@ -61,7 +61,7 @@ describe('the recent documents source', () => {
 	it('opens the document of a row', async () => {
 		recent(['blog', '2008-03-09-an-old-post']);
 		await (await rows())[0]!.run(ctx());
-		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
 	});
 
 	it('fails when the storage does', async () => {

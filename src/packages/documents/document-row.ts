@@ -1,7 +1,7 @@
-import { GW_DOCUMENT_CONTEXT } from '@gewrit/core';
 import type { GwPaletteRow } from '@gewrit/core';
 import { openDocument } from './actions.ts';
 import type { DocumentRef } from './tokens.ts';
+import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 
 export const sameDocument = (a: DocumentRef, b: Partial<DocumentRef>): boolean =>
 	a.collection === b.collection && a.id === b.id;

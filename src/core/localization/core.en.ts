@@ -8,7 +8,6 @@ export default {
 	gw_close: 'Close',
 	gw_confirm: 'Confirm',
 	gw_entry_point_failed: 'An extension could not start',
-	gw_new_document: 'New document',
 	gw_package_failed: 'A package could not be loaded',
 	gw_palette_all: 'All commands',
 	gw_palette_commands: 'Command palette',

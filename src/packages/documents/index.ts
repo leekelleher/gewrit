@@ -43,6 +43,12 @@ const recentDocumentsSource: GwPaletteSourceManifest = {
 };
 
 export const extensions: GwAnyManifest[] = [
+	{
+		type: 'context',
+		alias: 'Gw.Context.Document',
+		name: 'Documents',
+		api: () => import('./document-context.ts'),
+	},
 	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
 	command('Save', 'Save document', 'save', '#doc_save', 'save'),
 	command('Open', 'Open document', 'openDocument', '#doc_open', 'search'),

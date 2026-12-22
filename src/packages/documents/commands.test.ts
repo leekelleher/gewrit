@@ -2,7 +2,7 @@ import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/c
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { FakeStorage } from '../test-utils.ts';
-import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 
@@ -56,14 +56,14 @@ describe('New', () => {
 		expect(text).toMatch(/^---\ntitle: \ndate: \d{4}-\d{2}-\d{2}\nslug: \ntags: \n---\n\n$/);
 		expect(editor.getSelection()).toEqual({ start: 11, end: 11 });
 		expect(editor.element.shadowRoot!.activeElement).not.toBeNull();
-		expect(app.documents.dirty.get()).toBe(false);
+		expect(documentsOf(app).dirty.get()).toBe(false);
 	});
 
 	it('uses the collection of the open document', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await run('New');
-		expect(app.documents.state.get()).toMatchObject({ collection: 'notes' });
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes' });
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
 	it('asks before it throws unsaved changes away', async () => {
@@ -81,38 +81,38 @@ describe('New', () => {
 
 	it('does nothing without an editor', async () => {
 		app.editor.current.set(undefined);
-		const state = app.documents.state.get();
+		const state = documentsOf(app).state.get();
 		await app.commands.execute('Gw.Command.Document.New', app);
-		expect(app.documents.state.get()).toBe(state);
+		expect(documentsOf(app).state.get()).toBe(state);
 	});
 });
 
 describe('Save', () => {
 	it('says there is nothing to save when a saved document has not changed', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await run('Save');
 		expect(statuses()[0]).toMatchObject({ message: '#doc_no_changes' });
 		expect(serverDocument('notes', 'scratch')!.version).toBe(1);
 	});
 
 	it('saves the changes of a saved document', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
 		await run('Save');
 		expect(serverDocument('notes', 'scratch')).toMatchObject({ text: 'Changed text', version: 2 });
 		expect(statuses()[0]).toMatchObject({ message: '#doc_saved', color: 'positive' });
-		expect(app.documents.dirty.get()).toBe(false);
+		expect(documentsOf(app).dirty.get()).toBe(false);
 	});
 
 	it('saves with the shortcut', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
 		await userEvent.keyboard(`{${MOD}>}s{/${MOD}}`);
 		await vi.waitFor(() => expect(serverDocument('notes', 'scratch')!.text).toBe('Changed text'));
 	});
 
 	it('creates a new document with the id from its front matter, and writes the slug into the text', async () => {
-		await app.documents.open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
 		await run('New');
 		editor.setText('---\ntitle: My new post\ndate: 2026-12-12\nslug: \ntags: \n---\n\nHello.');
 		editor.setSelection(60, 60);
@@ -121,12 +121,12 @@ describe('Save', () => {
 		expect(created?.text).toBe('---\ntitle: My new post\ndate: 2026-12-12\nslug: my-new-post\ntags: \n---\n\nHello.');
 		expect(editor.getText()).toBe(created!.text);
 		expect(editor.getSelection()).toEqual({ start: 60 + 'my-new-post'.length, end: 60 + 'my-new-post'.length });
-		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2026-12-12-my-new-post' });
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'blog', id: '2026-12-12-my-new-post' });
 		expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
 	});
 
 	it('keeps the caret where it was when it is before the slug', async () => {
-		await app.documents.open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
 		await run('New');
 		editor.setText('---\ntitle: My new post\ndate: 2026-12-12\nslug: \n---\n');
 		editor.setSelection(5, 9);
@@ -135,7 +135,7 @@ describe('Save', () => {
 	});
 
 	it('creates a new document when the front matter has the slug already', async () => {
-		await app.documents.open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
 		await run('New');
 		editor.setText('---\ntitle: T\ndate: 2026-12-12\nslug: given\n---\n');
 		await run('Save');
@@ -154,11 +154,11 @@ describe('Save', () => {
 		click(dialog, 'button[type=submit]');
 		await done;
 		expect(serverDocument('notes', 'just-a-note')?.text).toBe('Just a note\nwith two lines');
-		expect(app.documents.state.get()).toMatchObject({ collection: 'notes', id: 'just-a-note' });
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes', id: 'just-a-note' });
 	});
 
 	it('suggests the collection of the new document', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await run('New');
 		editor.setText('A note');
 		void run('Save');
@@ -183,7 +183,7 @@ describe('Save', () => {
 		await done;
 		expect(storage.store.get('notes')!.size).toBe(1);
 		expect(toasts()).toHaveLength(0);
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
 	it('does not accept an id the server would refuse', async () => {
@@ -214,15 +214,15 @@ describe('Save', () => {
 	});
 
 	it('asks for another id when the one from the front matter is taken, and keeps the text', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await run('New');
 		const text = '---\ntitle: T\ndate: 2008-03-09\nslug: an-old-post\n---\n';
-		app.documents.newDocument('blog', text);
+		documentsOf(app).newDocument('blog', text);
 		const done = run('Save');
 		const dialog = await modal('gw-document-save-as');
 		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelector('form')).not.toBeNull());
 		expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('2008-03-09-an-old-post');
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 		expect(editor.getText()).toBe(text);
 
 		const id = dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!;
@@ -235,9 +235,9 @@ describe('Save', () => {
 	});
 
 	it('says so when the user gives an id that is taken as well', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await run('New');
-		app.documents.newDocument('blog', '---\ntitle: T\ndate: 2008-03-09\nslug: an-old-post\n---\n');
+		documentsOf(app).newDocument('blog', '---\ntitle: T\ndate: 2008-03-09\nslug: an-old-post\n---\n');
 		const done = run('Save');
 		const dialog = await modal('gw-document-save-as');
 		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelector('form')).not.toBeNull());
@@ -245,13 +245,13 @@ describe('Save', () => {
 		await done;
 		expect(toasts()[0]).toMatchObject({ color: 'danger' });
 		expect(toasts()[0]!.message).toContain('already exists');
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
 	it('does not save twice when it runs again before the first save is done', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
-		const save = vi.spyOn(app.documents, 'save');
+		const save = vi.spyOn(documentsOf(app), 'save');
 		await Promise.all([run('Save'), run('Save')]);
 		expect(save).toHaveBeenCalledOnce();
 		expect(serverDocument('notes', 'scratch')).toMatchObject({ text: 'Changed text', version: 2 });
@@ -294,19 +294,19 @@ describe('Save', () => {
 	});
 
 	it('says so when the server cannot be reached, and keeps the changes', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
 		storage.failing = true;
 		await run('Save');
 		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
-		expect(app.documents.dirty.get()).toBe(true);
+		expect(documentsOf(app).dirty.get()).toBe(true);
 	});
 
 	it('reports a failed create of a new document, and does not ask for another id', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await run('New');
 		const text = '---\ntitle: T\ndate: 2026-12-12\nslug: given\n---\n';
-		app.documents.newDocument('blog', text);
+		documentsOf(app).newDocument('blog', text);
 		storage.failing = true;
 		await run('Save');
 		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
@@ -316,9 +316,9 @@ describe('Save', () => {
 
 	it('reports an error that is not a storage error, and logs it', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('Changed text');
-		vi.spyOn(app.documents, 'save').mockRejectedValue('odd');
+		vi.spyOn(documentsOf(app), 'save').mockRejectedValue('odd');
 		await run('Save');
 		expect(toasts()[0]).toMatchObject({ message: 'odd', color: 'danger' });
 		expect(error).toHaveBeenCalled();
@@ -340,7 +340,7 @@ describe('Save', () => {
 
 	describe('when the document changed on the server', () => {
 		beforeEach(async () => {
-			await app.documents.open('notes', 'scratch');
+			await documentsOf(app).open('notes', 'scratch');
 			editor.setText('My changes');
 			serverDocument('notes', 'scratch')!.text = 'Their changes';
 			serverDocument('notes', 'scratch')!.version += 1;
@@ -354,7 +354,7 @@ describe('Save', () => {
 			await done;
 			expect(serverDocument('notes', 'scratch')?.text).toBe('My changes');
 			expect(statuses()[0]).toMatchObject({ message: '#doc_saved' });
-			expect(app.documents.dirty.get()).toBe(false);
+			expect(documentsOf(app).dirty.get()).toBe(false);
 		});
 
 		it('reloads it, and loses the changes, when the user says so', async () => {
@@ -363,7 +363,7 @@ describe('Save', () => {
 			click(dialog, 'button:nth-child(2)');
 			await done;
 			expect(editor.getText()).toBe('Their changes');
-			expect(app.documents.dirty.get()).toBe(false);
+			expect(documentsOf(app).dirty.get()).toBe(false);
 			expect(toasts()).toHaveLength(0);
 		});
 
@@ -377,7 +377,7 @@ describe('Save', () => {
 			await done;
 			expect(editor.getText()).toBe('My changes');
 			expect(serverDocument('notes', 'scratch')?.text).toBe('Their changes');
-			expect(app.documents.dirty.get()).toBe(true);
+			expect(documentsOf(app).dirty.get()).toBe(true);
 			expect(toasts()).toHaveLength(0);
 		});
 	});
@@ -391,53 +391,53 @@ describe('Delete', () => {
 			.subscribe((value) => seen.push(value));
 		await vi.waitFor(() => expect(seen.at(-1)).toBe(false));
 		expect(await run('Delete')).toBe(false);
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		await vi.waitFor(() => expect(seen.at(-1)).toBe(true));
-		app.documents.newDocument('notes');
+		documentsOf(app).newDocument('notes');
 		await vi.waitFor(() => expect(seen.at(-1)).toBe(false));
 		stop();
 	});
 
 	it('deletes the open document after the user confirms, and puts a new one in the editor', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		const done = run('Delete');
 		await answerConfirm('confirm');
 		await done;
 		expect(serverDocument('notes', 'scratch')).toBeUndefined();
-		expect(app.documents.state.get()).toMatchObject({ collection: 'notes' });
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes' });
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 		expect(editor.getText()).toContain('title: ');
 		expect(statuses()[0]).toMatchObject({ message: '#doc_deleted', color: 'positive' });
 		expect(toasts()).toHaveLength(0);
 	});
 
 	it('asks first, in a danger question, and keeps the document when the user cancels', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		const done = run('Delete');
 		const confirm = await modal('gw-confirm-modal');
 		expect(confirm.shadowRoot!.querySelector('button.confirm')?.textContent?.trim()).toBe('Delete');
 		await answerConfirm('cancel');
 		await done;
 		expect(serverDocument('notes', 'scratch')).toBeDefined();
-		expect(app.documents.state.get()).toMatchObject({ collection: 'notes', id: 'scratch' });
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'notes', id: 'scratch' });
 		expect(editor.getText()).toBe('Just some text.\n');
 		expect(statuses()).toHaveLength(0);
 	});
 
 	it('reports a document that changed on the server, and keeps it', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		serverDocument('notes', 'scratch')!.version += 1;
 		const done = run('Delete');
 		await answerConfirm('confirm');
 		await done;
 		expect(serverDocument('notes', 'scratch')).toBeDefined();
-		expect(app.documents.state.get()).toMatchObject({ id: 'scratch' });
+		expect(documentsOf(app).state.get()).toMatchObject({ id: 'scratch' });
 		expect(toasts()[0]).toMatchObject({ color: 'danger' });
 		expect(statuses()).toHaveLength(0);
 	});
 
 	it('reports a storage that fails, and keeps the document open', async () => {
-		await app.documents.open('notes', 'scratch');
+		await documentsOf(app).open('notes', 'scratch');
 		const done = run('Delete');
 		await answerConfirm('confirm');
 		storage.failing = true;
@@ -445,6 +445,6 @@ describe('Delete', () => {
 		storage.failing = false;
 		expect(serverDocument('notes', 'scratch')).toBeDefined();
 		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
-		expect(app.documents.state.get()).toMatchObject({ id: 'scratch' });
+		expect(documentsOf(app).state.get()).toMatchObject({ id: 'scratch' });
 	});
 });

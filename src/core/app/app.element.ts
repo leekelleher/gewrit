@@ -5,7 +5,6 @@ import { GW_KEYBINDINGS_CONTEXT, GwKeybindingsController } from '../commands/key
 import type { GewritConfig } from '../config/config.ts';
 import { ContextProvider } from '../context/context.ts';
 import type { GwContext } from '../context/context.ts';
-import { GW_DOCUMENT_CONTEXT, GwDocumentManager } from '../document/document-manager.ts';
 import { GwEntryPointsManager } from '../entry-points/entry-points.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
@@ -51,7 +50,7 @@ export class GwAppElement extends LitElement {
 	readonly #provided = new Map<unknown, unknown>();
 
 	/**
-	 * What core code that runs outside an element gets: entry points, and storage provider factories. `consume()`
+	 * What code that runs outside an element gets: entry points, and context factories. `consume()`
 	 * reads the app's own contexts directly, because a provider ignores requests from its own element.
 	 */
 	readonly #context: GwHostContext = {
@@ -61,13 +60,6 @@ export class GwAppElement extends LitElement {
 			return this.#provided.get(context) as T;
 		},
 	};
-
-	readonly documents = new GwDocumentManager(
-		this.registry,
-		this.editor,
-		(key) => this.#localize.term(key),
-		this.#context,
-	);
 
 	/** Runs the `entryPoint` extensions. The boot code starts it, after the packages registered. */
 	readonly entryPoints = new GwEntryPointsManager(this.registry, this.#context, (manifest, error) =>
@@ -172,7 +164,6 @@ export class GwAppElement extends LitElement {
 		this.#provide(GW_NOTIFICATION_MANAGER_CONTEXT, this.notifications),
 		this.#provide(GW_COMMANDS_CONTEXT, this.commands),
 		this.#provide(GW_EDITOR_CONTEXT, this.editor),
-		this.#provide(GW_DOCUMENT_CONTEXT, this.documents),
 		this.#provide(GW_SETTINGS_CONTEXT, this.settings),
 		this.#provide(GW_KEYBINDINGS_CONTEXT, this.keybindings),
 	];
@@ -302,13 +293,11 @@ export class GwAppElement extends LitElement {
 
 	override connectedCallback(): void {
 		super.connectedCallback();
-		this.documents.start();
 		this.settings.start();
 	}
 
 	override disconnectedCallback(): void {
 		super.disconnectedCallback();
-		this.documents.stop();
 		this.settings.stop();
 		for (const stop of this.#contextStops.splice(0)) stop();
 	}

@@ -1,18 +1,10 @@
-import {
-	applyEdit,
-	confirm,
-	editorCommand,
-	GW_DOCUMENT_CONTEXT,
-	GwStorageError,
-	isModalOpen,
-	openModal,
-	openPalette,
-	peek,
-} from '@gewrit/core';
-import type { GwCommandApi, GwDocumentManager, GwEditorApi, GwHostContext } from '@gewrit/core';
+import { applyEdit, confirm, editorCommand, isModalOpen, openModal, openPalette, peek } from '@gewrit/core';
+import type { GwCommandApi, GwEditorApi, GwHostContext } from '@gewrit/core';
 import { discardUnsaved, report, startNewDocument } from './actions.ts';
 import { deriveId, suggestId } from './front-matter.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
+import { GW_DOCUMENT_CONTEXT, GwStorageError } from '@gewrit/documents';
+import type { GwDocumentManager } from '@gewrit/documents';
 
 /** Start a new document, with front matter for today. */
 export const newDocument = editorCommand(async (editor, { host, consume }) => {

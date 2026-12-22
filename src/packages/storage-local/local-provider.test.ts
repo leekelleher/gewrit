@@ -1,8 +1,8 @@
-import { GW_ANY_VERSION } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { extensions } from './index.ts';
 import { settingsContext } from '../test-utils.ts';
 import create from './local-provider.ts';
+import { GW_ANY_VERSION } from '@gewrit/documents';
 
 const COLLECTIONS = 'storage-local.collections';
 const providerWith = (value?: string) =>

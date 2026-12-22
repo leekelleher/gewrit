@@ -1,6 +1,5 @@
 import type { GwContext } from '../context/context.ts';
 import type { Observable } from '../state/observable.ts';
-import type { GwStorageProviderApi } from '../storage/storage.ts';
 import type {
 	GwConditionConfig,
 	GwConditional,
@@ -134,18 +133,6 @@ export interface GwPaletteSourceManifest extends GwManifest, GwConditional {
 	api: () => Promise<{ default: GwPaletteSourceApi }>;
 }
 
-/** Makes the API of a storage provider. It gets the same context as a command, so it can read settings. */
-export type GwStorageProviderFactory = (ctx: GwHostContext) => GwStorageProviderApi;
-
-/**
- * Where documents are kept. The app uses one provider: the one with the highest weight.
- * The module loads on first use. Its default export is a `GwStorageProviderFactory`, which runs once.
- */
-export interface GwStorageProviderManifest extends GwManifest {
-	type: 'storageProvider';
-	api: () => Promise<{ default: GwStorageProviderFactory }>;
-}
-
 /** What a context factory gives: the token, its value, and how to clean up when the app disconnects. */
 export interface GwProvidedContext<T = unknown> {
 	context: GwContext<string, T>;
@@ -249,7 +236,6 @@ export interface GwManifestTypes {
 	modal: GwModalManifest;
 	paletteSource: GwPaletteSourceManifest;
 	setting: GwSettingManifest;
-	storageProvider: GwStorageProviderManifest;
 	toolbarItem: GwToolbarItemManifest;
 }
 

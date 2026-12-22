@@ -1,7 +1,7 @@
-import { GW_DOCUMENT_CONTEXT } from '@gewrit/core';
 import type { GwPaletteRow, GwPaletteSourceApi } from '@gewrit/core';
 import { documentRow, sameDocument } from './document-row.ts';
 import { readRecent } from './recent.ts';
+import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 
 /**
  * The documents that were opened or saved last, newest first, for the commands list of the command palette. The open

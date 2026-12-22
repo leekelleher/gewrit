@@ -16,6 +16,23 @@ export default tseslint.config(
 		languageOptions: { globals: { ...globals.node, ...globals.browser } },
 	},
 	{
+		// The core is the shell: it knows nothing of its packages.
+		files: ['src/core/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: '\\.\\./packages/(?!load-packages)|^@gewrit/(?!core$)',
+							message: 'The core does not import from packages.',
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		// Built-in packages are extensions like any other: they may only use the public core API.
 		files: ['src/packages/**/*.ts'],
 		rules: {

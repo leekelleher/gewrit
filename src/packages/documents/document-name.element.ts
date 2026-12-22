@@ -2,12 +2,12 @@ import {
 	ContextConsumer,
 	consumeOnce,
 	GW_COMMANDS_CONTEXT,
-	GW_DOCUMENT_CONTEXT,
 	GwLocalizeController,
 	GwObserveController,
 } from '@gewrit/core';
-import type { GwDocumentState } from '@gewrit/core';
 import { css, html, LitElement, nothing } from 'lit';
+import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
+import type { GwDocumentState } from '@gewrit/documents';
 
 /**
  * The footer item that names the open document, such as `blog / 2026-12-18-hello`, with a dot when it has unsaved
@@ -52,6 +52,7 @@ export class GwDocumentNameElement extends LitElement {
 	// The document manager arrives when the element connects.
 	protected readonly documentConsumer = new ContextConsumer(this, {
 		context: GW_DOCUMENT_CONTEXT,
+		subscribe: true,
 		callback: (documents) => {
 			this.#state.observe(documents.state);
 			this.#dirty.observe(documents.dirty);
@@ -61,7 +62,7 @@ export class GwDocumentNameElement extends LitElement {
 	protected override render() {
 		const { collection, id } = this.#state.value ?? {};
 		const dirty = this.#dirty.value === true;
-		const name = id === undefined ? (dirty ? this.#localize.term('gw_new_document') : '') : `${collection} / ${id}`;
+		const name = id === undefined ? (dirty ? this.#localize.term('doc_new') : '') : `${collection} / ${id}`;
 		if (!name) return nothing;
 		return html`<button type="button" title=${this.#localize.term('doc_open')} @click=${this.#open}>
 			${name}${dirty ? html` <span role="img" aria-label=${this.#localize.term('doc_unsaved')}>●</span>` : nothing}

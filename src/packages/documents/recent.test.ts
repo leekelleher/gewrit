@@ -1,6 +1,6 @@
 import type { GwAppElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 import { RECENT_KEY, RECENT_LIMIT, readRecent, remember } from './recent.ts';
@@ -110,9 +110,9 @@ describe('the recent entry point', () => {
 
 	it('remembers the documents that are opened, newest first, and not a new one', async () => {
 		expect(stored()).toBeNull();
-		await app.documents.open('blog', '2008-03-09-an-old-post');
-		await app.documents.open('notes', 'scratch');
-		app.documents.newDocument('blog', 'text');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('notes', 'scratch');
+		documentsOf(app).newDocument('blog', 'text');
 		expect(stored()).toEqual([
 			{ collection: 'notes', id: 'scratch' },
 			{ collection: 'blog', id: '2008-03-09-an-old-post' },
@@ -120,8 +120,8 @@ describe('the recent entry point', () => {
 	});
 
 	it('remembers a document that is saved for the first time', async () => {
-		app.documents.newDocument('notes', 'A note');
-		await app.documents.save({ id: 'a-note' });
+		documentsOf(app).newDocument('notes', 'A note');
+		await documentsOf(app).save({ id: 'a-note' });
 		expect(stored()).toEqual([{ collection: 'notes', id: 'a-note' }]);
 	});
 });

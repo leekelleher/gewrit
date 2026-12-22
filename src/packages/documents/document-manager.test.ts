@@ -1,11 +1,9 @@
+import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry, State } from '@gewrit/core';
+import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwStorageProviderManifest } from '../extension-registry/manifest-types.ts';
-import { GwExtensionRegistry } from '../extension-registry/registry.ts';
-import { State } from '../state/state.ts';
-import { GW_ANY_VERSION, GwStorageError } from '../storage/storage.ts';
-import type { GwStorageProviderApi } from '../storage/storage.ts';
 import { GwDocumentManager } from './document-manager.ts';
+import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
+import type { GwStorageProviderApi, GwStorageProviderManifest } from './storage.ts';
 
 /** An editor that holds text and nothing else. */
 function fakeEditor(initial = ''): GwEditorApi {
@@ -46,7 +44,10 @@ describe('GwDocumentManager', () => {
 	let editor: GwEditorApi;
 	let provider: ReturnType<typeof fakeProvider>;
 	let manager: GwDocumentManager;
-	const ctx = { host: document.createElement('div'), consume: () => undefined as never };
+	const ctx = {
+		host: document.createElement('div'),
+		consume: (context: unknown) => (context === GW_EXTENSION_REGISTRY_CONTEXT ? registry : holder) as never,
+	};
 	const siteTitle = document.title;
 
 	beforeEach(() => {
@@ -57,7 +58,7 @@ describe('GwDocumentManager', () => {
 		registry.register(
 			manifest('Test.Storage', async () => ({ default: () => provider as unknown as GwStorageProviderApi })),
 		);
-		manager = new GwDocumentManager(registry, holder, (key) => (key === 'gw_new_document' ? 'A new one' : key), ctx);
+		manager = new GwDocumentManager(ctx, (key) => (key === 'doc_new' ? 'A new one' : key));
 		manager.start();
 	});
 

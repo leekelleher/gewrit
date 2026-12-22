@@ -1,3 +1,5 @@
+import type { GwHostContext, GwManifest } from '@gewrit/core';
+
 /** Why a storage call failed. The document manager and the commands decide what to tell the user from this. */
 export type GwStorageErrorKind =
 	/** The document changed since it was read (HTTP 412). Nothing was written. */
@@ -69,4 +71,16 @@ export interface GwStorageProviderApi {
 	 * version of the document. `GW_ANY_VERSION` skips the check. A provider that cannot delete rejects with `failed`.
 	 */
 	delete(collection: string, id: string, version: string): Promise<void>;
+}
+
+/** Makes the API of a storage provider. It gets the same context as a command, so it can read settings. */
+export type GwStorageProviderFactory = (ctx: GwHostContext) => GwStorageProviderApi;
+
+/**
+ * Where documents are kept. The app uses one provider: the one with the highest weight.
+ * The module loads on first use. Its default export is a `GwStorageProviderFactory`, which runs once.
+ */
+export interface GwStorageProviderManifest extends GwManifest {
+	type: 'storageProvider';
+	api: () => Promise<{ default: GwStorageProviderFactory }>;
 }

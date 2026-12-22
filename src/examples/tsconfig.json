@@ -1,5 +1,5 @@
 {
-	// How an extension author gets types: point '@gewrit/core' at the declarations that `npm run build` emits.
+	// How an extension author gets types: point '@gewrit/core' (and '@gewrit/documents') at the declarations that `npm run build` emits.
 	// Check the examples with: npx tsc -p src/examples
 	"compilerOptions": {
 		"target": "ES2023",
@@ -12,7 +12,8 @@
 		"strict": true,
 		"skipLibCheck": true,
 		"paths": {
-			"@gewrit/core": ["../../dist/types/index.d.ts"]
+			"@gewrit/core": ["../../dist/types/core/index.d.ts"],
+			"@gewrit/documents": ["../../dist/types/packages/documents/api.d.ts"]
 		}
 	},
 	"include": ["**/*.js"]

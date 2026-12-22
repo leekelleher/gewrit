@@ -1,7 +1,8 @@
-import { GW_DOCUMENT_CONTEXT, rankByRecent } from '@gewrit/core';
+import { rankByRecent } from '@gewrit/core';
 import type { GwPaletteSourceApi } from '@gewrit/core';
 import { documentRow, sameDocument } from './document-row.ts';
 import { readRecent } from './recent.ts';
+import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 
 /**
  * Every document of every collection, for the command palette. The ones opened or saved last come first (not the

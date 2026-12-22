@@ -7,19 +7,21 @@ const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 
 /**
  * Extension packages are loaded from URLs, so they cannot be bundled with the app. They import '@gewrit/core'
- * as a bare specifier, and the page's import map says where it lives. The app imports the same module, so there
- * is one instance of the core. In the build it is the stable file `core.js`. In dev it is the source entry.
+ * and '@gewrit/documents' as bare specifiers, and the page's import map says where they live. The app imports the
+ * same modules, so there is one instance of each. In the build they are the stable files `core.js` and
+ * `documents.js`. In dev they are the source files.
  */
 function coreImportMap(): Plugin {
 	return {
 		name: 'gewrit-core-import-map',
 		transformIndexHtml(_html, { server }) {
 			const core = server ? './core/index.ts' : './core.js';
+			const documents = server ? './packages/documents/api.ts' : './documents.js';
 			return [
 				{
 					tag: 'script',
 					attrs: { type: 'importmap' },
-					children: JSON.stringify({ imports: { '@gewrit/core': core } }),
+					children: JSON.stringify({ imports: { '@gewrit/core': core, '@gewrit/documents': documents } }),
 					injectTo: 'head-prepend',
 				},
 			];
@@ -87,11 +89,12 @@ export default defineConfig({
 		outDir: '../dist',
 		emptyOutDir: true,
 		rollupOptions: {
-			// The core is a second entry, so that it is a stable, public file: `core.js`, with all its exports.
+			// The shared modules are entries, so that they are stable, public files: `core.js` and `documents.js`.
 			// Each built-in package is an entry too: `packages/<name>.js`.
 			input: {
 				index: path('./src/index.html'),
 				core: path('./src/core/index.ts'),
+				documents: path('./src/packages/documents/api.ts'),
 				...Object.fromEntries(
 					builtInPackages.map((name) => [`packages/${name}`, path(`./src/packages/${name}/index.ts`)]),
 				),
@@ -99,8 +102,8 @@ export default defineConfig({
 			preserveEntrySignatures: 'exports-only',
 			output: {
 				entryFileNames: (chunk) =>
-					chunk.name === 'core'
-						? 'core.js'
+					chunk.name === 'core' || chunk.name === 'documents'
+						? '[name].js'
 						: chunk.name.startsWith('packages/')
 							? '[name].js'
 							: 'assets/[name]-[hash].js',
@@ -110,6 +113,7 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			'@gewrit/core': path('./src/core/index.ts'),
+			'@gewrit/documents': path('./src/packages/documents/api.ts'),
 		},
 	},
 });

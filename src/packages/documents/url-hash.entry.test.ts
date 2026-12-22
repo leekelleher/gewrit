@@ -1,7 +1,7 @@
 import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
-import { fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
+import { documentsOf, fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import { extensions as documents } from './index.ts';
 import { hashOf, parseHash } from './url-hash.entry.ts';
@@ -33,7 +33,7 @@ async function boot(): Promise<GwEditorApi> {
 	return app.editor.current.get()!;
 }
 
-const state = () => app.documents.state.get();
+const state = () => documentsOf(app).state.get();
 const toasts = () => app.notifications.entries.get().map((entry) => entry.element as GwNotificationElement);
 
 /** Press the button of the confirm modal that is open. */
@@ -108,35 +108,35 @@ describe('the URL hash', () => {
 	it('adds a history entry for each document that opens', async () => {
 		await boot();
 		const before = history.length;
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		expect(location.hash).toBe(`#blog/${HELLO}`);
-		await app.documents.open('blog', OLD);
+		await documentsOf(app).open('blog', OLD);
 		expect(location.hash).toBe(`#blog/${OLD}`);
 		expect(history.length).toBe(before + 2);
 	});
 
 	it('does not add an entry when the open document is saved again', async () => {
 		const editor = await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		const entries = history.length;
 		editor.setText(`${editor.getText()}\nmore`);
-		await app.documents.save();
+		await documentsOf(app).save();
 		expect(history.length).toBe(entries);
 	});
 
 	it('adds an entry with no hash for a new document, and one when it is first saved', async () => {
 		await boot();
-		await app.documents.open('blog', HELLO);
-		app.documents.newDocument('blog', 'text');
+		await documentsOf(app).open('blog', HELLO);
+		documentsOf(app).newDocument('blog', 'text');
 		expect(location.hash).toBe('');
-		await app.documents.save({ id: 'a-new-one' });
+		await documentsOf(app).save({ id: 'a-new-one' });
 		expect(location.hash).toBe('#blog/a-new-one');
 	});
 
 	it('switches documents on Back and Forward', async () => {
 		await boot();
-		await app.documents.open('blog', HELLO);
-		await app.documents.open('blog', OLD);
+		await documentsOf(app).open('blog', HELLO);
+		await documentsOf(app).open('blog', OLD);
 		history.back();
 		await vi.waitFor(() => expect(state().id).toBe(HELLO));
 		expect(location.hash).toBe(`#blog/${HELLO}`);
@@ -146,7 +146,7 @@ describe('the URL hash', () => {
 
 	it('starts a new document when Back lands on no hash', async () => {
 		const editor = await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		history.back();
 		await vi.waitFor(() => expect(state().id).toBeUndefined());
 		expect(editor.getText()).toContain('title: ');
@@ -155,8 +155,8 @@ describe('the URL hash', () => {
 
 	it('asks before it drops unsaved changes, and goes on when the user agrees', async () => {
 		const editor = await boot();
-		await app.documents.open('blog', HELLO);
-		await app.documents.open('blog', OLD);
+		await documentsOf(app).open('blog', HELLO);
+		await documentsOf(app).open('blog', OLD);
 		editor.setText('changed');
 		history.back();
 		await answerConfirm('confirm');
@@ -166,8 +166,8 @@ describe('the URL hash', () => {
 
 	it('keeps the document and puts the hash back when the user cancels', async () => {
 		const editor = await boot();
-		await app.documents.open('blog', HELLO);
-		await app.documents.open('blog', OLD);
+		await documentsOf(app).open('blog', HELLO);
+		await documentsOf(app).open('blog', OLD);
 		editor.setText('changed');
 		history.back();
 		await answerConfirm('cancel');
@@ -179,7 +179,7 @@ describe('the URL hash', () => {
 	it('reports a document that cannot be opened, and puts the hash back', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 		await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		location.hash = '#blog/nope';
 		await vi.waitFor(() => expect(toasts()).toHaveLength(1));
 		await vi.waitFor(() => expect(location.hash).toBe(`#blog/${HELLO}`));
@@ -189,7 +189,7 @@ describe('the URL hash', () => {
 
 	it('puts the hash back when it makes no sense', async () => {
 		await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		location.hash = '#a/b/c';
 		await vi.waitFor(() => expect(location.hash).toBe(`#blog/${HELLO}`));
 		expect(state().id).toBe(HELLO);
@@ -197,7 +197,7 @@ describe('the URL hash', () => {
 
 	it('does nothing when the hash is the open document', async () => {
 		await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		const entries = history.length;
 		window.dispatchEvent(new HashChangeEvent('hashchange'));
 		await settle();
@@ -207,7 +207,7 @@ describe('the URL hash', () => {
 
 	it('does nothing while there is no engine', async () => {
 		await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		app.editor.current.set(undefined);
 		location.hash = `#blog/${OLD}`;
 		await settle();
@@ -216,7 +216,7 @@ describe('the URL hash', () => {
 
 	it('stops following the hash when the entry point ends', async () => {
 		await boot();
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		await app.entryPoints.stop();
 		location.hash = `#blog/${OLD}`;
 		await settle();
@@ -229,7 +229,7 @@ describe('the URL hash', () => {
 		await boot();
 		await app.entryPoints.stop();
 		await vi.waitFor(() => expect(state().id).toBe(OLD));
-		await app.documents.open('blog', HELLO);
+		await documentsOf(app).open('blog', HELLO);
 		expect(location.hash).toBe(`#blog/${OLD}`);
 	});
 });

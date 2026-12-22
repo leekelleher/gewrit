@@ -2,7 +2,7 @@ import { consumeOnce } from '@gewrit/core';
 import type { GwAppElement, GwHostContext, GwEditorApi, GwPaletteRow } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '../test-utils.ts';
-import { FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
+import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
 import { extensions as textarea } from '../textarea/index.ts';
 import source from './documents-source.ts';
 import { extensions as documents } from './index.ts';
@@ -57,7 +57,7 @@ describe('the documents source', () => {
 	});
 
 	it('leaves out recent documents that are gone, and the one that is open', async () => {
-		await app.documents.open('blog', '2008-03-09-an-old-post');
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
 		recent(['blog', 'deleted'], ['nowhere', 'scratch'], ['blog', '2008-03-09-an-old-post'], ['notes', 'scratch']);
 		expect(await details()).toEqual([
 			'notes/scratch',
@@ -70,7 +70,7 @@ describe('the documents source', () => {
 	it('opens the document of a row', async () => {
 		const row = (await rows())[2]!;
 		await row.run(ctx());
-		expect(app.documents.state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
+		expect(documentsOf(app).state.get()).toMatchObject({ collection: 'blog', id: '2008-03-09-an-old-post' });
 		expect(editor.getText()).toContain('An old post');
 	});
 
@@ -79,7 +79,7 @@ describe('the documents source', () => {
 		storage.failing = true;
 		await row.run(ctx());
 		await vi.waitFor(() => expect(app.notifications.entries.get()).toHaveLength(1));
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
 	it('asks before it throws unsaved changes away, and opens nothing when the user cancels', async () => {
@@ -94,7 +94,7 @@ describe('the documents source', () => {
 		confirm.shadowRoot!.querySelector<HTMLElement>('button.cancel')!.click();
 		await done;
 		expect(editor.getText()).toBe('Precious text');
-		expect(app.documents.state.get().id).toBeUndefined();
+		expect(documentsOf(app).state.get().id).toBeUndefined();
 	});
 
 	it('fails when the storage does', async () => {

@@ -51,7 +51,7 @@ A package imports `@gewrit/core` as a bare specifier. The page's import map poin
 </script>
 ```
 
-For types, `npm run build` emits declarations to `dist/types/`. Point `@gewrit/core` at them in your `tsconfig.json`, as [`src/examples/tsconfig.json`](../src/examples/tsconfig.json) does.
+For types, `npm run build` emits declarations to `dist/types/`. Point `@gewrit/core` at `dist/types/core/index.d.ts` in your `tsconfig.json`, as [`src/examples/tsconfig.json`](../src/examples/tsconfig.json) does.
 
 ## Manifests
 
@@ -72,7 +72,7 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | `modal`           | An element for `openModal()` | `elementName`, `element?`                             |
 | `editor`          | The editor engine            | `elementName`, `element?`                             |
 | `localization`    | Terms for one culture        | `meta: { culture }`, `localizations: () => import(…)` |
-| `storageProvider` | Where documents are kept     | `api: () => import(…)`, default export is a factory   |
+| `storageProvider` | Where documents are kept     | `@gewrit/documents`, below                            |
 | `setting`         | A value to configure         | `meta: { key, valueType, default, scope, options? }`  |
 | `context`         | A shared API of a package    | `api: () => import(…)`, default export is a factory   |
 | `entryPoint`      | Code that runs at boot       | `api: () => import(…)`, default export `{ onInit }`   |
@@ -247,11 +247,21 @@ editor.setSelection(start, end);
 
 ### Documents and storage
 
+Documents are a package, not part of the core. Its shared API is the module `@gewrit/documents`, which the page's import map points at `documents.js`, next to `core.js` ([ADR 107](adr/0107-pure-shell.md)):
+
+```html
+<script type="importmap">
+	{ "imports": { "@gewrit/core": "./core.js", "@gewrit/documents": "./documents.js" } }
+</script>
+```
+
+For types, point `@gewrit/documents` at `dist/types/packages/documents/api.d.ts`. Importing it adds the type `storageProvider` to the manifest types.
+
 A `storageProvider` says where documents are kept. The app uses the provider with the highest weight. Its module's default export is a factory. It gets the same context as a command (`ctx.consume()` reads the settings, for example), runs once, and returns the API ([ADR 63](adr/0063-storage-provider-factory.md)):
 
 ```ts
-import { GW_ANY_VERSION, GwStorageError } from '@gewrit/core';
-import type { GwStorageProviderFactory } from '@gewrit/core';
+import { GW_ANY_VERSION, GwStorageError } from '@gewrit/documents';
+import type { GwStorageProviderFactory } from '@gewrit/documents';
 
 const create: GwStorageProviderFactory = (ctx) => ({
 	async collections() {
@@ -278,7 +288,7 @@ A provider that cannot delete documents throws `GwStorageError('failed', …)` f
 
 Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../src/packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 
-Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)` gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()` and `save()` ([ADR 50](adr/0050-document-manager.md)).
+Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)`, with the token from `@gewrit/documents`, gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()` and `save()` ([ADR 50](adr/0050-document-manager.md)).
 
 ### Settings
 

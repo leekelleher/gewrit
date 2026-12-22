@@ -1,6 +1,6 @@
-import { GW_DOCUMENT_CONTEXT } from '@gewrit/core';
 import type { GwEntryPointApi } from '@gewrit/core';
 import { remember } from './recent.ts';
+import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 
 /** Remembers the documents that are opened or saved, for the command palette. A new document is not one yet. */
 const entry: GwEntryPointApi = {

@@ -23,7 +23,20 @@ test('a setting that changes in one tab changes in the other', async ({ context 
 	await one.keyboard.press('F1');
 	await one.getByRole('option', { name: /dark mode/i }).click();
 	const scheme = () => document.documentElement.style.getPropertyValue('--gw-color-scheme');
+	// The command loads and runs after the palette closed.
+	await expect.poll(() => one.evaluate(scheme)).not.toBe('');
 	const chosen = await one.evaluate(scheme);
-	expect(chosen).not.toBe('');
 	await expect.poll(() => two.evaluate(scheme)).toBe(chosen);
+});
+
+test('the app is an editor without the documents package', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (message) => {
+		if (message.type() === 'error') errors.push(message.text());
+	});
+	await openApp(page, ['packages/textarea.js']);
+	await page.getByRole('textbox').fill('Just text');
+	await page.keyboard.press('F1');
+	await expect(page.getByRole('option', { name: /save document/i })).toHaveCount(0);
+	expect(errors).toEqual([]);
 });

@@ -1,6 +1,8 @@
-import { GW_DOCUMENT_CONTEXT, GW_EDITOR_CONTEXT } from '@gewrit/core';
-import type { GwDocumentState, GwEntryPointApi, Unsubscribe } from '@gewrit/core';
+import { GW_EDITOR_CONTEXT } from '@gewrit/core';
+import type { GwEntryPointApi, Unsubscribe } from '@gewrit/core';
 import { discardUnsaved, report, startNewDocument } from './actions.ts';
+import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
+import type { GwDocumentState } from '@gewrit/documents';
 
 /** Where the hash of the URL points. No hash means a new document. */
 type HashTarget = { kind: 'new' } | { kind: 'open'; collection: string; id: string } | { kind: 'invalid' };
