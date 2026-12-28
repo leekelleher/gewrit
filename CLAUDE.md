@@ -11,7 +11,7 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 - `npm run dev`: Vite dev server. Documents are kept in the browser (`storage-local`). `npm run dev:examples` also loads the packages of `examples/`.
 - `npm run test:coverage`: the same tests, with a 100% coverage gate on `packages/*/src` (not `test-utils`, the manifest-only `extension.ts` files or the core barrels). The report goes to `coverage/`. Keep new code fully covered.
 - `npm test`: Vitest. It runs `packages/*/src/**/*.test.ts` in Chromium.
-- `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`apps/editor/tests/e2e/seed.ts`). Its output goes to `apps/editor/tests/results/`.
+- `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`apps/editor/tests/e2e/seed.ts`). Its output goes to `apps/editor/tests/results/`. It needs `php` (8.6) on the path, for the specs of `apps/storage-php`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`. All scripts run from the root.
 
 ## Structure
@@ -20,8 +20,9 @@ npm workspaces (ADR 111). The root holds the scripts, the shared tool configurat
 
 - `apps/editor/`: the app. Vite's root is its `src/` (`index.html`, `public/`). The build goes to `apps/editor/dist/`. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
 - `apps/editor/tests/e2e/`: Playwright tests. `serve-fixtures.ts` serves `examples/` and `tests/e2e/fixtures/` from another origin, so the tests load packages from a URL.
+- `apps/storage-php/`: the PHP storage server (ADR 123, 124). It is not an npm workspace. Its HTTP API is private to it and `packages/storage-php`.
 - `packages/core/`: the core, with the command palette. Public API is the barrel `src/index.ts`: it exports only what an extension author uses (ADR 97). `@gewrit/core/config` is for the app only. The core imports no `@gewrit/*` package.
-- `packages/<name>/`: built-in extension packages (`text`, `markdown`, `theme`, `storage-local`, `documents`, `forms`, `utilities`). They import from `@gewrit/core` and `@gewrit/documents` only. `packages/documents/src/api.ts` is the second shared module, `@gewrit/documents`: document manager, storage contract and drafts live in that package, not in the core (ADR 107). Each `extension.ts` exports `name` and `extensions` (manifests only) as `./extension`. A new one also needs a dependency in `apps/editor/package.json` (that makes it a build entry, `packages/<name>.js`) and a line in `gewrit.config.json`.
+- `packages/<name>/`: built-in extension packages (`text`, `markdown`, `theme`, `storage-local`, `storage-php`, `documents`, `forms`, `utilities`). They import from `@gewrit/core` and `@gewrit/documents` only. `packages/documents/src/api.ts` is the second shared module, `@gewrit/documents`: document manager, storage contract and drafts live in that package, not in the core (ADR 107). Each `extension.ts` exports `name` and `extensions` (manifests only) as `./extension`. A new one also needs a dependency in `apps/editor/package.json` (that makes it a build entry, `packages/<name>.js`) and a line in `gewrit.config.json`.
 - `packages/test-utils/`: the helpers of the package tests, and the documents that unit tests (`fakeStorage()`) and e2e tests (`seedDocuments()`) start with. There is no server contract: a back end is a `storageProvider` package (ADR 78).
 - `examples/`: example extension packages in plain JavaScript, written the way an external author would. `npm run dev:examples` loads them. `docs/extending.md` is the author guide.
 - `docs/adr/`: one short decision record per decision. Add a new ADR for a new decision; do not rewrite old ones (supersede them).

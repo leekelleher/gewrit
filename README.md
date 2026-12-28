@@ -2,11 +2,11 @@
 
 An extensible editor shell. The core is an empty workspace, a command palette and an extension system. It is an editor shell: everything else is an extension, such as plain text, Markdown, utilities, documents and storage.
 
-> **Status: early.** Phase 14 (content types and forms) is done (version 0.5.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, shows the front matter of a content type as a form, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 15 (PHP storage server) is done (version 0.6.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, shows the front matter of a content type as a form, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 
-- **A static client.** HTML, CSS and JavaScript only. A server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. The built-in one keeps documents in the browser.
+- **A static client.** HTML, CSS and JavaScript only. A server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. The built-in one keeps documents in the browser, and [a small PHP server](apps/storage-php/README.md) with its package keeps them as files on a site.
 - **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
 - **Minimal UI.** A full-window editor with a small toolbar at the top right, and a command palette, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
 
@@ -14,7 +14,7 @@ The editor is in `apps/editor`, the core and the built-in extensions are npm wor
 
 ## Development
 
-Requires Node 26 (see `.nvmrc`).
+Requires Node 26 (see `.nvmrc`). The end-to-end tests also need PHP 8.6 on the path.
 
 ```sh
 npm install

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+import { phpUrl } from './tests/e2e/php-site.ts';
 
 const port = 4173;
 const fixturesPort = 4174;
@@ -33,6 +34,13 @@ export default defineConfig({
 			command: 'node apps/editor/tests/e2e/serve-fixtures.ts',
 			url: `http://localhost:${fixturesPort}/examples/hello/index.js`,
 			env: { PORT: String(fixturesPort) },
+			reuseExistingServer: !process.env.CI,
+		},
+		{
+			// PHP's own server, with the app and apps/storage-php (see serve-php.ts). It needs `php` on the path.
+			cwd,
+			command: 'node apps/editor/tests/e2e/serve-php.ts',
+			url: `${phpUrl}/api/`,
 			reuseExistingServer: !process.env.CI,
 		},
 	],

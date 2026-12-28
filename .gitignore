@@ -9,3 +9,4 @@ playwright-report/
 *.local.md
 .DS_Store
 .claude/settings.local.json
+apps/storage-php/config.php

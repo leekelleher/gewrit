@@ -164,6 +164,14 @@ The app was reviewed as a whole.
 - `textarea` is now `text`, and the core has an empty workspace ([ADR 119](adr/0119-text-package-and-empty-workspace.md)).
 - Part of version 0.5.0.
 
+## Phase 15: PHP storage server — done
+
+- `apps/storage-php` keeps documents as text files, and the `storage-php` package talks to it ([ADR 123](adr/0123-php-storage-server.md)).
+- Apache does the login ([ADR 124](adr/0124-the-web-server-does-the-login.md)).
+- SQLite and copies moved to "Later": the first site needs neither.
+
+**Exit:** the end-to-end tests cover the HTTP API (`storage-php-api`) and the editor with the server (`storage-php`). Version 0.6.0.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
@@ -172,22 +180,14 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 | #   | Phase                                                                                                           |
 | --- | --------------------------------------------------------------------------------------------------------------- |
-| 15  | PHP storage server, and copies                                                                                  |
 | 16  | Media library                                                                                                   |
 | 17  | Using Gewrit on leekelleher.com                                                                                 |
 | 18  | Browser storage: IndexedDB, backup, offline                                                                     |
 | 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 
-### Phase 15: PHP storage server, and copies
-
-- One PHP app with one HTTP API and a store interface: Markdown files and SQLite. Paths, credentials and the file extension are in the server's config.
-- A `storage-php` package registers one provider for each store that the site names.
-- Main plus copies: the provider with the highest weight is the main one. After a save or delete, the document manager repeats it on the others, one way. A failed copy shows a message and does not block. It stays old until the next save, and every copy needs the same collections.
-- Login is left to the web server (HTTP Basic or a login proxy), and the server refuses to run unprotected unless its config allows it. **To revisit soon:** a login in the app may be needed.
-
 ### Phase 16: media library
 
-- A separate PHP app with a JSON API: list, upload, delete. No code editing and no default login. It uses the login of Phase 15.
+- A separate PHP app with a JSON API: list, upload, delete. No code editing and no default login. It uses the Apache login of Phase 15 ([ADR 124](adr/0124-the-web-server-does-the-login.md)).
 - It uses a small library or PHP's own functions. Candidate: [bulletproof](https://github.com/samayo/bulletproof) (MIT). Check that it is maintained first. Considered: [class.upload.php](https://github.com/verot/class.upload.php) (GPL-2.0), [chunkcrate](https://github.com/gaupalawes/chunkcrate) (a full file manager with a code editor).
 - A Gewrit package has the picker modal, paste and drop in the editor, and a media property editor.
 
@@ -203,6 +203,8 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 - A pass over the `gw-command-palette` element and the footer by hand with a screen reader (NVDA or Narrator). The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).
 - Fewer concepts: `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
 - The size of the documentation.
-- A MySQL/MariaDB store for the PHP server.
+- A SQLite or MySQL/MariaDB store for the PHP server, behind a store interface.
+- Copies: after a save or delete on the main storage provider, the document manager repeats it on the others, one way. A failed copy shows a message and does not block.
+- A login in the app, if the plain prompt of HTTP Basic is not enough.
 - Repeated groups of fields in a content type.
 - Separate repositories for the PHP apps.

@@ -1,0 +1,86 @@
+import { GW_SETTINGS_CONTEXT } from '@gewrit/core';
+import { GwStorageError } from '@gewrit/documents';
+import type {
+	GwCollection,
+	GwDocumentSummary,
+	GwStorageErrorKind,
+	GwStorageProviderApi,
+	GwStorageProviderFactory,
+	GwStoredDocument,
+} from '@gewrit/documents';
+
+/**
+ * Documents on a server that runs `apps/storage-php`, at the URL of the site setting `storage-php.url`. The wire format
+ * is private to the two of them.
+ */
+
+const KINDS: readonly unknown[] = [
+	'conflict',
+	'exists',
+	'not-found',
+	'invalid',
+	'failed',
+] satisfies GwStorageErrorKind[];
+
+/** The URL of the server. It must be on the origin of the page: the server allows no other, and it knows the login. */
+function endpoint(setting: string): URL {
+	let url: URL | undefined;
+	try {
+		url = new URL(setting.endsWith('/') ? setting : `${setting}/`, document.baseURI);
+	} catch {
+		// Not a URL: the same message as for one of another origin.
+	}
+	if (url?.origin !== new URL(document.baseURI).origin) {
+		throw new GwStorageError('failed', `The setting storage-php.url must be a path of this site: "${setting}".`);
+	}
+	return url;
+}
+
+/** One call of the API. Whatever goes wrong becomes a `GwStorageError`. */
+async function request<T>(setting: string, params: Record<string, string>, init?: RequestInit): Promise<T> {
+	const url = endpoint(setting);
+	url.search = new URLSearchParams(params).toString();
+	let response: Response;
+	try {
+		response = await fetch(url, { cache: 'no-store', ...init });
+	} catch (cause) {
+		throw new GwStorageError('failed', 'The server cannot be reached.', { cause });
+	}
+	if (response.status === 204) return undefined as T;
+	let body: unknown;
+	try {
+		body = await response.json();
+	} catch (cause) {
+		// An error page of the web server, or a host that does not run PHP.
+		throw new GwStorageError('failed', `The server answered ${response.status}, and not with JSON.`, { cause });
+	}
+	if (response.ok) return body as T;
+	const failure = body as { kind?: unknown; message?: unknown } | null;
+	throw new GwStorageError(
+		KINDS.includes(failure?.kind) ? (failure!.kind as GwStorageErrorKind) : 'failed',
+		typeof failure?.message === 'string' ? failure.message : `The server answered ${response.status}.`,
+	);
+}
+
+const api = (url: string): GwStorageProviderApi => {
+	const put = (collection: string, id: string, body: { text: string; version?: string }) =>
+		request<{ version: string }>(
+			url,
+			{ collection, id },
+			{ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+		);
+
+	return {
+		collections: () => request<GwCollection[]>(url, {}),
+		list: (collection) => request<GwDocumentSummary[]>(url, { collection }),
+		read: (collection, id) => request<GwStoredDocument>(url, { collection, id }),
+		create: (collection, id, text) => put(collection, id, { text }),
+		save: (collection, id, text, version) => put(collection, id, { text, version }),
+		delete: (collection, id, version) => request<void>(url, { collection, id, version }, { method: 'DELETE' }),
+	};
+};
+
+// The URL is checked when it is used: the document manager replaces the message of a factory that throws.
+const create: GwStorageProviderFactory = (ctx) => api(String(ctx.consume(GW_SETTINGS_CONTEXT).get('storage-php.url')));
+
+export default create;
