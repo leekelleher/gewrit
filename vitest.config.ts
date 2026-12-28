@@ -11,6 +11,7 @@ export default mergeConfig(
 		// Pre-bundle up front, so Vite does not reload the browser in the middle of a test run.
 		optimizeDeps: { include: ['lit', 'lit/directives/repeat.js', 'lit/directives/unsafe-svg.js', '@lit/context'] },
 		test: {
+			attachmentsDir: 'tests/.vitest/attachments',
 			coverage: {
 				reportsDirectory: 'tests/coverage',
 				provider: 'v8',

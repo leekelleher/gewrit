@@ -3,7 +3,6 @@ dist/
 tests/coverage/
 tests/results/
 playwright-report/
-.vitest-attachments/
 .vitest/
 *.tsbuildinfo
 .env.local
