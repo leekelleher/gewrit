@@ -264,6 +264,8 @@ documents.edit(newText); // when the user changes something
 
 To show the site's editor engine inside it, render `<gw-extension-slot type="editor" single>`. Provide a `GW_EDITOR_CONTEXT` holder of your own around it, so that the engine publishes itself to you, and set `--gw-editor-field-sizing: content` if it should grow with its text.
 
+An editor engine honours `readOnly` of its holder, when the holder has it: while it is true, the engine takes no changes from the user or from `replaceSelection()`, and `setText()` still works. The app says so until boot is done ([ADR 116](adr/0116-read-only-while-booting.md)).
+
 ### Content types and property editors
 
 The built-in [`forms`](../packages/forms/) package shows the documents of a collection as a form: the fields are the YAML front matter, and the body is below them ([ADR 112](adr/0112-content-types-and-property-editors.md), [115](adr/0115-front-matter-edited-in-place.md)). A `contentType` is data only, as in [`examples/content-types`](../examples/content-types/index.js):

@@ -47,7 +47,12 @@ export class GwAppElement extends LitElement {
 	readonly notifications = new GwNotificationManager();
 	readonly commands = new GwCommandsManager(this.registry);
 	readonly settings = new GwSettingsManager(this.registry);
-	readonly editor: GwEditorContext = { current: new State<GwEditorApi | undefined>(undefined) };
+	/** True from the start of boot() until it is done. */
+	readonly #booting = new State(false);
+	readonly editor: GwEditorContext = {
+		current: new State<GwEditorApi | undefined>(undefined),
+		readOnly: this.#booting,
+	};
 	readonly #localize = new GwLocalizeController(this, this.registry);
 	readonly #provided = new Map<unknown, unknown>();
 
@@ -282,6 +287,7 @@ export class GwAppElement extends LitElement {
 	async boot(config: GewritConfig): Promise<void> {
 		if (this.#booted) throw new Error('The app has booted already.');
 		this.#booted = true;
+		this.#booting.set(true);
 		// The settings come first: the entry points and the providers read them.
 		this.settings.configure(config.settings);
 		await loadPackages(this.registry, config.packages, (which) => {
@@ -297,6 +303,7 @@ export class GwAppElement extends LitElement {
 		});
 		// Wait for the entry points, so the page does not show before they ran (the theme, for example).
 		await this.entryPoints.start();
+		this.#booting.set(false);
 		this.config = config;
 	}
 

@@ -1,5 +1,5 @@
 import { css, html, LitElement } from 'lit';
-import { ContextConsumer, GW_EDITOR_CONTEXT, GwLocalizeController, State } from '@gewrit/core';
+import { ContextConsumer, GW_EDITOR_CONTEXT, GwLocalizeController, GwObserveController, State } from '@gewrit/core';
 import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
 
 /** Keys that do not enter edit mode: Tab moves the focus, and the modifiers come before a shortcut. */
@@ -45,6 +45,7 @@ export class GwTextareaEditorElement extends LitElement {
 	#textarea!: HTMLTextAreaElement;
 	readonly #editing = new State(true);
 	#holder?: GwEditorContext;
+	readonly #readOnly = new GwObserveController<boolean>(this);
 
 	readonly #api: GwEditorApi = {
 		text: this.#text,
@@ -70,6 +71,7 @@ export class GwTextareaEditorElement extends LitElement {
 			context: GW_EDITOR_CONTEXT,
 			callback: (holder) => {
 				this.#holder = holder;
+				if (holder.readOnly) this.#readOnly.observe(holder.readOnly);
 				this.#publish();
 			},
 		});
@@ -99,6 +101,8 @@ export class GwTextareaEditorElement extends LitElement {
 
 	#insert(text: string): void {
 		const area = this.#textarea;
+		// setRangeText() below would change a read-only textarea.
+		if (area.readOnly) return;
 		area.focus();
 		let done: boolean;
 		try {
@@ -122,6 +126,7 @@ export class GwTextareaEditorElement extends LitElement {
 	override render() {
 		return html`<textarea
 			name="text"
+			?readonly=${this.#readOnly.value}
 			aria-label=${this.#localize.term('textarea_label')}
 			placeholder=${this.#localize.term('textarea_placeholder')}
 			autocorrect="off"

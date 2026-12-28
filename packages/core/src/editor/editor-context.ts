@@ -36,9 +36,13 @@ export interface GwEditorApi {
  * Holds the active editor. The editor lives in the main region, but commands run from the command palette, the toolbar and keys,
  * so the app provides this holder. An engine sets `current` when it connects, and clears it when it disconnects.
  * Read it with `consumeOnce(host, GW_EDITOR_CONTEXT).current.get()`: it is `undefined` while there is no editor.
+ *
+ * While `readOnly` is true, an engine takes no changes from the user or from `replaceSelection()`. `setText()` still
+ * works. The app says so while it boots: nothing keeps a draft of the text until then.
  */
 export interface GwEditorContext {
 	readonly current: State<GwEditorApi | undefined>;
+	readonly readOnly?: Observable<boolean>;
 }
 
 export const GW_EDITOR_CONTEXT = createGwContext<GwEditorContext>('Gw.Context.Editor');

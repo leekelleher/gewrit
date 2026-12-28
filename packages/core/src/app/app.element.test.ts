@@ -399,6 +399,24 @@ describe('gw-app', () => {
 			);
 		});
 
+		it('says that the editor is read-only until boot is done', async () => {
+			let finish!: () => void;
+			const started = new Promise<void>((resolve) => (finish = resolve));
+			const app = await mount(new GwAppElement());
+			app.registry.register({
+				type: 'entryPoint',
+				alias: 'Test.EntryPoint.Slow',
+				name: 'Slow',
+				api: async () => ({ default: { onInit: () => started } }),
+			});
+			expect(app.editor.readOnly!.get()).toBe(false);
+			const booted = app.boot({ packages: [], settings: {} });
+			expect(app.editor.readOnly!.get()).toBe(true);
+			finish();
+			await booted;
+			expect(app.editor.readOnly!.get()).toBe(false);
+		});
+
 		it('rejects a second boot', async () => {
 			const app = await mount(new GwAppElement());
 			await app.boot({ packages: [], settings: {} });

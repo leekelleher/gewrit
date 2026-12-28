@@ -36,6 +36,26 @@ describe('gw-textarea-editor', () => {
 		expect(getComputedStyle(area).fieldSizing).toBe('content');
 	});
 
+	it('takes no changes while the app boots', async () => {
+		let finish!: () => void;
+		const started = new Promise<void>((resolve) => (finish = resolve));
+		app.registry.register({
+			type: 'entryPoint',
+			alias: 'Test.EntryPoint.Slow',
+			name: 'Slow',
+			api: async () => ({ default: { onInit: () => started } }),
+		});
+		const booted = app.boot({ packages: [], settings: {} });
+		await vi.waitFor(() => expect(area.readOnly).toBe(true));
+		editor.replaceSelection('lost');
+		expect(area.value).toBe('');
+		finish();
+		await booted;
+		await vi.waitFor(() => expect(area.readOnly).toBe(false));
+		editor.replaceSelection('kept');
+		expect(area.value).toBe('kept');
+	});
+
 	it('labels the textarea', async () => {
 		// The terms load lazily.
 		await vi.waitFor(() => expect(area.getAttribute('aria-label')).toBe('Editor'));
