@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, mergeConfig } from 'vitest/config';
-import viteConfig from './vite.config.ts';
+import viteConfig from './apps/editor/vite.config.ts';
 
 export default mergeConfig(
 	viteConfig,
@@ -15,12 +15,12 @@ export default mergeConfig(
 			coverage: {
 				reportsDirectory: 'tests/coverage',
 				provider: 'v8',
-				include: ['src/core/**/*.ts', 'src/packages/**/*.ts'],
+				include: ['packages/core/src/**/*.ts', 'src/packages/**/*.ts'],
 				// The barrel and the manifests of each package hold no logic: end-to-end tests load them.
 				exclude: [
 					'**/*.test.ts',
-					'src/core/test-utils.ts',
-					'src/core/**/index.ts',
+					'packages/core/src/test-utils.ts',
+					'packages/core/src/**/index.ts',
 					'src/packages/test-utils.ts',
 					'src/packages/*/index.ts',
 				],
@@ -32,7 +32,7 @@ export default mergeConfig(
 					extends: true,
 					test: {
 						name: 'browser',
-						include: ['src/**/*.test.ts'],
+						include: ['src/**/*.test.ts', 'packages/*/src/**/*.test.ts'],
 						exclude: ['node_modules/**'],
 						browser: {
 							enabled: true,

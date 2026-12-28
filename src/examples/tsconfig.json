@@ -12,8 +12,8 @@
 		"strict": true,
 		"skipLibCheck": true,
 		"paths": {
-			"@gewrit/core": ["../../dist/types/core/index.d.ts"],
-			"@gewrit/documents": ["../../dist/types/packages/documents/api.d.ts"]
+			"@gewrit/core": ["../../apps/editor/dist/types/packages/core/src/index.d.ts"],
+			"@gewrit/documents": ["../../apps/editor/dist/types/src/packages/documents/api.d.ts"]
 		}
 	},
 	"include": ["**/*.js"]

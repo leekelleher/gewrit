@@ -1,0 +1,14 @@
+{
+	"name": "@gewrit/core",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./config": "./src/config/config.ts"
+	},
+	"dependencies": {
+		"@lit/context": "^1.1.6",
+		"lit": "^3.3.3"
+	}
+}

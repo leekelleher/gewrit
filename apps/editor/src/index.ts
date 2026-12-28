@@ -1,4 +1,4 @@
-import { loadConfig } from './core/config/config.ts';
+import { loadConfig } from '@gewrit/core/config';
 import '@gewrit/core';
 
 async function boot() {

@@ -1,9 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, normalizePath } from 'vite';
 import type { Plugin } from 'vite';
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+
+/** The URL that the dev server gives to a source file outside its root. */
+const devUrl = (relative: string) => `/@fs/${normalizePath(path(relative)).replace(/^\//, '')}`;
 
 /**
  * Extension packages are loaded from URLs, so they cannot be bundled with the app. They import '@gewrit/core'
@@ -15,8 +18,8 @@ function coreImportMap(): Plugin {
 	return {
 		name: 'gewrit-core-import-map',
 		transformIndexHtml(_html, { server }) {
-			const core = server ? './core/index.ts' : './core.js';
-			const documents = server ? './packages/documents/api.ts' : './documents.js';
+			const core = server ? devUrl('../../packages/core/src/index.ts') : './core.js';
+			const documents = server ? devUrl('../../src/packages/documents/api.ts') : './documents.js';
 			return [
 				{
 					tag: 'script',
@@ -30,8 +33,8 @@ function coreImportMap(): Plugin {
 }
 
 /** The built-in packages: every folder in src/packages/ that has an index.ts. */
-const builtInPackages = readdirSync(path('./src/packages'), { withFileTypes: true })
-	.filter((entry) => entry.isDirectory() && existsSync(path(`./src/packages/${entry.name}/index.ts`)))
+const builtInPackages = readdirSync(path('../../src/packages'), { withFileTypes: true })
+	.filter((entry) => entry.isDirectory() && existsSync(path(`../../src/packages/${entry.name}/index.ts`)))
 	.map((entry) => entry.name);
 
 /**
@@ -45,7 +48,7 @@ function builtInPackageUrls(): Plugin {
 			server.middlewares.use((request, _response, next) => {
 				const match = request.url?.match(/^\/packages\/([a-z0-9-]+)\.js(\?.*)?$/);
 				if (match?.[1] && builtInPackages.includes(match[1])) {
-					request.url = `/packages/${match[1]}/index.ts${match[2] ?? ''}`;
+					request.url = `${devUrl(`../../src/packages/${match[1]}/index.ts`)}${match[2] ?? ''}`;
 				}
 				next();
 			});
@@ -54,8 +57,8 @@ function builtInPackageUrls(): Plugin {
 }
 
 /** The example packages: every folder in src/examples/ that has an index.js. */
-const examplePackages = readdirSync(path('./src/examples'), { withFileTypes: true })
-	.filter((entry) => entry.isDirectory() && existsSync(path(`./src/examples/${entry.name}/index.js`)))
+const examplePackages = readdirSync(path('../../src/examples'), { withFileTypes: true })
+	.filter((entry) => entry.isDirectory() && existsSync(path(`../../src/examples/${entry.name}/index.js`)))
 	.map((entry) => `examples/${entry.name}/index.js`);
 
 /**
@@ -69,6 +72,10 @@ function exampleUrls(): Plugin {
 		configureServer(server) {
 			if (server.config.mode !== 'examples') return;
 			server.middlewares.use((request, response, next) => {
+				if (request.url?.startsWith('/examples/')) {
+					request.url = `${devUrl('../../src')}${request.url}`;
+					return next();
+				}
 				if (request.url?.split('?')[0] !== '/gewrit.config.json') return next();
 				const config = JSON.parse(readFileSync(path('./src/public/gewrit.config.json'), 'utf8')) as {
 					packages: string[];
@@ -82,8 +89,8 @@ function exampleUrls(): Plugin {
 }
 
 export default defineConfig({
-	// The root of the repository holds configuration only. The app lives in src/ (index.html, public/).
-	root: 'src',
+	// The app lives in src/ (index.html, public/). The path is absolute, so that any working directory works.
+	root: path('./src'),
 	plugins: [coreImportMap(), builtInPackageUrls(), exampleUrls()],
 	build: {
 		outDir: '../dist',
@@ -93,10 +100,10 @@ export default defineConfig({
 			// Each built-in package is an entry too: `packages/<name>.js`.
 			input: {
 				index: path('./src/index.html'),
-				core: path('./src/core/index.ts'),
-				documents: path('./src/packages/documents/api.ts'),
+				core: path('../../packages/core/src/index.ts'),
+				documents: path('../../src/packages/documents/api.ts'),
 				...Object.fromEntries(
-					builtInPackages.map((name) => [`packages/${name}`, path(`./src/packages/${name}/index.ts`)]),
+					builtInPackages.map((name) => [`packages/${name}`, path(`../../src/packages/${name}/index.ts`)]),
 				),
 			},
 			preserveEntrySignatures: 'exports-only',
@@ -112,8 +119,7 @@ export default defineConfig({
 	},
 	resolve: {
 		alias: {
-			'@gewrit/core': path('./src/core/index.ts'),
-			'@gewrit/documents': path('./src/packages/documents/api.ts'),
+			'@gewrit/documents': path('../../src/packages/documents/api.ts'),
 		},
 	},
 });
