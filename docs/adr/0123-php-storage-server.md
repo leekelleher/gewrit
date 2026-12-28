@@ -1,6 +1,6 @@
 # 123. A PHP storage server for text files
 
-Status: accepted (28-12-2026)
+Status: accepted (28-12-2026). Amended by ADR 125.
 
 ## Context
 

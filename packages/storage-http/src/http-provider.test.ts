@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GW_ANY_VERSION } from '@gewrit/documents';
 import { settingsContext } from '@gewrit/test-utils';
 import { extensions } from './extension.ts';
-import create from './php-provider.ts';
+import create from './http-provider.ts';
 
-const SETTING = 'storage-php.url';
+const SETTING = 'storage-http.url';
 const providerAt = (url?: string) => create(settingsContext(extensions, url === undefined ? {} : { [SETTING]: url }));
 const api = providerAt();
 const at = (path: string) => new URL(path, document.baseURI).href;
@@ -26,10 +26,10 @@ afterEach(() => {
 	document.querySelector('base')?.remove();
 });
 
-describe('storage-php', () => {
+describe('storage-http', () => {
 	it('is a storage provider above the browser one, with a site setting for the URL of the server', () => {
 		expect(extensions).toHaveLength(2);
-		expect(extensions[0]).toMatchObject({ type: 'storageProvider', alias: 'Gw.StorageProvider.Php', weight: 10 });
+		expect(extensions[0]).toMatchObject({ type: 'storageProvider', alias: 'Gw.StorageProvider.Http', weight: 10 });
 		expect(extensions[1]).toMatchObject({
 			type: 'setting',
 			meta: { key: SETTING, valueType: 'string', default: 'api/', scope: 'site' },
@@ -124,7 +124,7 @@ describe('storage-php', () => {
 		for (const url of ['https://example.com/api/', '//example.com/api/', 'http://[', 'data:text/plain,x']) {
 			await expect(providerAt(url).collections()).rejects.toMatchObject({
 				kind: 'failed',
-				message: `The setting storage-php.url must be a path of this site: "${url}".`,
+				message: `The setting storage-http.url must be a path of this site: "${url}".`,
 			});
 		}
 		expect(fetch).not.toHaveBeenCalled();

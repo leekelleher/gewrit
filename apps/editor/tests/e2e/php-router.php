@@ -18,7 +18,7 @@ if ($path === '/api/') {
 if ($path === '/gewrit.config.json') {
 	header('Content-Type: application/json');
 	$config = file_get_contents($_SERVER['DOCUMENT_ROOT'] . '/gewrit.config.json');
-	echo str_replace('packages/storage-local.js', 'packages/storage-php.js', $config);
+	echo str_replace('packages/storage-local.js', 'packages/storage-http.js', $config);
 	return true;
 }
 

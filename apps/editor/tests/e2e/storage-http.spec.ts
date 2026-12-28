@@ -1,4 +1,4 @@
-// The editor with its documents on the PHP server: the `storage-php` package and apps/storage-php (see serve-php.ts).
+// The editor with its documents on the PHP server: the `storage-http` package and apps/storage-php (see serve-php.ts).
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';

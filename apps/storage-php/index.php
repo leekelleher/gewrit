@@ -1,6 +1,6 @@
 <?php
 // The Gewrit storage server: text files in the folders that config.php names. See README.md.
-// The API is private to this server and the `storage-php` package.
+// The API is the one of packages/storage-http/README.md.
 declare(strict_types=1);
 
 // Errors go to the log. They are never part of an answer.

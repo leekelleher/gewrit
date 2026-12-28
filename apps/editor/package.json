@@ -8,8 +8,8 @@
 		"@gewrit/documents": "*",
 		"@gewrit/forms": "*",
 		"@gewrit/markdown": "*",
+		"@gewrit/storage-http": "*",
 		"@gewrit/storage-local": "*",
-		"@gewrit/storage-php": "*",
 		"@gewrit/text": "*",
 		"@gewrit/theme": "*",
 		"@gewrit/utilities": "*"

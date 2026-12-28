@@ -1,6 +1,6 @@
 # 78. Storage has no server contract
 
-Status: accepted (20-12-2026). Supersedes ADR 11, 52 and 65.
+Status: accepted (20-12-2026). Supersedes ADR 11, 52 and 65. Amended by ADR 125.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Gewrit storage server (PHP)
 
-Keeps Gewrit's documents as text files on a server. It is two PHP files and needs no Composer, no rewrite rules and no build. The editor talks to it with the [`storage-php`](../../packages/storage-php/) package ([ADR 123](../../docs/adr/0123-php-storage-server.md)).
+Keeps Gewrit's documents as text files on a server. It is two PHP files and needs no Composer, no rewrite rules and no build. The editor talks to it with the [`storage-http`](../../packages/storage-http/) package, over [its HTTP API](../../packages/storage-http/README.md) ([ADR 123](../../docs/adr/0123-php-storage-server.md)).
 
 **Requirements:** PHP 8.6 or newer. To run it on a web host: Apache, and HTTPS.
 
@@ -9,7 +9,7 @@ Keeps Gewrit's documents as text files on a server. It is two PHP files and need
 1. Run `npm run build` in the repository, and copy `apps/editor/dist/` to your site, for example as `editor/`.
 2. Copy `index.php`, `.htaccess` and `config.example.php` into `editor/api/`.
 3. Rename `config.example.php` to `config.php`, and set your collections.
-4. In `editor/gewrit.config.json`, replace `packages/storage-local.js` with `packages/storage-php.js`.
+4. In `editor/gewrit.config.json`, replace `packages/storage-local.js` with `packages/storage-http.js`.
 5. Set up the login, below.
 
 ## Config
@@ -78,7 +78,7 @@ php -S 127.0.0.1:8787 -t path/to/editor
 The server can sit at another path of the same site. Name it in `gewrit.config.json`, relative to the page:
 
 ```json
-{ "settings": { "storage-php.url": "/server/" } }
+{ "settings": { "storage-http.url": "/server/" } }
 ```
 
 A server outside the Gewrit folder needs the login in its own folder too. Another origin does not work.

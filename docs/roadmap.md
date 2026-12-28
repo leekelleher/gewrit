@@ -166,11 +166,11 @@ The app was reviewed as a whole.
 
 ## Phase 15: PHP storage server — done
 
-- `apps/storage-php` keeps documents as text files, and the `storage-php` package talks to it ([ADR 123](adr/0123-php-storage-server.md)).
+- `apps/storage-php` keeps documents as text files, and the `storage-http` package talks to it ([ADR 123](adr/0123-php-storage-server.md)). The API is documented, so that another server can follow it ([ADR 125](adr/0125-a-documented-http-api.md)).
 - Apache does the login ([ADR 124](adr/0124-the-web-server-does-the-login.md)).
 - SQLite and copies moved to "Later": the first site needs neither.
 
-**Exit:** the end-to-end tests cover the HTTP API (`storage-php-api`) and the editor with the server (`storage-php`). Version 0.6.0.
+**Exit:** the end-to-end tests cover the HTTP API (`storage-php-api`) and the editor with the server (`storage-http`). Version 0.6.0.
 
 ## Next phases
 

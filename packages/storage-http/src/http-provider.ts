@@ -10,8 +10,8 @@ import type {
 } from '@gewrit/documents';
 
 /**
- * Documents on a server that runs `apps/storage-php`, at the URL of the site setting `storage-php.url`. The wire format
- * is private to the two of them.
+ * Documents on a server with the HTTP API of this package's README.md, at the URL of the site setting
+ * `storage-http.url`.
  */
 
 const KINDS: readonly unknown[] = [
@@ -22,7 +22,7 @@ const KINDS: readonly unknown[] = [
 	'failed',
 ] satisfies GwStorageErrorKind[];
 
-/** The URL of the server. It must be on the origin of the page: the server allows no other, and it knows the login. */
+/** The URL of the server. It must be on the origin of the page: the server allows no other, and the login is the page's. */
 function endpoint(setting: string): URL {
 	let url: URL | undefined;
 	try {
@@ -31,7 +31,7 @@ function endpoint(setting: string): URL {
 		// Not a URL: the same message as for one of another origin.
 	}
 	if (url?.origin !== new URL(document.baseURI).origin) {
-		throw new GwStorageError('failed', `The setting storage-php.url must be a path of this site: "${setting}".`);
+		throw new GwStorageError('failed', `The setting storage-http.url must be a path of this site: "${setting}".`);
 	}
 	return url;
 }
@@ -81,6 +81,6 @@ const api = (url: string): GwStorageProviderApi => {
 };
 
 // The URL is checked when it is used: the document manager replaces the message of a factory that throws.
-const create: GwStorageProviderFactory = (ctx) => api(String(ctx.consume(GW_SETTINGS_CONTEXT).get('storage-php.url')));
+const create: GwStorageProviderFactory = (ctx) => api(String(ctx.consume(GW_SETTINGS_CONTEXT).get('storage-http.url')));
 
 export default create;
