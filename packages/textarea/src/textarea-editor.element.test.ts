@@ -1,9 +1,9 @@
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { extensions } from './index.ts';
+import { extensions } from './extension.ts';
 import type { GwTextareaEditorElement } from './textarea-editor.element.ts';
-import { deepQuery, mountApp, unmountApps } from '../test-utils.ts';
+import { deepQuery, mountApp, unmountApps } from '@gewrit/test-utils';
 
 describe('gw-textarea-editor', () => {
 	let app: GwAppElement;

@@ -1,12 +1,19 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, normalizePath } from 'vite';
 import type { Plugin } from 'vite';
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
+const require = createRequire(import.meta.url);
+
 /** The URL that the dev server gives to a source file outside its root. */
-const devUrl = (relative: string) => `/@fs/${normalizePath(path(relative)).replace(/^\//, '')}`;
+const devUrl = (file: string) => `/@fs/${normalizePath(file).replace(/^\//, '')}`;
+
+/** The shared modules: the files that the exports of the two packages name. */
+const core = require.resolve('@gewrit/core');
+const documents = require.resolve('@gewrit/documents');
 
 /**
  * Extension packages are loaded from URLs, so they cannot be bundled with the app. They import '@gewrit/core'
@@ -18,13 +25,13 @@ function coreImportMap(): Plugin {
 	return {
 		name: 'gewrit-core-import-map',
 		transformIndexHtml(_html, { server }) {
-			const core = server ? devUrl('../../packages/core/src/index.ts') : './core.js';
-			const documents = server ? devUrl('../../src/packages/documents/api.ts') : './documents.js';
+			const coreUrl = server ? devUrl(core) : './core.js';
+			const documentsUrl = server ? devUrl(documents) : './documents.js';
 			return [
 				{
 					tag: 'script',
 					attrs: { type: 'importmap' },
-					children: JSON.stringify({ imports: { '@gewrit/core': core, '@gewrit/documents': documents } }),
+					children: JSON.stringify({ imports: { '@gewrit/core': coreUrl, '@gewrit/documents': documentsUrl } }),
 					injectTo: 'head-prepend',
 				},
 			];
@@ -32,10 +39,21 @@ function coreImportMap(): Plugin {
 	};
 }
 
-/** The built-in packages: every folder in src/packages/ that has an index.ts. */
-const builtInPackages = readdirSync(path('../../src/packages'), { withFileTypes: true })
-	.filter((entry) => entry.isDirectory() && existsSync(path(`../../src/packages/${entry.name}/index.ts`)))
-	.map((entry) => entry.name);
+/**
+ * The built-in packages, by name, with their entry files: every dependency of the editor that exports `./extension`.
+ */
+const builtInPackages = new Map(
+	Object.keys(
+		(JSON.parse(readFileSync(path('./package.json'), 'utf8')) as { dependencies: Record<string, string> }).dependencies,
+	).flatMap((dependency) => {
+		try {
+			return [[dependency.replace('@gewrit/', ''), require.resolve(`${dependency}/extension`)] as const];
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw error;
+			return [];
+		}
+	}),
+);
 
 /**
  * Built-in packages load by URL, like any other package (`packages/<name>.js`, listed in gewrit.config.json).
@@ -47,9 +65,8 @@ function builtInPackageUrls(): Plugin {
 		configureServer(server) {
 			server.middlewares.use((request, _response, next) => {
 				const match = request.url?.match(/^\/packages\/([a-z0-9-]+)\.js(\?.*)?$/);
-				if (match?.[1] && builtInPackages.includes(match[1])) {
-					request.url = `${devUrl(`../../src/packages/${match[1]}/index.ts`)}${match[2] ?? ''}`;
-				}
+				const entry = match?.[1] && builtInPackages.get(match[1]);
+				if (entry) request.url = `${devUrl(entry)}${match[2] ?? ''}`;
 				next();
 			});
 		},
@@ -73,7 +90,7 @@ function exampleUrls(): Plugin {
 			if (server.config.mode !== 'examples') return;
 			server.middlewares.use((request, response, next) => {
 				if (request.url?.startsWith('/examples/')) {
-					request.url = `${devUrl('../../src')}${request.url}`;
+					request.url = `${devUrl(path('../../src'))}${request.url}`;
 					return next();
 				}
 				if (request.url?.split('?')[0] !== '/gewrit.config.json') return next();
@@ -100,11 +117,9 @@ export default defineConfig({
 			// Each built-in package is an entry too: `packages/<name>.js`.
 			input: {
 				index: path('./src/index.html'),
-				core: path('../../packages/core/src/index.ts'),
-				documents: path('../../src/packages/documents/api.ts'),
-				...Object.fromEntries(
-					builtInPackages.map((name) => [`packages/${name}`, path(`../../src/packages/${name}/index.ts`)]),
-				),
+				core,
+				documents,
+				...Object.fromEntries([...builtInPackages].map(([name, entry]) => [`packages/${name}`, entry])),
 			},
 			preserveEntrySignatures: 'exports-only',
 			output: {
@@ -115,11 +130,6 @@ export default defineConfig({
 							? '[name].js'
 							: 'assets/[name]-[hash].js',
 			},
-		},
-	},
-	resolve: {
-		alias: {
-			'@gewrit/documents': path('../../src/packages/documents/api.ts'),
 		},
 	},
 });

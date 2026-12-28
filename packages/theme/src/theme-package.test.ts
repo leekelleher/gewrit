@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountApp, settingsContext, unmountApps } from '../test-utils.ts';
+import { mountApp, settingsContext, unmountApps } from '@gewrit/test-utils';
 import entryPoint from './entry-point.ts';
 import icons from './icons.ts';
-import { extensions } from './index.ts';
+import { extensions } from './extension.ts';
 import { SCHEME_KEY } from './theme.ts';
 import toggle from './toggle-command.ts';
 

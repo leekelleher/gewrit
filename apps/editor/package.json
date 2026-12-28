@@ -4,6 +4,12 @@
 	"private": true,
 	"type": "module",
 	"dependencies": {
-		"@gewrit/core": "*"
+		"@gewrit/core": "*",
+		"@gewrit/documents": "*",
+		"@gewrit/markdown": "*",
+		"@gewrit/storage-local": "*",
+		"@gewrit/textarea": "*",
+		"@gewrit/theme": "*",
+		"@gewrit/utilities": "*"
 	}
 }

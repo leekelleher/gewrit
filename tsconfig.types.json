@@ -6,9 +6,9 @@
 		"declaration": true,
 		"emitDeclarationOnly": true,
 		"rewriteRelativeImportExtensions": true,
-		"rootDir": ".",
+		"rootDir": "./packages",
 		"outDir": "./apps/editor/dist/types"
 	},
-	"include": ["packages/core/src", "src/packages/documents/api.ts"],
+	"include": ["packages/core/src", "packages/documents/src/api.ts"],
 	"exclude": ["**/*.test.ts", "packages/core/src/test-utils.ts"]
 }

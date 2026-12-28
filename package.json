@@ -22,10 +22,6 @@
 		"test:e2e": "playwright test",
 		"test:coverage": "vitest run --coverage"
 	},
-	"dependencies": {
-		"@lit/context": "^1.1.6",
-		"lit": "^3.3.3"
-	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",
 		"@eslint/js": "^10.0.1",

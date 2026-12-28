@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { settingsContext } from '../test-utils.ts';
-import { extensions } from './index.ts';
+import { settingsContext } from '@gewrit/test-utils';
+import { extensions } from './extension.ts';
 import { applyScheme, currentScheme, SCHEME_KEY, toggleScheme } from './theme.ts';
 
 const token = () => document.documentElement.style.getPropertyValue('--gw-color-scheme');

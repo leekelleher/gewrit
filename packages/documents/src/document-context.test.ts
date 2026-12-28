@@ -1,10 +1,10 @@
 import { State } from '@gewrit/core';
 import type { GwEditorApi } from '@gewrit/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { documentsOf, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
-import { extensions as textarea } from '../textarea/index.ts';
+import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
+import { extensions as textarea } from '@gewrit/textarea/extension';
 import { documentKey } from './drafts.ts';
-import { extensions as documents } from './index.ts';
+import { extensions as documents } from './extension.ts';
 import { TAB_CHANNEL } from './tabs.ts';
 
 const editor = (): GwEditorApi => ({ text: new State('changed'), getText: () => 'changed' }) as unknown as GwEditorApi;

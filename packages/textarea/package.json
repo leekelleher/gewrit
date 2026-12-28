@@ -1,0 +1,16 @@
+{
+	"name": "@gewrit/textarea",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./extension": "./src/extension.ts"
+	},
+	"dependencies": {
+		"@gewrit/core": "*",
+		"lit": "^3.3.3"
+	},
+	"devDependencies": {
+		"@gewrit/test-utils": "*"
+	}
+}

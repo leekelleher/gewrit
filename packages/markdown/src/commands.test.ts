@@ -2,11 +2,11 @@ import type { GwAppElement, GwHostContext, GwEditorApi } from '@gewrit/core';
 import { GW_EDITOR_CONTEXT, State } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { extensions as textarea } from '../textarea/index.ts';
-import { mountApp, unmountApps } from '../test-utils.ts';
+import { extensions as textarea } from '@gewrit/textarea/extension';
+import { mountApp, unmountApps } from '@gewrit/test-utils';
 import { bold, enter } from './commands.ts';
 import icons from './icons.ts';
-import { extensions as markdown } from './index.ts';
+import { extensions as markdown } from './extension.ts';
 
 const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
 

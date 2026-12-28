@@ -1,9 +1,9 @@
 import { State } from '@gewrit/core';
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountApp, unmountApps } from '../test-utils.ts';
-import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as utilities } from './index.ts';
+import { mountApp, unmountApps } from '@gewrit/test-utils';
+import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as utilities } from './extension.ts';
 
 let app: GwAppElement;
 let editor: GwEditorApi;

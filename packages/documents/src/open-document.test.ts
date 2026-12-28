@@ -1,8 +1,8 @@
 import type { GwAppElement, GwEditorApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { documentsOf, fakeStorage, mountApp, unmountApps } from '../test-utils.ts';
-import { extensions as textarea } from '../textarea/index.ts';
-import { extensions as documents } from './index.ts';
+import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
+import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as documents } from './extension.ts';
 import { RECENT_KEY } from './recent.ts';
 
 const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform);

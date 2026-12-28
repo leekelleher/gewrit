@@ -1,6 +1,6 @@
 import { consumeOnce, GW_SETTINGS_CONTEXT, GwAppElement, GwExtensionRegistry, GwSettingsManager } from '@gewrit/core';
 import type { GwAnyManifest, GwHostContext, GwManifest, GwSettingValue } from '@gewrit/core';
-import { documents } from '../../tests/fixtures/documents.ts';
+import { documents } from './documents.ts';
 import { GW_ANY_VERSION, GW_DOCUMENT_CONTEXT, GwStorageError, isDocumentId } from '@gewrit/documents';
 import type { GwDocumentSummary } from '@gewrit/documents';
 
@@ -71,7 +71,7 @@ export interface FakeStorage {
 	delay: number;
 }
 
-/** An in-memory `storageProvider`, with the documents of `tests/fixtures`, for tests of code that uses storage. */
+/** An in-memory `storageProvider`, with the documents of `./documents.ts`, for tests of code that uses storage. */
 export function fakeStorage(): FakeStorage {
 	const store: FakeStorage['store'] = new Map(
 		Object.entries(documents).map(([collection, docs]) => [

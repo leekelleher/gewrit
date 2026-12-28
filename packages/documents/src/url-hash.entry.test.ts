@@ -1,10 +1,10 @@
 import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FakeStorage } from '../test-utils.ts';
-import { documentsOf, fakeStorage, mountApp, settle, unmountApps } from '../test-utils.ts';
-import { extensions as textarea } from '../textarea/index.ts';
+import type { FakeStorage } from '@gewrit/test-utils';
+import { documentsOf, fakeStorage, mountApp, settle, unmountApps } from '@gewrit/test-utils';
+import { extensions as textarea } from '@gewrit/textarea/extension';
 import { writeDraft } from './drafts.ts';
-import { extensions as documents } from './index.ts';
+import { extensions as documents } from './extension.ts';
 import { hashOf, parseHash } from './url-hash.entry.ts';
 
 const HELLO = '2026-09-02-hello-gewrit';

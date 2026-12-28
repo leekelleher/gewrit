@@ -15,14 +15,14 @@ export default mergeConfig(
 			coverage: {
 				reportsDirectory: 'tests/coverage',
 				provider: 'v8',
-				include: ['packages/core/src/**/*.ts', 'src/packages/**/*.ts'],
+				include: ['packages/*/src/**/*.ts'],
 				// The barrel and the manifests of each package hold no logic: end-to-end tests load them.
 				exclude: [
 					'**/*.test.ts',
 					'packages/core/src/test-utils.ts',
 					'packages/core/src/**/index.ts',
-					'src/packages/test-utils.ts',
-					'src/packages/*/index.ts',
+					'packages/test-utils/**',
+					'packages/*/src/extension.ts',
 				],
 				thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
 			},
@@ -32,7 +32,7 @@ export default mergeConfig(
 					extends: true,
 					test: {
 						name: 'browser',
-						include: ['src/**/*.test.ts', 'packages/*/src/**/*.test.ts'],
+						include: ['packages/*/src/**/*.test.ts'],
 						exclude: ['node_modules/**'],
 						browser: {
 							enabled: true,

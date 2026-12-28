@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { extensions } from './index.ts';
-import { settingsContext } from '../test-utils.ts';
+import { extensions } from './extension.ts';
+import { settingsContext } from '@gewrit/test-utils';
 import create from './local-provider.ts';
 import { GW_ANY_VERSION } from '@gewrit/documents';
 
