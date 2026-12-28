@@ -59,23 +59,26 @@ Every manifest has a `type`, a unique `alias` (`Gw.<Type>.<Name>` for built-in e
 
 Elements load lazily. An element manifest has an `elementName` (the tag) and an optional `element: () => import('./my-element.js')` that defines it.
 
-| `type`            | What it is                   | Key fields                                            |
-| ----------------- | ---------------------------- | ----------------------------------------------------- |
-| `command`         | Something to do              | `api: () => import(…)`, `meta?: { label?, icon? }`    |
-| `toolbarItem`     | A toolbar button             | `meta: { command, label?, icon? }`                    |
-| `headerItem`      | An element in the header     | `elementName`, `element?`                             |
-| `footerItem`      | An element in the footer     | `elementName`, `element?`                             |
-| `keybinding`      | A shortcut for a command     | `meta: { key, command }`                              |
-| `paletteSource`   | Rows for the command palette | `meta?: { prefix? }`, `api: () => import(…)`          |
-| `condition`       | True or false, as it changes | `api: () => import(…)`, default export is a factory   |
-| `icons`           | A set of SVG icons           | `icons: () => import(…)` (name → SVG)                 |
-| `modal`           | An element for `openModal()` | `elementName`, `element?`                             |
-| `editor`          | The editor engine            | `elementName`, `element?`                             |
-| `localization`    | Terms for one culture        | `meta: { culture }`, `localizations: () => import(…)` |
-| `storageProvider` | Where documents are kept     | `@gewrit/documents`, below                            |
-| `setting`         | A value to configure         | `meta: { key, valueType, default, scope, options? }`  |
-| `context`         | A shared API of a package    | `api: () => import(…)`, default export is a factory   |
-| `entryPoint`      | Code that runs at boot       | `api: () => import(…)`, default export `{ onInit }`   |
+| `type`            | What it is                    | Key fields                                            |
+| ----------------- | ----------------------------- | ----------------------------------------------------- |
+| `command`         | Something to do               | `api: () => import(…)`, `meta?: { label?, icon? }`    |
+| `toolbarItem`     | A toolbar button              | `meta: { command, label?, icon? }`                    |
+| `headerItem`      | An element in the header      | `elementName`, `element?`                             |
+| `footerItem`      | An element in the footer      | `elementName`, `element?`                             |
+| `keybinding`      | A shortcut for a command      | `meta: { key, command }`                              |
+| `paletteSource`   | Rows for the command palette  | `meta?: { prefix? }`, `api: () => import(…)`          |
+| `condition`       | True or false, as it changes  | `api: () => import(…)`, default export is a factory   |
+| `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
+| `modal`           | An element for `openModal()`  | `elementName`, `element?`                             |
+| `editor`          | The editor engine             | `elementName`, `element?`                             |
+| `workspace`       | A view in place of the editor | `elementName`, `element?`, `conditions?`              |
+| `contentType`     | The fields of a collection    | `meta`, below                                         |
+| `propertyEditor`  | The element of a field        | `elementName`, `element?`, `meta?: { accepts? }`      |
+| `localization`    | Terms for one culture         | `meta: { culture }`, `localizations: () => import(…)` |
+| `storageProvider` | Where documents are kept      | `@gewrit/documents`, below                            |
+| `setting`         | A value to configure          | `meta: { key, valueType, default, scope, options? }`  |
+| `context`         | A shared API of a package     | `api: () => import(…)`, default export is a factory   |
+| `entryPoint`      | Code that runs at boot        | `api: () => import(…)`, default export `{ onInit }`   |
 
 ### Commands
 
@@ -233,7 +236,7 @@ editor.current.set(api); // on connect
 editor.current.set(undefined); // on disconnect
 ```
 
-Commands read `editor.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and the observable `editing` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
+The holder has the focused input: in a workspace, that can be a field, or nothing. Commands read `editor.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and the observable `editing` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
 
 ```ts
 editor.setSelection(from, to);
@@ -244,6 +247,48 @@ editor.setSelection(start, end);
 `applyEdit(editor, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
 
 `editing` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`packages/textarea`](../packages/textarea/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.EditorFocused` that works with any engine.
+
+### Workspaces
+
+A `workspace` takes the place of the editor while its `conditions` are true; the one with the highest weight wins ([ADR 114](adr/0114-workspace-type.md)). A workspace that shows the open document attaches a view to the document manager, and detaches it when it disconnects ([ADR 113](adr/0113-the-manager-holds-the-text.md)):
+
+```js
+const detach = documents.attach({
+	element: this,
+	focus: () => this.focus(),
+	setText: (text, { keep } = {}) => this.show(text, keep), // `keep`: from another tab, so keep the caret
+	suggestId: () => 'a-filename', // optional: the first save then asks only for the filename
+});
+documents.edit(newText); // when the user changes something
+```
+
+To show the site's editor engine inside it, render `<gw-extension-slot type="editor" single>`. Provide a `GW_EDITOR_CONTEXT` holder of your own around it, so that the engine publishes itself to you, and set `--gw-editor-field-sizing: content` if it should grow with its text.
+
+### Content types and property editors
+
+The built-in [`forms`](../packages/forms/) package shows the documents of a collection as a form: the fields are the YAML front matter, and the body is below them ([ADR 112](adr/0112-content-types-and-property-editors.md), [115](adr/0115-front-matter-edited-in-place.md)). A `contentType` is data only, as in [`examples/content-types`](../examples/content-types/index.js):
+
+```js
+{
+	type: 'contentType',
+	alias: 'My.ContentType.Post',
+	name: 'Blog post',
+	meta: {
+		collection: 'blog',
+		label: 'blog post', // the command is "New blog post"
+		filename: '{date}-{title}', // optional: each name is a field
+		body: true, // the default
+		fields: [
+			{ key: 'title', label: 'Title', editor: 'Gw.PropertyEditor.Text' },
+			{ key: 'date', label: 'Date', editor: 'Gw.PropertyEditor.Date', default: 'today' },
+		],
+	},
+}
+```
+
+The storage has to know the collection (`storage-local.collections`). The built-in editors are `Gw.PropertyEditor.` + `Text` (`placeholder`), `MultilineText` (`placeholder`), `Number` (`min`, `max`, `step`), `Date` (`time: true` for a time too), `YesNo`, `Choice` (`options`: texts, or `{ value, label }`), `Tags` and `Rating` (`max`, 5).
+
+Your own `propertyEditor` is an element with `value` (`undefined` is empty) and `field` (the label and the settings). It dispatches `change` after the user changed `value`. `meta.accepts` is `'string'`, `'number'`, `'boolean'`, `'strings'` or `'date'`: a value of another kind is shown as it is, and not changed. Without it, every value is given to the element. For types, point `@gewrit/forms` at `apps/editor/dist/types/forms/src/types.d.ts`. There is no module of that name at run time.
 
 ### Documents and storage
 
@@ -288,7 +333,7 @@ A provider that cannot delete documents throws `GwStorageError('failed', …)` f
 
 Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 
-Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)`, with the token from `@gewrit/documents`, gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()`, `save()`, `delete()`, `discard()` and `resume()` ([ADR 50](adr/0050-document-manager.md)).
+Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)`, with the token from `@gewrit/documents`, gives the document manager: `state`, `dirty`, `text`, `view` and `loaded` (observables), `edit()`, `attach()`, `collections()`, `list()`, `open()`, `newDocument()`, `save()`, `delete()`, `discard()` and `resume()` ([ADR 50](adr/0050-document-manager.md)).
 
 Text that is not saved is kept as a draft in the browser, and comes back without a question. So `open()` and `newDocument()` lose nothing, and a caller does not have to ask first. `open()` resolves to `true` when it restored a draft, and `resume()` brings back a new text. `open()`, `newDocument()` and `resume()` fail with a `GwStorageError` when the draft of the open text cannot be written, so catch it and show the message ([ADR 109](adr/0109-drafts.md)).
 
@@ -386,7 +431,7 @@ registry.byType('my-type'); // Observable<readonly MyManifest[]>
 
 ### Contexts and state
 
-Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the settings, the editor holder, the document manager and the overlay managers. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
+Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the settings, the editor holder and the overlay managers, and the `documents` package provides the document manager. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
 
 ### Colours
 

@@ -148,6 +148,15 @@ The app was reviewed as a whole.
 
 **Exit:** the tests of Phase 12 pass with no change in behaviour. Version 0.5.0.
 
+## Phase 14: workspace — done
+
+- A `forms` package: `contentType` and `propertyEditor`, eight property editors, and a "New …" command for each content type ([ADR 112](adr/0112-content-types-and-property-editors.md)). [`examples/content-types`](../examples/content-types/index.js) has a blog post, a jigsaw puzzle and a movie review.
+- The document manager holds the text, and views show it ([ADR 113](adr/0113-the-manager-holds-the-text.md)).
+- New core type `workspace` ([ADR 114](adr/0114-workspace-type.md)).
+- A form changes only the keys that the user edits ([ADR 115](adr/0115-front-matter-edited-in-place.md)). "Edit as text" and "Edit as form" are in the palette.
+
+**Exit:** the end-to-end tests cover the forms (`forms`), with an axe check of one. Version 0.6.0.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
@@ -156,25 +165,11 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 | #   | Phase                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------- |
-| 14  | Workspace: content types and forms                                                                      |
 | 15  | PHP storage server, and copies                                                                          |
 | 16  | Media library                                                                                           |
 | 17  | Using Gewrit on leekelleher.com                                                                         |
 | 18  | Browser storage: IndexedDB, backup, offline                                                             |
 | 19  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
-
-### Phase 14: workspace
-
-A document stays one text: YAML front matter for the fields, with an optional body. The storage contract does not change.
-
-- New type `contentType`: a collection, its fields, whether it has a body, and an optional filename pattern. Each field names a property editor and holds its settings inline. There are no data types.
-- New type `propertyEditor`. Built in: text, multi-line text, number, date, yes/no, choice list, tags, rating. Repeated groups are left out.
-- A collection without a content type opens in the plain textarea, as now.
-- Two contracts: `GW_EDITOR_CONTEXT` means the focused input, and the document manager gets a contract of its own for the content of the document. Today it reads the active editor as the whole text.
-- The form changes only the keys that the user edited. Other keys, comments and order stay. Broken YAML opens as plain text with a message. This needs a YAML library, loaded only with a form.
-- "Edit as text" and "Edit as form" in the palette.
-- The filename pattern fills the filename box of the first save, and the user can change it.
-- Test cases: a blog post, a jigsaw puzzle, a movie review.
 
 ### Phase 15: PHP storage server, and copies
 

@@ -1,6 +1,6 @@
 # 50. The core document manager
 
-Status: accepted (12-12-2026). ADR 107 moves it to the documents package. ADR 109 adds drafts, and drops the question before unsaved changes are replaced.
+Status: accepted (12-12-2026). ADR 107 moves it to the documents package. ADR 109 adds drafts, and drops the question before unsaved changes are replaced. ADR 113 makes it hold the text.
 
 ## Context
 

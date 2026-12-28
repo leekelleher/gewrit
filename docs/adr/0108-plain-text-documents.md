@@ -1,6 +1,6 @@
 # 108. Documents are plain text
 
-Status: accepted (22-12-2026)
+Status: accepted (22-12-2026). ADR 112 brings forms back, for collections with a content type.
 
 ## Context
 
