@@ -1,18 +1,18 @@
 import { State } from '@gewrit/core';
-import type { GwAppElement, GwEditorApi } from '@gewrit/core';
+import type { GwAppElement, GwTextInputApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { extensions as utilities } from './extension.ts';
 
 let app: GwAppElement;
-let editor: GwEditorApi;
+let editor: GwTextInputApi;
 
 beforeEach(async () => {
 	localStorage.removeItem('gewrit:settings');
 	app = await mountApp(...textarea, ...utilities);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	editor = app.editor.current.get()!;
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+	editor = app.textInput.current.get()!;
 });
 
 afterEach(() => {
@@ -138,14 +138,14 @@ describe('the commands that change text', () => {
 
 	it('do nothing without an editor', async () => {
 		select('b\na', 0, 0);
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		await run('SortLines');
 		expect(editor.getText()).toBe('b\na');
 	});
 
 	it('do nothing when they are run by hand without an editor', async () => {
 		const { sortLines } = await import('./commands.ts');
-		const consume = () => ({ current: new State<GwEditorApi | undefined>(undefined) });
+		const consume = () => ({ current: new State<GwTextInputApi | undefined>(undefined) });
 		expect(await sortLines.execute({ host: editor.element, consume: consume as never })).toBeUndefined();
 	});
 });
@@ -158,13 +158,13 @@ describe('the commands', () => {
 			.subscribe((enabled) => states.push(enabled));
 		// The command loads lazily.
 		await vi.waitFor(() => expect(states.at(-1)).toBe(true));
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		await vi.waitFor(() => expect(states.at(-1)).toBe(false));
 		stop();
 	});
 
 	it('do nothing without an editor', async () => {
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		await run('InsertUuid');
 		expect(editor.getText()).toBe('');
 	});

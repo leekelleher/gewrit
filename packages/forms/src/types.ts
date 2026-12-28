@@ -1,11 +1,11 @@
 import type { GwElementManifest, GwManifest } from '@gewrit/core';
 
 /** One field of a content type: a key of the front matter, and the property editor that shows it. */
-export interface GwContentTypeField {
+export interface GwContentTypeProperty {
 	key: string;
 	label: string;
 	/** The alias of a `propertyEditor`, such as `Gw.PropertyEditor.Text`. */
-	editor: string;
+	propertyEditor: string;
 	/** What a new document starts with. A date field accepts `'today'`. */
 	default?: unknown;
 	/** The settings of the property editor. */
@@ -25,7 +25,7 @@ export interface GwContentTypeManifest extends GwManifest {
 		filename?: string;
 		/** `false` for a content type that has fields only. */
 		body?: boolean;
-		fields: GwContentTypeField[];
+		properties: GwContentTypeProperty[];
 	};
 }
 
@@ -43,7 +43,7 @@ export interface GwPropertyEditorElement extends HTMLElement {
 	/** `undefined` is empty. */
 	value: unknown;
 	/** The label, and the settings. */
-	field: GwContentTypeField;
+	property: GwContentTypeProperty;
 }
 
 declare module '@gewrit/core' {

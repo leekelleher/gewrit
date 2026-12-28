@@ -1,20 +1,20 @@
-import type { GwAppElement, GwEditorApi } from '@gewrit/core';
+import type { GwAppElement, GwTextInputApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { documentsOf, deepQuery, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { extensions as documents } from './extension.ts';
 import type { GwDocumentNameElement } from './document-name.element.ts';
 
 let app: GwAppElement;
-let editor: GwEditorApi;
+let editor: GwTextInputApi;
 let storage: FakeStorage;
 
 beforeEach(async () => {
 	storage = fakeStorage();
 	app = await mountApp(...textarea, ...storage.extensions, ...documents);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	editor = app.editor.current.get()!;
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+	editor = app.textInput.current.get()!;
 });
 
 afterEach(() => {
@@ -24,7 +24,7 @@ afterEach(() => {
 /** The item in the footer, once the slot rendered it. */
 const item = () =>
 	vi.waitFor(() => {
-		const found = deepQuery<GwDocumentNameElement>(app.shadowRoot!.querySelector('footer')!, 'gw-document-name');
+		const found = deepQuery<GwDocumentNameElement>(app.shadowRoot!, 'gw-document-name');
 		expect(found).not.toBeNull();
 		return found!;
 	});

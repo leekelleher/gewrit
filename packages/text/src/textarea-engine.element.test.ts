@@ -1,22 +1,22 @@
-import type { GwAppElement, GwEditorApi } from '@gewrit/core';
+import type { GwAppElement, GwTextInputApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { extensions } from './extension.ts';
-import type { GwTextareaEditorElement } from './textarea-editor.element.ts';
+import type { GwTextareaEngineElement } from './textarea-engine.element.ts';
 import { deepQuery, mountApp, unmountApps } from '@gewrit/test-utils';
 
-describe('gw-textarea-editor', () => {
+describe('gw-textarea-engine', () => {
 	let app: GwAppElement;
-	let element: GwTextareaEditorElement;
-	let editor: GwEditorApi;
+	let element: GwTextareaEngineElement;
+	let editor: GwTextInputApi;
 	let area: HTMLTextAreaElement;
 
 	beforeEach(async () => {
 		app = await mountApp(...extensions);
 		// The engine loads lazily.
-		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-		element = deepQuery<GwTextareaEditorElement>(app.shadowRoot!, 'gw-textarea-editor')!;
-		editor = app.editor.current.get()!;
+		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+		element = deepQuery<GwTextareaEngineElement>(app.shadowRoot!, 'gw-textarea-engine')!;
+		editor = app.textInput.current.get()!;
 		area = element.shadowRoot!.querySelector('textarea')!;
 	});
 
@@ -32,7 +32,7 @@ describe('gw-textarea-editor', () => {
 
 	it('grows with its text where a custom property asks for it, and not otherwise', () => {
 		expect(getComputedStyle(area).fieldSizing).toBe('fixed');
-		app.style.setProperty('--gw-editor-field-sizing', 'content');
+		app.style.setProperty('--gw-editor-engine-field-sizing', 'content');
 		expect(getComputedStyle(area).fieldSizing).toBe('content');
 	});
 
@@ -67,7 +67,7 @@ describe('gw-textarea-editor', () => {
 
 	it('clears the editor of the app when it disconnects', () => {
 		element.remove();
-		expect(app.editor.current.get()).toBeUndefined();
+		expect(app.textInput.current.get()).toBeUndefined();
 	});
 
 	it('leaves the editor of the app alone when another editor took over', () => {
@@ -75,14 +75,14 @@ describe('gw-textarea-editor', () => {
 			element: document.createElement('div'),
 			text: { get: () => '', subscribe: () => () => {} },
 			getText: () => '',
-		} as unknown as GwEditorApi;
-		app.editor.current.set(other);
+		} as unknown as GwTextInputApi;
+		app.textInput.current.set(other);
 		element.remove();
-		expect(app.editor.current.get()).toBe(other);
+		expect(app.textInput.current.get()).toBe(other);
 	});
 
 	it('works without an app', async () => {
-		const loose = document.createElement('gw-textarea-editor');
+		const loose = document.createElement('gw-textarea-engine');
 		document.body.append(loose);
 		await loose.updateComplete;
 		loose.remove();
@@ -92,7 +92,7 @@ describe('gw-textarea-editor', () => {
 		const parent = element.parentNode!;
 		element.remove();
 		parent.append(element);
-		expect(app.editor.current.get()).toBe(editor);
+		expect(app.textInput.current.get()).toBe(editor);
 	});
 
 	describe('text', () => {
@@ -192,5 +192,16 @@ describe('gw-textarea-editor', () => {
 			area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
 			expect(editor.editing.get()).toBe(true);
 		});
+	});
+});
+
+describe('the text workspace', () => {
+	afterEach(unmountApps);
+
+	it('shows in place of the empty workspace, with the engine in it', async () => {
+		const app = await mountApp(...extensions);
+		await vi.waitFor(() => expect(deepQuery(app.shadowRoot!, 'gw-textarea-engine')).not.toBeNull());
+		expect(deepQuery(app.shadowRoot!, 'gw-text-workspace')).not.toBeNull();
+		expect(deepQuery(app.shadowRoot!, 'gw-empty-workspace')).toBeNull();
 	});
 });

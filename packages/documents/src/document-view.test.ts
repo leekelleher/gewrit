@@ -1,5 +1,5 @@
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry, State } from '@gewrit/core';
-import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
+import type { GwTextInputApi, GwTextInputContext } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwDocumentManager } from './document-manager.ts';
 import { listDrafts } from './drafts.ts';
@@ -8,7 +8,7 @@ import type { TabMessage } from './tabs.ts';
 import type { GwStorageProviderApi } from './storage.ts';
 import type { GwDocumentView } from './view.ts';
 
-function fakeEditor(initial = ''): GwEditorApi {
+function fakeEditor(initial = ''): GwTextInputApi {
 	const text = new State(initial);
 	return {
 		text,
@@ -44,8 +44,8 @@ const clearDrafts = () => {
 };
 
 describe('the text and the view of the document manager', () => {
-	let holder: GwEditorContext;
-	let editor: GwEditorApi;
+	let holder: GwTextInputContext;
+	let editor: GwTextInputApi;
 	let manager: GwDocumentManager;
 	let deletedElsewhere: (view: GwDocumentView) => void;
 
@@ -59,7 +59,7 @@ describe('the text and the view of the document manager', () => {
 			api: async () => ({ default: () => provider }),
 		});
 		editor = fakeEditor();
-		holder = { current: new State<GwEditorApi | undefined>(editor) };
+		holder = { current: new State<GwTextInputApi | undefined>(editor) };
 		deletedElsewhere = vi.fn();
 		const ctx = {
 			host: document.createElement('div'),

@@ -1,8 +1,8 @@
-import type { GwAppElement, GwHostContext, GwEditorApi } from '@gewrit/core';
-import { GW_EDITOR_CONTEXT, State } from '@gewrit/core';
+import type { GwAppElement, GwHostArgs, GwTextInputApi } from '@gewrit/core';
+import { GW_TEXT_INPUT_CONTEXT, State } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { mountApp, unmountApps } from '@gewrit/test-utils';
 import { bold, enter } from './commands.ts';
 import icons from './icons.ts';
@@ -12,13 +12,13 @@ const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
 
 describe('the markdown package, in an app with the textarea editor', () => {
 	let app: GwAppElement;
-	let editor: GwEditorApi;
+	let editor: GwTextInputApi;
 
 	beforeEach(async () => {
 		app = await mountApp(...textarea, ...markdown);
 		// The engine loads lazily.
-		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-		editor = app.editor.current.get()!;
+		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+		editor = app.textInput.current.get()!;
 	});
 
 	afterEach(unmountApps);
@@ -98,7 +98,7 @@ describe('the markdown package, in an app with the textarea editor', () => {
 		const enabled = app.commands.isEnabled('Gw.Command.Markdown.Bold', editor.element);
 		const stop = enabled.subscribe(() => {});
 		await vi.waitFor(() => expect(enabled.get()).toBe(true));
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		await vi.waitFor(() => expect(enabled.get()).toBe(false));
 		stop();
 	});
@@ -106,14 +106,14 @@ describe('the markdown package, in an app with the textarea editor', () => {
 
 describe('the markdown commands', () => {
 	it('do nothing without an editor', () => {
-		const holder = { current: new State<GwEditorApi | undefined>(undefined) };
+		const holder = { current: new State<GwTextInputApi | undefined>(undefined) };
 		const ctx = {
 			host: document.body,
 			consume: (context: unknown) => {
-				expect(context).toBe(GW_EDITOR_CONTEXT);
+				expect(context).toBe(GW_TEXT_INPUT_CONTEXT);
 				return holder;
 			},
-		} as unknown as GwHostContext;
+		} as unknown as GwHostArgs;
 		expect(() => bold.execute(ctx)).not.toThrow();
 		expect(() => enter.execute(ctx)).not.toThrow();
 	});

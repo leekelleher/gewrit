@@ -1,4 +1,4 @@
-import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
+import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
 import type { GwConditionFactory } from '../extension-registry/manifest-types.ts';
 import { State } from '../state/state.ts';
 import type { Unsubscribe } from '../state/state.ts';
@@ -19,14 +19,14 @@ function contains(ancestor: Node, node: Node | null): boolean {
 }
 
 /**
- * True while the focus is inside the active editor and the editor is in edit mode (see `GwEditorApi.editing`).
- * Use it for keys that the editor needs, such as Tab and Enter, so that they keep their meaning elsewhere.
+ * True while the focus is inside the focused text input and it is in edit mode (see `GwTextInputApi.editing`).
+ * Use it for keys that the text input needs, such as Tab and Enter, so that they keep their meaning elsewhere.
  */
-const editorFocused: GwConditionFactory = ({ consume }) => {
-	const holder = consume(GW_EDITOR_CONTEXT);
+const textInputFocused: GwConditionFactory = ({ consume }) => {
+	const holder = consume(GW_TEXT_INPUT_CONTEXT);
 	const compute = (): boolean => {
-		const editor = holder.current.get();
-		return !!editor && editor.editing.get() && contains(editor.element, deepActiveElement());
+		const input = holder.current.get();
+		return !!input && input.editing.get() && contains(input.element, deepActiveElement());
 	};
 	return {
 		get: compute,
@@ -34,9 +34,9 @@ const editorFocused: GwConditionFactory = ({ consume }) => {
 			const state = new State(compute());
 			const update = (): void => state.set(compute());
 			let stopEditing: Unsubscribe | undefined;
-			const stopCurrent = holder.current.subscribe((editor) => {
+			const stopCurrent = holder.current.subscribe((input) => {
 				stopEditing?.();
-				stopEditing = editor?.editing.subscribe(update, { immediate: false });
+				stopEditing = input?.editing.subscribe(update, { immediate: false });
 				update();
 			});
 			document.addEventListener('focusin', update);
@@ -53,4 +53,4 @@ const editorFocused: GwConditionFactory = ({ consume }) => {
 	};
 };
 
-export default editorFocused;
+export default textInputFocused;

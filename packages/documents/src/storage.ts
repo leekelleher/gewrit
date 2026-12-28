@@ -1,4 +1,4 @@
-import type { GwHostContext, GwManifest } from '@gewrit/core';
+import type { GwHostArgs, GwManifest } from '@gewrit/core';
 
 /** Why a storage call failed. The document manager and the commands decide what to tell the user from this. */
 export type GwStorageErrorKind =
@@ -72,7 +72,7 @@ export interface GwStorageProviderApi {
 }
 
 /** Makes the API of a storage provider. It gets the same context as a command, so it can read settings. */
-export type GwStorageProviderFactory = (ctx: GwHostContext) => GwStorageProviderApi;
+export type GwStorageProviderFactory = (ctx: GwHostArgs) => GwStorageProviderApi;
 
 /**
  * Where documents are kept. The app uses one provider: the one with the highest weight.

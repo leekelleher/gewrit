@@ -13,14 +13,14 @@
 //
 // They are pure: text and a selection in, an edit out. The editor applies the edit.
 
-import type { GwEditorSelection } from '@gewrit/core';
+import type { GwTextInputSelection } from '@gewrit/core';
 
 /** Replace `text.slice(from, to)` with `insert`, then select `selection`. */
 export interface TextEdit {
 	from: number;
 	to: number;
 	insert: string;
-	selection: GwEditorSelection;
+	selection: GwTextInputSelection;
 }
 
 /** The indent step: two spaces. */
@@ -42,7 +42,7 @@ function lineEnd(text: string, position: number): number {
  * The lines that a selection touches. A selection that ends at the start of a line does not touch that line.
  * `from` and `to` bound the lines in the text.
  */
-function touchedLines(text: string, { start, end }: GwEditorSelection) {
+function touchedLines(text: string, { start, end }: GwTextInputSelection) {
 	const from = lineStart(text, start);
 	const last = end > start && text[end - 1] === '\n' ? end - 1 : end;
 	const to = lineEnd(text, last);
@@ -53,7 +53,7 @@ function touchedLines(text: string, { start, end }: GwEditorSelection) {
  * Wrap the selection in `wrapper` (`**` for bold). When the selection is already wrapped, take the wrapper off.
  * The selection stays on the same text.
  */
-export function toggleWrap(text: string, { start, end }: GwEditorSelection, wrapper: string): TextEdit {
+export function toggleWrap(text: string, { start, end }: GwTextInputSelection, wrapper: string): TextEdit {
 	const size = wrapper.length;
 	const wrapped =
 		start >= size && text.slice(start - size, start) === wrapper && text.slice(end, end + size) === wrapper;
@@ -77,7 +77,7 @@ export function toggleWrap(text: string, { start, end }: GwEditorSelection, wrap
  * Insert one indent step at the start of each line of the selection. A blank line stays blank, unless it is the
  * only line. The selection moves with the text.
  */
-export function indentLine(text: string, selection: GwEditorSelection): TextEdit {
+export function indentLine(text: string, selection: GwTextInputSelection): TextEdit {
 	const { from, to, lines } = touchedLines(text, selection);
 	const indented = lines.map((line) => (line === '' && lines.length > 1 ? line : INDENT + line));
 	const count = indented.filter((line, index) => line !== lines[index]).length;
@@ -95,7 +95,7 @@ export function indentLine(text: string, selection: GwEditorSelection): TextEdit
 /**
  * Take up to one indent step of spaces off the start of each line of the selection. `undefined` when no line has any.
  */
-export function unindentLine(text: string, selection: GwEditorSelection): TextEdit | undefined {
+export function unindentLine(text: string, selection: GwTextInputSelection): TextEdit | undefined {
 	const { from, to, lines } = touchedLines(text, selection);
 	const removed = lines.map((line) => /^ {1,2}/.exec(line)?.[0].length ?? 0);
 	const total = removed.reduce((sum, count) => sum + count, 0);
@@ -117,7 +117,7 @@ export function unindentLine(text: string, selection: GwEditorSelection): TextEd
  * Tab. A selection across lines indents them. Otherwise it puts one indent step at the start of the selection,
  * and a selected text stays where it is.
  */
-export function insertTab(text: string, selection: GwEditorSelection): TextEdit {
+export function insertTab(text: string, selection: GwTextInputSelection): TextEdit {
 	const { start, end } = selection;
 	if (text.slice(start, end).includes('\n')) return indentLine(text, selection);
 	return {
@@ -134,7 +134,7 @@ export function insertTab(text: string, selection: GwEditorSelection): TextEdit 
  * The text before the caret decides. A line that is blank up to the caret starts a plain new line.
  * On a list item with no text, Enter ends the list: it takes the marker off, and starts no new line.
  */
-export function newLine(text: string, { start, end }: GwEditorSelection): TextEdit {
+export function newLine(text: string, { start, end }: GwTextInputSelection): TextEdit {
 	const from = lineStart(text, start);
 	const before = text.slice(from, start);
 	if (start === end && EMPTY_ITEM.test(before)) {

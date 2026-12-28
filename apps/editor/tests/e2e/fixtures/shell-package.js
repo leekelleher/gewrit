@@ -1,5 +1,5 @@
 // An extension package for the end-to-end tests. It fills every region of the shell:
-// an editor, toolbar buttons, a dialog and a toast. Plain JavaScript, like any external package.
+// a workspace, an editor engine, toolbar buttons, a dialog and a toast. Plain JavaScript, like any external package.
 import { GwModalToken, openModal, peek } from '@gewrit/core';
 
 export const name = 'Fixture.Shell';
@@ -24,6 +24,14 @@ class FixtureEditor extends HTMLElement {
 	}
 }
 
+class FixtureWorkspace extends HTMLElement {
+	connectedCallback() {
+		this.style.cssText = 'display: flex; flex: 1; min-width: 0;';
+		this.innerHTML =
+			'<gw-workspace-layout><gw-extension-slot type="editorEngine" single></gw-extension-slot></gw-workspace-layout>';
+	}
+}
+
 class FixtureModal extends HTMLElement {
 	connectedCallback() {
 		const heading = document.createElement('h2');
@@ -36,6 +44,7 @@ class FixtureModal extends HTMLElement {
 	}
 }
 
+customElements.define('fixture-workspace', FixtureWorkspace);
 customElements.define('fixture-editor', FixtureEditor);
 customElements.define('fixture-modal', FixtureModal);
 
@@ -55,7 +64,8 @@ const toolbarItem = (label, weight) => ({
 });
 
 export const extensions = [
-	{ type: 'editor', alias: 'Fixture.Editor', name: 'Fixture editor', elementName: 'fixture-editor' },
+	{ type: 'workspace', alias: 'Fixture.Workspace', name: 'Fixture', elementName: 'fixture-workspace' },
+	{ type: 'editorEngine', alias: 'Fixture.Editor', name: 'Fixture editor', elementName: 'fixture-editor' },
 	{ type: 'modal', alias: DIALOG.alias, name: 'Dialog', elementName: 'fixture-modal' },
 	command('Fixture.Command.Dialog', ({ host }) => void openModal(host, DIALOG, { heading: 'A dialog' })),
 	command('Fixture.Command.Toast', ({ host }) => void peek(host, { message: 'A toast' })),

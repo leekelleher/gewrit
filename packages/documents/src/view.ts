@@ -1,4 +1,4 @@
-import type { GwEditorApi } from '@gewrit/core';
+import type { GwTextInputApi } from '@gewrit/core';
 
 /**
  * What shows the text of the document manager: an editor engine, or a workspace that shows it in its own way.
@@ -14,7 +14,7 @@ export interface GwDocumentView {
 }
 
 /** The view of an editor engine. */
-export const editorView = (editor: GwEditorApi): GwDocumentView => ({
+export const textInputView = (editor: GwTextInputApi): GwDocumentView => ({
 	element: editor.element,
 	focus: () => editor.focus(),
 	setText(text, { keep = false } = {}) {

@@ -50,11 +50,11 @@ test('marks unsaved changes in the title, and saves with Ctrl+S', async ({ page 
 	await expect(page).toHaveTitle('● 2008-03-09-an-old-post — Gewrit');
 
 	await page.keyboard.press('ControlOrMeta+S');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
 	await expect(page).toHaveTitle('2008-03-09-an-old-post — Gewrit');
 
 	await page.keyboard.press('ControlOrMeta+S');
-	await expect(page.getByText('No changes to save.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('No changes to save.')).toBeVisible();
 });
 
 test('starts an empty document, and asks for a filename to save it', async ({ page }) => {
@@ -78,7 +78,7 @@ test('starts an empty document, and asks for a filename to save it', async ({ pa
 
 	await filename.fill('just-a-note');
 	await dialog.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
 	expect(await storedIds(page, 'notes')).toContain('just-a-note');
 	await expect(page).toHaveTitle('just-a-note — Gewrit');
 });
@@ -114,7 +114,7 @@ test('asks what to do when the document changed in the storage', async ({ page }
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByText('The document changed')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Overwrite' }).click();
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
 	const text = await page.evaluate(
 		() => JSON.parse(localStorage.getItem('gewrit:local:blog/2008-03-09-an-old-post')!).text as string,
 	);

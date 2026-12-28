@@ -29,7 +29,7 @@ const keybinding = (alias: string, key: string, commandAlias: string): GwKeybind
 	type: 'keybinding',
 	alias: `Gw.Keybinding.Markdown.${alias}`,
 	name: key,
-	conditions: [{ alias: 'Gw.Condition.EditorFocused' }],
+	conditions: [{ alias: 'Gw.Condition.TextInputFocused' }],
 	meta: { key, command: `Gw.Command.Markdown.${commandAlias}` },
 });
 

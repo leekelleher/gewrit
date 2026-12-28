@@ -146,7 +146,7 @@ The app was reviewed as a whole.
 - The examples are in `examples/`, and the end-to-end tests are in `apps/editor/tests/`.
 - A PHP app will sit in `apps/` and stand alone, so it can move to its own repository later.
 
-**Exit:** the tests of Phase 12 pass with no change in behaviour. Version 0.5.0.
+**Exit:** the tests of Phase 12 pass with no change in behaviour. The phase changed the repository only, so it has no version of its own.
 
 ## Phase 14: workspace — done
 
@@ -155,7 +155,14 @@ The app was reviewed as a whole.
 - New core type `workspace` ([ADR 114](adr/0114-workspace-type.md)).
 - A form changes only the keys that the user edits ([ADR 115](adr/0115-front-matter-edited-in-place.md)). "Edit as text" and "Edit as form" are in the palette.
 
-**Exit:** the end-to-end tests cover the forms (`forms`), with an axe check of one. Version 0.6.0.
+**Exit:** the end-to-end tests cover the forms (`forms`), with an axe check of one. Version 0.5.0.
+
+### Naming pass (after Phase 14)
+
+- One meaning per word: `editorEngine` and text input ([ADR 117](adr/0117-editor-engine-and-text-input.md)), properties ([ADR 120](adr/0120-content-types-have-properties.md)), and arguments and handles ([ADR 121](adr/0121-args-and-handles.md)).
+- The workspace is the top level ([ADR 118](adr/0118-workspace-as-the-top-level.md), [122](adr/0122-stable-host-and-status-region.md)).
+- `textarea` is now `text`, and the core has an empty workspace ([ADR 119](adr/0119-text-package-and-empty-workspace.md)).
+- Part of version 0.5.0.
 
 ## Next phases
 
@@ -163,13 +170,13 @@ Each phase gets its own planning session when it starts.
 
 The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phase 14.
 
-| #   | Phase                                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------- |
-| 15  | PHP storage server, and copies                                                                          |
-| 16  | Media library                                                                                           |
-| 17  | Using Gewrit on leekelleher.com                                                                         |
-| 18  | Browser storage: IndexedDB, backup, offline                                                             |
-| 19  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
+| #   | Phase                                                                                                           |
+| --- | --------------------------------------------------------------------------------------------------------------- |
+| 15  | PHP storage server, and copies                                                                                  |
+| 16  | Media library                                                                                                   |
+| 17  | Using Gewrit on leekelleher.com                                                                                 |
+| 18  | Browser storage: IndexedDB, backup, offline                                                                     |
+| 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 
 ### Phase 15: PHP storage server, and copies
 

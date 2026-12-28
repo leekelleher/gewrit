@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 import type { GwModalManifest } from '../extension-registry/manifest-types.ts';
 import { GwAppElement } from '../app/app.element.ts';
-import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
+import { appHost, mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { findModal, GwModalToken, isModalOpen, openModal } from './open-modal.ts';
-import type { GwModalContext } from './open-modal.ts';
+import type { GwModalHandle } from './open-modal.ts';
 
 interface TestModal extends HTMLElement {
 	data?: { question: string };
-	modal?: GwModalContext<boolean>;
+	modal?: GwModalHandle<boolean>;
 	manifest?: GwModalManifest;
 }
 
@@ -21,7 +21,7 @@ let host: HTMLElement;
 beforeEach(async () => {
 	app = await mount(new GwAppElement());
 	host = document.createElement('button');
-	app.shadowRoot!.querySelector('main')!.append(host);
+	appHost(app).append(host);
 
 	const elementName = uniqueTag('gw-test-modal');
 	customElements.define(elementName, class extends HTMLElement {});
@@ -106,7 +106,7 @@ describe('openModal', () => {
 	});
 
 	it('rejects for an alias that is not a modal', async () => {
-		app.registry.register({ type: 'editor', alias: 'Test.Editor', name: 'Editor', elementName: 'div' });
+		app.registry.register({ type: 'editorEngine', alias: 'Test.Editor', name: 'Editor', elementName: 'div' });
 		await expect(openModal(host, new GwModalToken('Missing'))).rejects.toThrow('"Missing"');
 		await expect(openModal(host, new GwModalToken('Test.Editor'))).rejects.toThrow('"Test.Editor"');
 	});

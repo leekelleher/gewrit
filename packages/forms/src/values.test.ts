@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { GwContentTypeField } from './types.ts';
+import type { GwContentTypeProperty } from './types.ts';
 import { valueFor } from './values.ts';
 
-const field: GwContentTypeField = { key: 'a', label: 'A', editor: 'x' };
+const field: GwContentTypeProperty = { key: 'a', label: 'A', propertyEditor: 'x' };
 const odd = { value: undefined, odd: true };
 
 describe('valueFor', () => {

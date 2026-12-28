@@ -1,5 +1,5 @@
-import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
-import type { GwCommandApi, GwHostContext, GwPaletteRow } from '../extension-registry/manifest-types.ts';
+import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
+import type { GwCommandApi, GwHostArgs, GwPaletteRow } from '../extension-registry/manifest-types.ts';
 import { findModal, GwModalToken, openModal } from '../modal/open-modal.ts';
 import type { GwCommandPaletteElement } from './palette.element.ts';
 
@@ -15,10 +15,10 @@ const PALETTE_MODAL = new GwModalToken<{ query: string }, GwPaletteRow>('Gw.Moda
 /**
  * Open the palette in the mode that starts with `prefix` (`>` is the commands, an empty text the sources without a
  * prefix), and run the row the user chooses. The palette is already open: the same mode closes it, and another mode
- * switches to that one. The focus goes to the editor (or else to the host) afterwards, whether the user chose a row or
+ * switches to that one. The focus goes to the text input (or else back to the element that had it) afterwards, whether the user chose a row or
  * not: a closed dialog does not give the focus back.
  */
-export async function openPalette(ctx: GwHostContext, prefix: string): Promise<void> {
+export async function openPalette(ctx: GwHostArgs, prefix: string): Promise<void> {
 	const open = findModal(ctx.host, PALETTE_MODAL.alias);
 	if (open) {
 		const palette = open.element as GwCommandPaletteElement;
@@ -26,11 +26,19 @@ export async function openPalette(ctx: GwHostContext, prefix: string): Promise<v
 		else palette.query = prefix;
 		return;
 	}
+	const focused = focusedElement();
 	// The palette is gone when the row runs, so the row runs with the host of the command.
 	const row = await openModal(ctx.host, PALETTE_MODAL, { query: prefix });
 	await row?.run(ctx);
-	// Without an editor, such as in a date field, it goes back to where the command came from.
-	(ctx.consume(GW_EDITOR_CONTEXT).current.get() ?? ctx.host).focus();
+	// Without a text input, such as in a date field, it goes back to where the focus was.
+	(ctx.consume(GW_TEXT_INPUT_CONTEXT).current.get() ?? (focused?.isConnected ? focused : ctx.host)).focus();
+}
+
+/** The element that has the focus, through shadow roots. */
+function focusedElement(): HTMLElement | null {
+	let element = document.activeElement;
+	while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+	return element as HTMLElement | null;
 }
 
 /** The palette with a `>`: the commands. */

@@ -1,7 +1,7 @@
 import type { GwAppElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { extensions as documents } from './extension.ts';
 import { RECENT_KEY, RECENT_LIMIT, readRecent, remember } from './recent.ts';
 
@@ -99,7 +99,7 @@ describe('the recent entry point', () => {
 	beforeEach(async () => {
 		app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
 		await app.entryPoints.start();
-		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
 	});
 
 	afterEach(async () => {

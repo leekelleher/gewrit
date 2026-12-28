@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import type { GwConfirmData } from './confirm.ts';
-import type { GwModalContext } from './open-modal.ts';
+import type { GwModalHandle } from './open-modal.ts';
 
 /** The content of the modal that `confirm()` opens. It gets `.data` and `.modal` from `openModal()`. */
 export class GwConfirmModalElement extends LitElement {
@@ -62,7 +62,7 @@ export class GwConfirmModalElement extends LitElement {
 	`;
 
 	declare data?: GwConfirmData;
-	declare modal?: GwModalContext<boolean>;
+	declare modal?: GwModalHandle<boolean>;
 
 	readonly #localize = new GwLocalizeController(this);
 

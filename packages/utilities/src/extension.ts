@@ -84,7 +84,7 @@ const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
 	type: 'keybinding',
 	alias: `Gw.Keybinding.Utilities.${alias}`,
 	name: key!,
-	conditions: [{ alias: 'Gw.Condition.EditorFocused' }],
+	conditions: [{ alias: 'Gw.Condition.TextInputFocused' }],
 	meta: { key: key!, command: `Gw.Command.Utilities.${alias}` },
 });
 

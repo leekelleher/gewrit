@@ -1,7 +1,7 @@
 import { html, LitElement } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
-import type { GwEditorApi } from '../editor/editor-context.ts';
+import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
+import type { GwTextInputApi } from '../text-input/text-input-context.ts';
 import type { GwCommandApi, GwCommandManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
@@ -20,12 +20,12 @@ customElements.define(tag, GwTestButton);
 
 let registry: GwExtensionRegistry;
 let commands: GwCommandsManager;
-let editors: State<GwEditorApi | undefined>;
+let editors: State<GwTextInputApi | undefined>;
 
 beforeEach(() => {
 	registry = new GwExtensionRegistry();
 	commands = new GwCommandsManager(registry);
-	editors = new State<GwEditorApi | undefined>(undefined);
+	editors = new State<GwTextInputApi | undefined>(undefined);
 });
 
 afterEach(unmountAll);
@@ -38,7 +38,7 @@ async function mountButton(alias?: string): Promise<GwTestButton> {
 		provider(
 			[GW_COMMANDS_CONTEXT, commands],
 			[GW_EXTENSION_REGISTRY_CONTEXT, registry],
-			[GW_EDITOR_CONTEXT, { current: editors }],
+			[GW_TEXT_INPUT_CONTEXT, { current: editors }],
 		),
 	);
 	const button = new GwTestButton();

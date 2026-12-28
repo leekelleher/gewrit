@@ -1,19 +1,19 @@
-import { editorCommand, GW_SETTINGS_CONTEXT, stay } from '@gewrit/core';
-import type { GwCommandApi, GwHostContext } from '@gewrit/core';
+import { textInputCommand, GW_SETTINGS_CONTEXT, stay } from '@gewrit/core';
+import type { GwCommandApi, GwHostArgs } from '@gewrit/core';
 import { formatDateTime } from './format.ts';
 import { generatePassphrase, generatePassword } from './generate.ts';
 import * as transform from './text.ts';
 
 /** A command that puts text at the caret of the active editor. */
-const insertCommand = (write: (ctx: GwHostContext) => string | Promise<string>): GwCommandApi =>
-	editorCommand(async (editor, ctx) => editor.replaceSelection(await write(ctx)));
+const insertCommand = (write: (ctx: GwHostArgs) => string | Promise<string>): GwCommandApi =>
+	textInputCommand(async (editor, ctx) => editor.replaceSelection(await write(ctx)));
 
 /**
  * A command that changes the selected text, or all of the text when only a caret is set. The editor keeps the change
  * in its undo stack. `change` returns `undefined` to leave the text as it is.
  */
-const changeCommand = (change: (text: string, ctx: GwHostContext) => string | undefined): GwCommandApi =>
-	editorCommand((editor, ctx) => {
+const changeCommand = (change: (text: string, ctx: GwHostArgs) => string | undefined): GwCommandApi =>
+	textInputCommand((editor, ctx) => {
 		const { start, end } = editor.getSelection();
 		const whole = start === end;
 		const changed = change(whole ? editor.getText() : editor.getText().slice(start, end), ctx);
@@ -25,7 +25,7 @@ const changeCommand = (change: (text: string, ctx: GwHostContext) => string | un
 /** The language of the page: the culture for dates and for sorting. */
 const culture = (): string => document.documentElement.lang || 'en';
 
-const setting = ({ consume }: GwHostContext, key: string): number => Number(consume(GW_SETTINGS_CONTEXT).get(key));
+const setting = ({ consume }: GwHostArgs, key: string): number => Number(consume(GW_SETTINGS_CONTEXT).get(key));
 
 /** The date and time now, written as the setting `utilities.dateFormat` says. */
 export const insertDateTime = insertCommand(({ consume }) =>

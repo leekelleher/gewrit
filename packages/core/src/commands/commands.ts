@@ -1,7 +1,7 @@
 import { evaluateConditions, observeConditions } from '../conditions/conditions.ts';
 import { createGwContext } from '../context/context.ts';
-import { hostContext } from '../context/host-context.ts';
-import type { GwCommandApi, GwHostContext, GwCommandManifest } from '../extension-registry/manifest-types.ts';
+import { consumeOnce } from '../context/consume-once.ts';
+import type { GwCommandApi, GwHostArgs, GwCommandManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { observeWhile } from '../state/observable.ts';
 import type { Observable } from '../state/observable.ts';
@@ -14,14 +14,20 @@ import type { Unsubscribe } from '../state/state.ts';
  */
 export class GwCommandsManager {
 	readonly #registry: GwExtensionRegistry;
+	readonly #stableHost: (() => HTMLElement | null | undefined) | undefined;
 	readonly #apis = new Map<string, Promise<GwCommandApi | undefined>>();
 
-	constructor(registry: GwExtensionRegistry) {
+	/**
+	 * `stableHost` gives an element inside the app that stays. A command gets it as `host`, in place of the element that
+	 * invoked it: that one can go while the command runs, for example when the workspace changes.
+	 */
+	constructor(registry: GwExtensionRegistry, stableHost?: () => HTMLElement | null | undefined) {
 		this.#registry = registry;
+		this.#stableHost = stableHost;
 	}
 
 	/**
-	 * Run a command. `host` is the element that invoked it. Resolves to true when the command ran. It does not run
+	 * Run a command. `invoker` is the element that invoked it. Resolves to true when the command ran. It does not run
 	 * when the conditions of the command are false, or when it is not enabled.
 	 */
 	async execute(alias: string, host: HTMLElement): Promise<boolean> {
@@ -75,8 +81,10 @@ export class GwCommandsManager {
 		return observeConditions(this.#registry, conditions, this.#context(host));
 	}
 
-	#context(host: HTMLElement): GwHostContext {
-		return hostContext(host);
+	// Contexts are those around the invoker, such as a holder of a workspace, while it is there.
+	#context(invoker: HTMLElement): GwHostArgs {
+		const stable = this.#stableHost?.() ?? invoker;
+		return { host: stable, consume: (context) => consumeOnce(invoker.isConnected ? invoker : stable, context) };
 	}
 
 	#api(alias: string): Promise<GwCommandApi | undefined> {

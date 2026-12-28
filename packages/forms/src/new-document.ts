@@ -15,10 +15,10 @@ function today(withTime: unknown): string {
 }
 
 /** The text that a new document of a content type starts with: the fields that have a default. */
-export const defaultsText = ({ fields }: GwContentTypeManifest['meta']): string =>
-	fields.reduce((text, field) => {
+export const defaultsText = ({ properties }: GwContentTypeManifest['meta']): string =>
+	properties.reduce((text, field) => {
 		if (field.default === undefined) return text;
-		const isToday = field.default === 'today' && field.editor === 'Gw.PropertyEditor.Date';
+		const isToday = field.default === 'today' && field.propertyEditor === 'Gw.PropertyEditor.Date';
 		return setField(text, field.key, isToday ? today(field.time) : field.default);
 	}, '');
 

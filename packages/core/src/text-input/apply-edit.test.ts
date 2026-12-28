@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyEdit } from './apply-edit.ts';
-import type { GwEditorApi } from './editor-context.ts';
+import type { GwTextInputApi } from './text-input-context.ts';
 
 /** An editor that keeps text and a selection, as far as `applyEdit` needs. */
 function fakeEditor(text: string, start: number, end: number) {
@@ -15,7 +15,7 @@ function fakeEditor(text: string, start: number, end: number) {
 			state.text = state.text.slice(0, state.start) + insert + state.text.slice(state.end);
 			state.end = state.start + insert.length;
 		},
-	} as unknown as GwEditorApi;
+	} as unknown as GwTextInputApi;
 	return { editor, state };
 }
 

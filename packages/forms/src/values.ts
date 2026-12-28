@@ -1,4 +1,4 @@
-import type { GwContentTypeField, GwContentTypeManifest, GwPropertyValueKind } from './types.ts';
+import type { GwContentTypeProperty, GwContentTypeManifest, GwPropertyValueKind } from './types.ts';
 
 const isPlain = (value: unknown): boolean =>
 	typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
@@ -12,7 +12,7 @@ const DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/;
  */
 export function valueFor(
 	kind: GwPropertyValueKind | undefined,
-	field: GwContentTypeField,
+	field: GwContentTypeProperty,
 	value: unknown,
 ): { value: unknown; odd?: true } {
 	if (value === undefined || value === null) return { value: undefined };

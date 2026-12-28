@@ -1,7 +1,7 @@
-import type { GwAppElement, GwConditionContext } from '@gewrit/core';
+import type { GwAppElement, GwConditionArgs } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { extensions as documents } from './extension.ts';
 import saved from './saved.condition.ts';
 
@@ -9,7 +9,7 @@ let app: GwAppElement;
 
 beforeEach(async () => {
 	app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
 });
 
 afterEach(() => {
@@ -22,7 +22,7 @@ describe('the condition that a saved document is open', () => {
 			host: app,
 			consume: () => documentsOf(app),
 			config: {},
-		} as unknown as GwConditionContext);
+		} as unknown as GwConditionArgs);
 		const seen: boolean[] = [];
 		const stop = condition.subscribe((value) => seen.push(value));
 		expect(condition.get()).toBe(false);

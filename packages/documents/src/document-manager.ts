@@ -1,9 +1,9 @@
-import { createGwContext, GW_EDITOR_CONTEXT, GW_EXTENSION_REGISTRY_CONTEXT, State } from '@gewrit/core';
-import type { GwEditorContext, GwExtensionRegistry, GwHostContext, Observable, Unsubscribe } from '@gewrit/core';
+import { createGwContext, GW_TEXT_INPUT_CONTEXT, GW_EXTENSION_REGISTRY_CONTEXT, State } from '@gewrit/core';
+import type { GwTextInputContext, GwExtensionRegistry, GwHostArgs, Observable, Unsubscribe } from '@gewrit/core';
 import { documentKey, listDrafts, newKey, readDraft, removeDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
 import { TAB_CHANNEL } from './tabs.ts';
-import { editorView } from './view.ts';
+import { textInputView } from './view.ts';
 import type { GwDocumentView } from './view.ts';
 import type { TabMessage } from './tabs.ts';
 import type { GwCollection, GwDocumentSummary, GwStorageProviderApi } from './storage.ts';
@@ -38,7 +38,7 @@ export interface GwDocumentState {
  */
 export class GwDocumentManager {
 	readonly #registry: GwExtensionRegistry;
-	readonly #editor: GwEditorContext;
+	readonly #editor: GwTextInputContext;
 	readonly #apis = new Map<string, Promise<GwStorageProviderApi>>();
 	readonly #state = new State<GwDocumentState>({ baseline: '' });
 	readonly #dirty = new State(false);
@@ -50,7 +50,7 @@ export class GwDocumentManager {
 	/** Stops following the editor that is the view. */
 	#unbind?: Unsubscribe;
 	readonly #term: (key: string) => string;
-	readonly #ctx: GwHostContext;
+	readonly #ctx: GwHostArgs;
 	#stop?: Unsubscribe;
 	/** The key of the draft of the new text that the editor holds, or held last. */
 	#newKey = newKey();
@@ -69,10 +69,10 @@ export class GwDocumentManager {
 	 * `ctx` gives the registry and the editor, and it is what a storage provider gets. `term` gives the text of a
 	 * localization term, for the page title. `onDeletedElsewhere` is called when another tab deleted the open document.
 	 */
-	constructor(ctx: GwHostContext, term: (key: string) => string, onDeletedElsewhere: (view: GwDocumentView) => void) {
+	constructor(ctx: GwHostArgs, term: (key: string) => string, onDeletedElsewhere: (view: GwDocumentView) => void) {
 		this.#onDeletedElsewhere = onDeletedElsewhere;
 		this.#registry = ctx.consume(GW_EXTENSION_REGISTRY_CONTEXT);
-		this.#editor = ctx.consume(GW_EDITOR_CONTEXT);
+		this.#editor = ctx.consume(GW_TEXT_INPUT_CONTEXT);
 		this.#term = term;
 		this.#ctx = ctx;
 	}
@@ -204,7 +204,7 @@ export class GwDocumentManager {
 		if (this.#text.get() === '') this.edit(editor.getText());
 		else if (editor.getText() !== this.#text.get()) editor.setText(this.#text.get());
 		this.#unbind = editor.text.subscribe((text) => this.edit(text), { immediate: false });
-		this.#view.set(editorView(editor));
+		this.#view.set(textInputView(editor));
 	}
 
 	/**

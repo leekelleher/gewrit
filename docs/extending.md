@@ -41,6 +41,20 @@ A complete example is in [`examples/hello/`](../examples/hello/index.js). [`exam
 
 To try the examples in the browser, run `npm run dev:examples`. The dev server then adds them to the `gewrit.config.json` it serves. The file on disk does not change.
 
+## Words
+
+| Word          | What it means                                                                           |
+| ------------- | --------------------------------------------------------------------------------------- |
+| package       | An ES module with a `name` and a list of manifests                                      |
+| extension     | What one manifest registers                                                             |
+| workspace     | What the app shows: header, main and footer. Exactly one shows at a time                |
+| editor engine | The element that edits plain text, such as the textarea. It registers as `editorEngine` |
+| text input    | Anything that offers `GwTextInputApi`: an editor engine, or a focused field of a form   |
+| view          | What shows the text of the open document to the document manager (`GwDocumentView`)     |
+| context       | A shared API that you read with a token                                                 |
+| content type  | The properties of the documents of one collection                                       |
+| property      | One key of the front matter. Its `propertyEditor` is the element that edits it          |
+
 ## `@gewrit/core`
 
 A package imports `@gewrit/core` as a bare specifier. The page's import map points it at the running core, so a package needs no build step and no copy of the core ([ADR 46](adr/0046-core-import-map.md)). A page that does not use the Gewrit build needs this in its `<head>`:
@@ -59,26 +73,26 @@ Every manifest has a `type`, a unique `alias` (`Gw.<Type>.<Name>` for built-in e
 
 Elements load lazily. An element manifest has an `elementName` (the tag) and an optional `element: () => import('./my-element.js')` that defines it.
 
-| `type`            | What it is                    | Key fields                                            |
-| ----------------- | ----------------------------- | ----------------------------------------------------- |
-| `command`         | Something to do               | `api: () => import(…)`, `meta?: { label?, icon? }`    |
-| `toolbarItem`     | A toolbar button              | `meta: { command, label?, icon? }`                    |
-| `headerItem`      | An element in the header      | `elementName`, `element?`                             |
-| `footerItem`      | An element in the footer      | `elementName`, `element?`                             |
-| `keybinding`      | A shortcut for a command      | `meta: { key, command }`                              |
-| `paletteSource`   | Rows for the command palette  | `meta?: { prefix? }`, `api: () => import(…)`          |
-| `condition`       | True or false, as it changes  | `api: () => import(…)`, default export is a factory   |
-| `icons`           | A set of SVG icons            | `icons: () => import(…)` (name → SVG)                 |
-| `modal`           | An element for `openModal()`  | `elementName`, `element?`                             |
-| `editor`          | The editor engine             | `elementName`, `element?`                             |
-| `workspace`       | A view in place of the editor | `elementName`, `element?`, `conditions?`              |
-| `contentType`     | The fields of a collection    | `meta`, below                                         |
-| `propertyEditor`  | The element of a field        | `elementName`, `element?`, `meta?: { accepts? }`      |
-| `localization`    | Terms for one culture         | `meta: { culture }`, `localizations: () => import(…)` |
-| `storageProvider` | Where documents are kept      | `@gewrit/documents`, below                            |
-| `setting`         | A value to configure          | `meta: { key, valueType, default, scope, options? }`  |
-| `context`         | A shared API of a package     | `api: () => import(…)`, default export is a factory   |
-| `entryPoint`      | Code that runs at boot        | `api: () => import(…)`, default export `{ onInit }`   |
+| `type`            | What it is                     | Key fields                                            |
+| ----------------- | ------------------------------ | ----------------------------------------------------- |
+| `command`         | Something to do                | `api: () => import(…)`, `meta?: { label?, icon? }`    |
+| `toolbarItem`     | A toolbar button               | `meta: { command, label?, icon? }`                    |
+| `headerItem`      | An element in the header       | `elementName`, `element?`                             |
+| `footerItem`      | An element in the footer       | `elementName`, `element?`                             |
+| `keybinding`      | A shortcut for a command       | `meta: { key, command }`                              |
+| `paletteSource`   | Rows for the command palette   | `meta?: { prefix? }`, `api: () => import(…)`          |
+| `condition`       | True or false, as it changes   | `api: () => import(…)`, default export is a factory   |
+| `icons`           | A set of SVG icons             | `icons: () => import(…)` (name → SVG)                 |
+| `modal`           | An element for `openModal()`   | `elementName`, `element?`                             |
+| `editorEngine`    | The editor engine              | `elementName`, `element?`                             |
+| `workspace`       | What the app shows             | `elementName`, `element?`, `conditions?`              |
+| `contentType`     | The properties of a collection | `meta`, below                                         |
+| `propertyEditor`  | The element of a property      | `elementName`, `element?`, `meta?: { accepts? }`      |
+| `localization`    | Terms for one culture          | `meta: { culture }`, `localizations: () => import(…)` |
+| `storageProvider` | Where documents are kept       | `@gewrit/documents`, below                            |
+| `setting`         | A value to configure           | `meta: { key, valueType, default, scope, options? }`  |
+| `context`         | A shared API of a package      | `api: () => import(…)`, default export is a factory   |
+| `entryPoint`      | Code that runs at boot         | `api: () => import(…)`, default export `{ onInit }`   |
 
 ### Commands
 
@@ -87,13 +101,14 @@ The default export of a command's module is its API:
 ```js
 export default {
 	execute({ host, consume }) {
-		// `host` is the element that invoked the command. `consume(token)` reads a context from it.
-		const { current } = consume(GW_EDITOR_CONTEXT);
+		// `host` is an element inside the app, not the one that invoked the command.
+		// `consume(token)` reads a context from around the invoking element.
+		const { current } = consume(GW_TEXT_INPUT_CONTEXT);
 		current.get()?.replaceSelection('Hello');
 	},
 	// Optional. Return an Observable<boolean>. Without it, the command is always enabled.
 	isEnabled({ consume }) {
-		return consume(GW_EDITOR_CONTEXT).current; // a State of the editor, or undefined
+		return consume(GW_TEXT_INPUT_CONTEXT).current; // a State of the editor, or undefined
 	},
 };
 ```
@@ -110,10 +125,10 @@ export default {
 }
 ```
 
-For a command that works on the active editor, use `editorCommand(run)`. It is enabled while there is an editor, and `run(editor, ctx)` gets it:
+For a command that works on the focused text input, use `textInputCommand(run)`. It is enabled while there is one, and `run(input, args)` gets it:
 
 ```js
-export default editorCommand((editor) => editor.replaceSelection('Hello'));
+export default textInputCommand((input) => input.replaceSelection('Hello'));
 ```
 
 Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, disabled or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
@@ -124,7 +139,9 @@ A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows th
 
 ### Header and footer items
 
-A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is not a live region itself: an item that reports something wraps its text in an element with `role="status"`, which is always there, so that a screen reader announces the change ([ADR 101](adr/0101-palette-accessibility.md)). Both honour `conditions`. The built-in `documents` package uses a footer item for the name of the open document (weight 100, so it is at the left). Core uses footer items for the pending chord and for the status, which is at the right end (weight -100). The status shows the message of `peek()`: a dot in the colour of the message, and the text. The chord item has the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
+They show in a workspace that uses `gw-workspace-layout`, as the built-in ones do (see Workspaces).
+
+A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is not a live region itself: an item that reports something wraps its text in an element with `role="status"`, which is always there, so that a screen reader announces the change ([ADR 101](adr/0101-palette-accessibility.md)). A change of workspace makes new footer items, so a message that arrives with it can be lost: use `peek()` for one that must be heard. Both honour `conditions`. The built-in `documents` package uses a footer item for the name of the open document (weight 100, so it is at the left). Core uses footer items for the pending chord and for the status, which is at the right end (weight -100). The status shows the message of `peek()`: a dot in the colour of the message, and the text. The chord item has the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
 
 ### The command palette
 
@@ -153,15 +170,15 @@ To build your own button that runs a command, use `GwCommandController` in an el
 
 ### Keybindings
 
-`key` is modifiers and a key, joined with `+`: `Mod+B`, `Mod+Shift+H`, `Alt+F2`. `Mod` is Cmd on macOS and Ctrl elsewhere. The space bar is `Space`. The event must hold exactly the listed modifiers. Shortcuts work while the focus is inside the app, and while nothing has the focus. A key press from another element on the page is left alone ([ADR 38](adr/0038-keybindings.md), [69](adr/0069-keybindings-without-focus.md)). With nothing focused, a command gets an element inside the app as its `host`.
+`key` is modifiers and a key, joined with `+`: `Mod+B`, `Mod+Shift+H`, `Alt+F2`. `Mod` is Cmd on macOS and Ctrl elsewhere. The space bar is `Space`. The event must hold exactly the listed modifiers. Shortcuts work while the focus is inside the app, and while nothing has the focus. A key press from another element on the page is left alone ([ADR 38](adr/0038-keybindings.md), [69](adr/0069-keybindings-without-focus.md)). With nothing focused, a command reads its contexts from an element inside the app.
 
 Two steps with a space between them make a chord: `Mod+K Mod+S`. The first step waits for the second, and the footer says so. Any key that does not finish the chord, Escape too, ends it. A chord wins over a single binding on its first key. More than two steps are ignored ([ADR 70](adr/0070-chords.md)).
 
-Add `conditions` to limit where a binding applies. Use `Gw.Condition.EditorFocused` for keys that the editor needs, such as `Tab` and `Enter`. Without it, a binding would take the key from the toolbar and the modals ([ADR 68](adr/0068-keybinding-conditions.md)).
+Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFocused` for keys that the editor needs, such as `Tab` and `Enter`. Without it, a binding would take the key from the toolbar and the modals ([ADR 68](adr/0068-keybinding-conditions.md)).
 
 ### Conditions
 
-`conditions` is a list of `{ alias, ...config }`, and all of them must be true. Slot items (`toolbarItem`, `headerItem`, `footerItem`, `editor`) are shown only while they are, a `keybinding` only matches while they are, a `command` is available only while they are (it is left out of the palette and the toolbar, and it does not run), a `paletteSource` gives no rows otherwise, and an `entryPoint` runs only while they are true. The other types cannot have `conditions`. `isEnabled()` is different: it dims a command that is still listed ([ADR 67](adr/0067-conditions.md), [96](adr/0096-conditions-on-more-types.md)).
+`conditions` is a list of `{ alias, ...config }`, and all of them must be true. Slot items (`toolbarItem`, `headerItem`, `footerItem`, `editorEngine`, `workspace`) are shown only while they are, a `keybinding` only matches while they are, a `command` is available only while they are (it is left out of the palette and the toolbar, and it does not run), a `paletteSource` gives no rows otherwise, and an `entryPoint` runs only while they are true. The other types cannot have `conditions`. `isEnabled()` is different: it dims a command that is still listed ([ADR 67](adr/0067-conditions.md), [96](adr/0096-conditions-on-more-types.md)).
 
 ```js
 {
@@ -173,7 +190,7 @@ Add `conditions` to limit where a binding applies. Use `Gw.Condition.EditorFocus
 }
 ```
 
-Core has two conditions. `Gw.Condition.EditorFocused` is true while the focus is inside the active editor and the editor is in edit mode. `Gw.Condition.Setting` is true while the setting `key` has the `value`. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
+Core has two conditions. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input and it is in edit mode. `Gw.Condition.Setting` is true while the setting `key` has the `value`. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
 
 ```js
 {
@@ -184,8 +201,8 @@ Core has two conditions. `Gw.Condition.EditorFocused` is true while the focus is
 }
 
 // has-text.js: `config` is the entry in `conditions`, next to `host` and `consume`.
-import { GW_EDITOR_CONTEXT, select } from '@gewrit/core';
-export default ({ consume }) => select(consume(GW_EDITOR_CONTEXT).current, (editor) => !!editor?.getText());
+import { GW_TEXT_INPUT_CONTEXT, select } from '@gewrit/core';
+export default ({ consume }) => select(consume(GW_TEXT_INPUT_CONTEXT).current, (input) => !!input?.getText());
 ```
 
 A condition is false while its module loads, when its alias is unknown, and when it throws. So a conditional keybinding may miss the first key press after the page loads.
@@ -226,31 +243,43 @@ if (await confirm(this, { message: 'Discard your changes?', confirmLabel: 'Disca
 
 `confirm()` resolves to `true` only when the user confirms. Cancel and Escape give `false`. The focus starts on Cancel. The texts may be `#` keys too ([ADR 55](adr/0055-confirm.md)).
 
-### The editor
+### Editor engines and text inputs
 
-An editor engine registers an `editor` manifest, and puts its `GwEditorApi` in the holder that the app provides:
-
-```ts
-const editor = consumeOnce(this, GW_EDITOR_CONTEXT);
-editor.current.set(api); // on connect
-editor.current.set(undefined); // on disconnect
-```
-
-The holder has the focused input: in a workspace, that can be a field, or nothing. Commands read `editor.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and the observable `editing` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
+An editor engine registers an `editorEngine` manifest, and puts its `GwTextInputApi` in the holder that the app provides:
 
 ```ts
-editor.setSelection(from, to);
-editor.replaceSelection('new text');
-editor.setSelection(start, end);
+const textInput = consumeOnce(this, GW_TEXT_INPUT_CONTEXT);
+textInput.current.set(api); // on connect
+textInput.current.set(undefined); // on disconnect
 ```
 
-`applyEdit(editor, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
+The holder has the focused text input: in a form, that can be a field, or nothing. Commands read `textInput.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and the observable `editing` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
 
-`editing` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`packages/textarea`](../packages/textarea/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.EditorFocused` that works with any engine.
+```ts
+input.setSelection(from, to);
+input.replaceSelection('new text');
+input.setSelection(start, end);
+```
+
+`applyEdit(input, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
+
+`editing` is `false` after the user pressed Escape in the engine: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`packages/text`](../packages/text/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.TextInputFocused` that works with any engine.
 
 ### Workspaces
 
-A `workspace` takes the place of the editor while its `conditions` are true; the one with the highest weight wins ([ADR 114](adr/0114-workspace-type.md)). A workspace that shows the open document attaches a view to the document manager, and detaches it when it disconnects ([ADR 113](adr/0113-the-manager-holds-the-text.md)):
+A `workspace` is what the app shows: it owns the header, main and footer. Exactly one shows, the one with the highest weight whose `conditions` are true ([ADR 118](adr/0118-workspace-as-the-top-level.md)). The core has `Gw.Workspace.Empty` (weight -100), [`packages/text`](../packages/text/) has `Gw.Workspace.Text` (-10), and `forms` has `Gw.Workspace.Form` (0).
+
+Put your content in `<gw-workspace-layout>`. It adds the toolbar and the header and footer items around it:
+
+```js
+this.shadowRoot.innerHTML = '<gw-workspace-layout><p>My content</p></gw-workspace-layout>';
+```
+
+Give the workspace element itself `display: flex; flex: 1; min-width: 0`, or the layout does not fill the window. A workspace that does not load is logged, and the next one shows.
+
+A workspace without it has no toolbar, header or footer, and shows no `peek()` status (screen readers still hear it). The command palette still works.
+
+A workspace that shows the open document attaches a view to the document manager, and detaches it when it disconnects ([ADR 113](adr/0113-the-manager-holds-the-text.md)):
 
 ```js
 const detach = documents.attach({
@@ -262,13 +291,13 @@ const detach = documents.attach({
 documents.edit(newText); // when the user changes something
 ```
 
-To show the site's editor engine inside it, render `<gw-extension-slot type="editor" single>`. Provide a `GW_EDITOR_CONTEXT` holder of your own around it, so that the engine publishes itself to you, and set `--gw-editor-field-sizing: content` if it should grow with its text.
+To show the site's editor engine inside it, render `<gw-extension-slot type="editorEngine" single>`. Provide a `GW_TEXT_INPUT_CONTEXT` holder of your own around it, so that the engine publishes itself to you, and set `--gw-editor-engine-field-sizing: content` if it should grow with its text. While the focus is in your holder's input, also put that input in the app's holder, which you read above your own: commands from the toolbar and the command palette only see the app's holder.
 
 An editor engine honours `readOnly` of its holder, when the holder has it: while it is true, the engine takes no changes from the user or from `replaceSelection()`, and `setText()` still works. The app says so until boot is done ([ADR 116](adr/0116-read-only-while-booting.md)).
 
 ### Content types and property editors
 
-The built-in [`forms`](../packages/forms/) package shows the documents of a collection as a form: the fields are the YAML front matter, and the body is below them ([ADR 112](adr/0112-content-types-and-property-editors.md), [115](adr/0115-front-matter-edited-in-place.md)). A `contentType` is data only, as in [`examples/content-types`](../examples/content-types/index.js):
+The built-in [`forms`](../packages/forms/) package shows the documents of a collection as a form: the properties are the YAML front matter, and the body is below them ([ADR 112](adr/0112-content-types-and-property-editors.md), [115](adr/0115-front-matter-edited-in-place.md)). A `contentType` is data only, as in [`examples/content-types`](../examples/content-types/index.js):
 
 ```js
 {
@@ -278,11 +307,11 @@ The built-in [`forms`](../packages/forms/) package shows the documents of a coll
 	meta: {
 		collection: 'blog',
 		label: 'blog post', // the command is "New blog post"
-		filename: '{date}-{title}', // optional: each name is a field
+		filename: '{date}-{title}', // optional: each name is a property
 		body: true, // the default
-		fields: [
-			{ key: 'title', label: 'Title', editor: 'Gw.PropertyEditor.Text' },
-			{ key: 'date', label: 'Date', editor: 'Gw.PropertyEditor.Date', default: 'today' },
+		properties: [
+			{ key: 'title', label: 'Title', propertyEditor: 'Gw.PropertyEditor.Text' },
+			{ key: 'date', label: 'Date', propertyEditor: 'Gw.PropertyEditor.Date', default: 'today' },
 		],
 	},
 }
@@ -290,7 +319,7 @@ The built-in [`forms`](../packages/forms/) package shows the documents of a coll
 
 The storage has to know the collection (`storage-local.collections`). The built-in editors are `Gw.PropertyEditor.` + `Text` (`placeholder`), `MultilineText` (`placeholder`), `Number` (`min`, `max`, `step`), `Date` (`time: true` for a time too), `YesNo`, `Choice` (`options`: texts, or `{ value, label }`), `Tags` and `Rating` (`max`, 5).
 
-Your own `propertyEditor` is an element with `value` (`undefined` is empty) and `field` (the label and the settings). It dispatches `change` after the user changed `value`. `meta.accepts` is `'string'`, `'number'`, `'boolean'`, `'strings'` or `'date'`: a value of another kind is shown as it is, and not changed. Without it, every value is given to the element. For types, point `@gewrit/forms` at `apps/editor/dist/types/forms/src/types.d.ts`. There is no module of that name at run time.
+Your own `propertyEditor` is an element with `value` (`undefined` is empty) and `property` (the label and the settings). It dispatches `change` after the user changed `value`. `meta.accepts` is `'string'`, `'number'`, `'boolean'`, `'strings'` or `'date'`: a value of another kind is shown as it is, and not changed. Without it, every value is given to the element. For types, point `@gewrit/forms` at `apps/editor/dist/types/forms/src/types.d.ts`. There is no module of that name at run time.
 
 ### Documents and storage
 
@@ -433,7 +462,7 @@ registry.byType('my-type'); // Observable<readonly MyManifest[]>
 
 ### Contexts and state
 
-Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the settings, the editor holder and the overlay managers, and the `documents` package provides the document manager. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
+Shared APIs reach an element through contexts, not through singletons. `<gw-app>` provides the extension registry, the commands, the settings, the text input holder and the overlay managers, and the `documents` package provides the document manager. Read one in an element with `ContextConsumer`, or in a function with `consumeOnce(host, context)` (it throws when `host` is outside the app). Reactive values are `State<T>`; follow one with `GwObserveController`.
 
 ### Colours
 

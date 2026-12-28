@@ -1,9 +1,9 @@
-import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/core';
+import type { GwAppElement, GwTextInputApi, GwNotificationElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { FakeStorage } from '@gewrit/test-utils';
-import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { appHost, documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { newDocument } from './commands.ts';
 import { listDrafts } from './drafts.ts';
 import { extensions as documents } from './extension.ts';
@@ -11,15 +11,15 @@ import { extensions as documents } from './extension.ts';
 const MOD = /mac|iphone|ipad/i.test(navigator.platform) ? 'Meta' : 'Control';
 
 let app: GwAppElement;
-let editor: GwEditorApi;
+let editor: GwTextInputApi;
 let storage: FakeStorage;
 
 beforeEach(async () => {
 	storage = fakeStorage();
 	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	// The engine loads lazily.
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	editor = app.editor.current.get()!;
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+	editor = app.textInput.current.get()!;
 });
 
 afterEach(() => {
@@ -63,17 +63,17 @@ describe('commands with a view and no focused editor', () => {
 		await documentsOf(app).open('notes', 'scratch');
 		const shown = view();
 		documentsOf(app).attach(shown);
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		documentsOf(app).edit('Changed');
-		await app.commands.execute('Gw.Command.Document.Save', app.renderRoot.querySelector('main')!);
+		await app.commands.execute('Gw.Command.Document.Save', appHost(app));
 		expect(serverDocument('notes', 'scratch')!.text).toBe('Changed');
-		await app.commands.execute('Gw.Command.Document.New', app.renderRoot.querySelector('main')!);
+		await app.commands.execute('Gw.Command.Document.New', appHost(app));
 		expect(documentsOf(app).state.get().collection).toBe('notes');
 		expect(shown.focus).toHaveBeenCalled();
 	});
 
 	it('do nothing when nothing shows the document, also when called directly', async () => {
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		const state = documentsOf(app).state.get();
 		await newDocument.execute({ host: app, consume: () => documentsOf(app) as never });
 		expect(documentsOf(app).state.get()).toBe(state);
@@ -82,7 +82,7 @@ describe('commands with a view and no focused editor', () => {
 	it('does not take over a collection that the view has fixed', async () => {
 		await documentsOf(app).open('notes', 'scratch');
 		documentsOf(app).attach(view(() => ''));
-		await app.commands.execute('Gw.Command.Document.New', app.renderRoot.querySelector('main')!);
+		await app.commands.execute('Gw.Command.Document.New', appHost(app));
 		expect(documentsOf(app).state.get().collection).toBeUndefined();
 	});
 });
@@ -97,7 +97,7 @@ describe('the first save of a view that suggests a filename', () => {
 			suggestId: () => 'suggested',
 		});
 		documentsOf(app).edit('Text');
-		const done = app.commands.execute('Gw.Command.Document.Save', app.renderRoot.querySelector('main')!);
+		const done = app.commands.execute('Gw.Command.Document.Save', appHost(app));
 		const dialog = await modal('gw-document-save-as');
 		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('suggested'));
 		expect(dialog.shadowRoot!.querySelector('#collection')).toBeNull();
@@ -132,9 +132,9 @@ describe('New', () => {
 	});
 
 	it('does nothing without an editor', async () => {
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		const state = documentsOf(app).state.get();
-		await app.commands.execute('Gw.Command.Document.New', app.renderRoot.querySelector('main')!);
+		await app.commands.execute('Gw.Command.Document.New', appHost(app));
 		expect(documentsOf(app).state.get()).toBe(state);
 	});
 });
@@ -314,8 +314,8 @@ describe('Save', () => {
 	});
 
 	it('does nothing without an editor', async () => {
-		app.editor.current.set(undefined);
-		await app.commands.execute('Gw.Command.Document.Save', app.renderRoot.querySelector('main')!);
+		app.textInput.current.set(undefined);
+		await app.commands.execute('Gw.Command.Document.Save', appHost(app));
 		expect(toasts()).toHaveLength(0);
 	});
 

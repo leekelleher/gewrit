@@ -2,7 +2,7 @@ import { css, html, LitElement } from 'lit';
 import type { PropertyValues } from 'lit';
 import { observeActive } from '../conditions/conditions.ts';
 import { ContextConsumer } from '../context/context.ts';
-import { hostContext } from '../context/host-context.ts';
+import { hostArgs } from '../context/host-args.ts';
 import type { GwConditional, GwManifest } from '../extension-registry/manifest.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
@@ -19,7 +19,7 @@ const DEFAULT_ELEMENT_NAMES = new Map([['toolbarItem', 'gw-toolbar-button']]);
 
 /**
  * Renders an element for every registered manifest of one type, highest weight first.
- * With `single`, it renders only the first one. Each element gets its manifest as `.manifest`.
+ * With `single`, it renders only the first one that loads. Each element gets its manifest as `.manifest`.
  * A manifest whose `conditions` are not all true is left out, until they are.
  */
 export class GwExtensionSlotElement extends LitElement {
@@ -75,20 +75,36 @@ export class GwExtensionSlotElement extends LitElement {
 	#follow(): void {
 		this.#manifests.observe(
 			this.#registry && this.type
-				? observeActive<GwSlotManifest>(this.#registry, this.type, hostContext(this))
+				? observeActive<GwSlotManifest>(this.#registry, this.type, hostArgs(this))
 				: undefined,
 		);
 	}
 
 	async #build(manifests: readonly GwSlotManifest[]): Promise<void> {
 		const generation = ++this.#generation;
-		const wanted = this.single ? manifests.slice(0, 1) : manifests;
-		for (const manifest of this.#created.keys()) {
-			if (!wanted.includes(manifest)) this.#created.delete(manifest);
-		}
-		const elements = await Promise.all(wanted.map((manifest) => this.#element(manifest)));
+		if (this.single) return this.#buildFirst(manifests, generation);
+		this.#forget(manifests);
+		const elements = await Promise.all(manifests.map((manifest) => this.#element(manifest)));
 		if (generation !== this.#generation) return;
 		this._elements = elements.filter((element) => element !== undefined);
+	}
+
+	// One that does not load must not leave the region empty: a workspace is all there is to see.
+	async #buildFirst(manifests: readonly GwSlotManifest[], generation: number): Promise<void> {
+		let element: HTMLElement | undefined;
+		let tried = 0;
+		while (!element && tried < manifests.length) {
+			element = await this.#element(manifests[tried++]!);
+			if (generation !== this.#generation) return;
+		}
+		this.#forget(manifests.slice(0, tried));
+		this._elements = element ? [element] : [];
+	}
+
+	#forget(keep: readonly GwSlotManifest[]): void {
+		for (const manifest of this.#created.keys()) {
+			if (!keep.includes(manifest)) this.#created.delete(manifest);
+		}
 	}
 
 	// One element per manifest. The pending promise is cached, so overlapping builds load it only once.

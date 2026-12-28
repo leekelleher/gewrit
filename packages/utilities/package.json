@@ -11,6 +11,6 @@
 	},
 	"devDependencies": {
 		"@gewrit/test-utils": "*",
-		"@gewrit/textarea": "*"
+		"@gewrit/text": "*"
 	}
 }

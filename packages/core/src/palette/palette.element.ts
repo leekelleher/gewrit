@@ -1,13 +1,13 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { evaluateConditions } from '../conditions/conditions.ts';
-import { hostContext } from '../context/host-context.ts';
+import { hostArgs } from '../context/host-args.ts';
 import { ContextConsumer } from '../context/context.ts';
 import type { GwPaletteRow, GwPaletteSourceManifest } from '../extension-registry/manifest-types.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT } from '../extension-registry/registry.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import '../icons/icon.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
-import type { GwModalContext } from '../modal/open-modal.ts';
+import type { GwModalHandle } from '../modal/open-modal.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
 import { matches } from './filter.ts';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -153,7 +153,7 @@ export class GwCommandPaletteElement extends LitElement {
 	`;
 
 	declare data?: { query: string };
-	declare modal?: GwModalContext<GwPaletteRow>;
+	declare modal?: GwModalHandle<GwPaletteRow>;
 	/** What is in the search field. Set it to switch mode: `>` for the commands, an empty text for the rest. */
 	declare query: string;
 	declare _loaded: ReadonlyMap<string, Loaded>;
@@ -220,7 +220,7 @@ export class GwCommandPaletteElement extends LitElement {
 		if (this.#requested.has(mode)) return;
 		this.#requested.add(mode);
 		const generation = this.#generation;
-		const ctx = hostContext(this);
+		const ctx = hostArgs(this);
 		const manifests = (this.#sources.value ?? []).filter((source) => (source.meta?.prefix ?? '') === mode);
 		// The groups keep the order of the sources, whichever answers first.
 		const answers = await Promise.all(

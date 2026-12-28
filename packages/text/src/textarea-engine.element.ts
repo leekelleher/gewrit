@@ -1,17 +1,17 @@
 import { css, html, LitElement } from 'lit';
-import { ContextConsumer, GW_EDITOR_CONTEXT, GwLocalizeController, GwObserveController, State } from '@gewrit/core';
-import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
+import { ContextConsumer, GW_TEXT_INPUT_CONTEXT, GwLocalizeController, GwObserveController, State } from '@gewrit/core';
+import type { GwTextInputApi, GwTextInputContext } from '@gewrit/core';
 
 /** Keys that do not enter edit mode: Tab moves the focus, and the modifiers come before a shortcut. */
 const NEUTRAL_KEYS = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta']);
 
 /**
- * The editor engine for plain text. It publishes itself as the active editor (`GW_EDITOR_CONTEXT`) and takes the focus.
+ * The editor engine for plain text. It publishes itself as the active editor (`GW_TEXT_INPUT_CONTEXT`) and takes the focus.
  *
  * Edits made through the editor API go through `execCommand('insertText')`, so that the browser's undo and redo keep
- * working. Escape leaves edit mode and any other key (not Tab or a modifier) or a click enters it again (see `GwEditorApi.editing`).
+ * working. Escape leaves edit mode and any other key (not Tab or a modifier) or a click enters it again (see `GwTextInputApi.editing`).
  */
-export class GwTextareaEditorElement extends LitElement {
+export class GwTextareaEngineElement extends LitElement {
 	static override styles = css`
 		:host {
 			flex: 1;
@@ -35,8 +35,8 @@ export class GwTextareaEditorElement extends LitElement {
 			tab-size: 2;
 			scrollbar-width: thin;
 			/* Inside a workspace that sets these, the textarea grows with its text, and the workspace scrolls. */
-			field-sizing: var(--gw-editor-field-sizing, fixed);
-			min-height: var(--gw-editor-min-height, 0);
+			field-sizing: var(--gw-editor-engine-field-sizing, fixed);
+			min-height: var(--gw-editor-engine-min-height, 0);
 		}
 	`;
 
@@ -44,10 +44,10 @@ export class GwTextareaEditorElement extends LitElement {
 	readonly #text = new State('');
 	#textarea!: HTMLTextAreaElement;
 	readonly #editing = new State(true);
-	#holder?: GwEditorContext;
+	#holder?: GwTextInputContext;
 	readonly #readOnly = new GwObserveController<boolean>(this);
 
-	readonly #api: GwEditorApi = {
+	readonly #api: GwTextInputApi = {
 		text: this.#text,
 		getText: () => this.#textarea.value,
 		setText: (text) => {
@@ -68,7 +68,7 @@ export class GwTextareaEditorElement extends LitElement {
 	constructor() {
 		super();
 		new ContextConsumer(this, {
-			context: GW_EDITOR_CONTEXT,
+			context: GW_TEXT_INPUT_CONTEXT,
 			callback: (holder) => {
 				this.#holder = holder;
 				if (holder.readOnly) this.#readOnly.observe(holder.readOnly);
@@ -139,10 +139,10 @@ export class GwTextareaEditorElement extends LitElement {
 	}
 }
 
-customElements.define('gw-textarea-editor', GwTextareaEditorElement);
+customElements.define('gw-textarea-engine', GwTextareaEngineElement);
 
 declare global {
 	interface HTMLElementTagNameMap {
-		'gw-textarea-editor': GwTextareaEditorElement;
+		'gw-textarea-engine': GwTextareaEngineElement;
 	}
 }

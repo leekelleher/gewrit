@@ -1,8 +1,8 @@
 # Gewrit
 
-An extensible editor shell. The core is an empty toolbar, a command palette and an extension system. It is an editor shell: everything else is an extension, such as the text editor, Markdown, utilities, documents and storage.
+An extensible editor shell. The core is an empty workspace, a command palette and an extension system. It is an editor shell: everything else is an extension, such as plain text, Markdown, utilities, documents and storage.
 
-> **Status: early.** Phase 14 (content types and forms) is done (version 0.6.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, shows the front matter of a content type as a form, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 14 (content types and forms) is done (version 0.5.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, shows the front matter of a content type as a form, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 

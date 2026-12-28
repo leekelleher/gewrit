@@ -1,6 +1,6 @@
 {
 	"packages": [
-		"packages/textarea.js",
+		"packages/text.js",
 		"packages/markdown.js",
 		"packages/theme.js",
 		"packages/storage-local.js",

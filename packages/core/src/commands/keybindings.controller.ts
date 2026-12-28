@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { observeActive } from '../conditions/conditions.ts';
 import { createGwContext } from '../context/context.ts';
-import type { GwHostContext, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
+import type { GwHostArgs, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
 import type { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import type { Observable } from '../state/observable.ts';
 import { State } from '../state/state.ts';
@@ -75,7 +75,7 @@ interface PendingChord {
 /**
  * Runs the `keybinding` extensions. While the host is connected it listens for key presses on the page: those from
  * inside the host, and those with nothing focused (the target is the body). The matching binding with the highest
- * weight wins. Its command runs with the focused element as host, or with `fallbackHost` when nothing has the focus.
+ * weight wins. Its command is invoked by the focused element, or by `fallbackHost` when nothing has the focus.
  * A binding of two steps (`Mod+K Mod+S`) is a chord: its first step waits for the second. `pending` says
  * which first step waits, so the app can show it. Any key that does not finish the chord ends it.
  */
@@ -83,7 +83,7 @@ export class GwKeybindingsController implements ReactiveController, GwKeybinding
 	readonly #host: ReactiveControllerHost & HTMLElement;
 	readonly #registry: GwExtensionRegistry;
 	readonly #commands: GwCommandsManager;
-	readonly #ctx: GwHostContext;
+	readonly #ctx: GwHostArgs;
 	readonly #fallbackHost: () => HTMLElement;
 	readonly #pending = new State<string | undefined>(undefined);
 	readonly #warned = new Set<string>();
@@ -99,7 +99,7 @@ export class GwKeybindingsController implements ReactiveController, GwKeybinding
 		host: ReactiveControllerHost & HTMLElement,
 		registry: GwExtensionRegistry,
 		commands: GwCommandsManager,
-		ctx: GwHostContext,
+		ctx: GwHostArgs,
 		fallbackHost: () => HTMLElement,
 	) {
 		this.#host = host;

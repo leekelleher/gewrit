@@ -1,5 +1,5 @@
 import { confirm, isModalOpen, openModal, openPalette, peek, select } from '@gewrit/core';
-import type { GwCommandApi, GwHostContext } from '@gewrit/core';
+import type { GwCommandApi, GwHostArgs } from '@gewrit/core';
 import { report, startNewDocument } from './actions.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 import type { SaveAsData } from './tokens.ts';
@@ -8,11 +8,9 @@ import type { GwDocumentManager } from '@gewrit/documents';
 
 /**
  * A command that works on the open document. It is enabled while something shows the document: an editor, or a view
- * without a focused input. `editorCommand` would not do: it needs the input.
+ * without a focused input. `textInputCommand` would not do: it needs the input.
  */
-function documentCommand(
-	run: (documents: GwDocumentManager, ctx: GwHostContext) => void | Promise<void>,
-): GwCommandApi {
+function documentCommand(run: (documents: GwDocumentManager, ctx: GwHostArgs) => void | Promise<void>): GwCommandApi {
 	return {
 		execute(ctx) {
 			const documents = ctx.consume(GW_DOCUMENT_CONTEXT);

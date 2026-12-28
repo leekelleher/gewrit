@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built with Vite) whose core is an empty toolbar, a command palette and an extension system. Everything else is an extension. Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for the current phase.
+Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built with Vite) whose core is an empty workspace, a command palette and an extension system. Everything else is an extension. Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for the current phase.
 
 ## Commands
 
@@ -21,13 +21,15 @@ npm workspaces (ADR 111). The root holds the scripts, the shared tool configurat
 - `apps/editor/`: the app. Vite's root is its `src/` (`index.html`, `public/`). The build goes to `apps/editor/dist/`. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
 - `apps/editor/tests/e2e/`: Playwright tests. `serve-fixtures.ts` serves `examples/` and `tests/e2e/fixtures/` from another origin, so the tests load packages from a URL.
 - `packages/core/`: the core, with the command palette. Public API is the barrel `src/index.ts`: it exports only what an extension author uses (ADR 97). `@gewrit/core/config` is for the app only. The core imports no `@gewrit/*` package.
-- `packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-local`, `documents`, `forms`, `utilities`). They import from `@gewrit/core` and `@gewrit/documents` only. `packages/documents/src/api.ts` is the second shared module, `@gewrit/documents`: document manager, storage contract and drafts live in that package, not in the core (ADR 107). Each `extension.ts` exports `name` and `extensions` (manifests only) as `./extension`. A new one also needs a dependency in `apps/editor/package.json` (that makes it a build entry, `packages/<name>.js`) and a line in `gewrit.config.json`.
+- `packages/<name>/`: built-in extension packages (`text`, `markdown`, `theme`, `storage-local`, `documents`, `forms`, `utilities`). They import from `@gewrit/core` and `@gewrit/documents` only. `packages/documents/src/api.ts` is the second shared module, `@gewrit/documents`: document manager, storage contract and drafts live in that package, not in the core (ADR 107). Each `extension.ts` exports `name` and `extensions` (manifests only) as `./extension`. A new one also needs a dependency in `apps/editor/package.json` (that makes it a build entry, `packages/<name>.js`) and a line in `gewrit.config.json`.
 - `packages/test-utils/`: the helpers of the package tests, and the documents that unit tests (`fakeStorage()`) and e2e tests (`seedDocuments()`) start with. There is no server contract: a back end is a `storageProvider` package (ADR 78).
 - `examples/`: example extension packages in plain JavaScript, written the way an external author would. `npm run dev:examples` loads them. `docs/extending.md` is the author guide.
 - `docs/adr/`: one short decision record per decision. Add a new ADR for a new decision; do not rewrite old ones (supersede them).
 
 ## Conventions
 
+- Gewrit is not public until 1.0, so the API may break. Remove old names: no aliases, deprecations or compatibility code.
+- Use the words as `docs/extending.md` defines them.
 - Strict TypeScript. Relative imports include the `.ts` extension.
 - No decorators. Elements use `static properties` and `customElements.define()`.
 - Element names `gw-*`, classes `Gw*`, context tokens `GW_*_CONTEXT`, extension aliases `Gw.<Type>.<Name>`.

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwAppElement } from '../app/app.element.ts';
-import { mount, unmountAll } from '../test-utils.ts';
+import { appHost, mount, unmountAll } from '../test-utils.ts';
 import { GwNotificationElement } from './notification.element.ts';
 import { PEEK_DURATION, peek, stay } from './notify.ts';
 
@@ -10,7 +10,7 @@ let host: HTMLElement;
 beforeEach(async () => {
 	app = await mount(new GwAppElement());
 	host = document.createElement('button');
-	app.shadowRoot!.querySelector('main')!.append(host);
+	appHost(app).append(host);
 });
 
 afterEach(() => {

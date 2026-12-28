@@ -5,7 +5,7 @@ export { ContextConsumer, ContextProvider } from '@lit/context';
 export type { Context as GwContext } from '@lit/context';
 
 /**
- * Create a context token. The alias identifies it, so name it like `GW_EDITOR_CONTEXT`'s alias: 'Gw.Context.Editor'.
+ * Create a context token. The alias identifies it, so name it like `GW_TEXT_INPUT_CONTEXT`'s alias: 'Gw.Context.TextInput'.
  * Provide a stable API object. Put the parts that change in `State<T>` fields, so consumers do not need to
  * subscribe to the context itself.
  */

@@ -17,17 +17,17 @@ export type {
 export type {
 	GwAnyManifest,
 	GwCommandApi,
-	GwHostContext,
+	GwHostArgs,
 	GwCommandManifest,
-	GwEditorManifest,
+	GwEditorEngineManifest,
 	GwEntryPointApi,
-	GwEntryPointContext,
+	GwEntryPointArgs,
 	GwEntryPointManifest,
 	GwEntryPointRegistry,
 	GwFooterItemManifest,
 	GwHeaderItemManifest,
 	GwIconsManifest,
-	GwConditionContext,
+	GwConditionArgs,
 	GwConditionFactory,
 	GwConditionManifest,
 	GwContextFactory,
@@ -49,22 +49,22 @@ export type {
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
 export { GW_COMMANDS_CONTEXT } from './commands/commands.ts';
 export { GwCommandController } from './commands/command.controller.ts';
-export { editorCommand } from './commands/editor-command.ts';
-export { applyEdit } from './editor/apply-edit.ts';
-export type { GwTextEdit } from './editor/apply-edit.ts';
+export { textInputCommand } from './commands/text-input-command.ts';
+export { applyEdit } from './text-input/apply-edit.ts';
+export type { GwTextEdit } from './text-input/apply-edit.ts';
 export { rankByRecent, recentList } from './recent/recent-list.ts';
 export type { GwRecentList } from './recent/recent-list.ts';
 export { GW_KEYBINDINGS_CONTEXT } from './commands/keybindings.controller.ts';
 export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
-export { GW_EDITOR_CONTEXT } from './editor/editor-context.ts';
-export type { GwEditorApi, GwEditorContext, GwEditorSelection } from './editor/editor-context.ts';
+export { GW_TEXT_INPUT_CONTEXT } from './text-input/text-input-context.ts';
+export type { GwTextInputApi, GwTextInputContext, GwTextInputSelection } from './text-input/text-input-context.ts';
 export { lucide } from './icons/lucide.ts';
 export { GwLocalizeController } from './localization/localize.controller.ts';
 export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
 export type { GwConfirmData } from './modal/confirm.ts';
 export { GwModalToken, isModalOpen, openModal } from './modal/open-modal.ts';
-export type { GwModalContext } from './modal/open-modal.ts';
+export type { GwModalHandle } from './modal/open-modal.ts';
 export { openPalette } from './palette/open-palette.ts';
 export { GwNotificationElement } from './notification/notification.element.ts';
 export type { GwNotificationColor } from './notification/notification.element.ts';

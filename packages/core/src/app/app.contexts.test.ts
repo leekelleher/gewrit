@@ -3,7 +3,7 @@ import { consumeOnce } from '../context/consume-once.ts';
 import { ContextConsumer, createGwContext } from '../context/context.ts';
 import type { GwContextFactory, GwContextManifest } from '../extension-registry/manifest-types.ts';
 import { GW_SETTINGS_CONTEXT } from '../settings/settings.ts';
-import { mount, settle, unmountAll } from '../test-utils.ts';
+import { appHost, mount, settle, unmountAll } from '../test-utils.ts';
 import { GwAppElement } from './app.element.ts';
 
 const FIRST = createGwContext<string>('Test.Context.First');
@@ -53,7 +53,7 @@ describe('the contexts of packages', () => {
 		await app.boot({ packages: [], settings: {} });
 		expect(seen).toEqual(['first', 'first then second']);
 		const child = document.createElement('div');
-		app.shadowRoot!.querySelector('main')!.append(child);
+		appHost(app).append(child);
 		expect(consumeOnce(child, FIRST)).toBe('first');
 		await app.entryPoints.stop();
 	});
@@ -72,7 +72,7 @@ describe('the contexts of packages', () => {
 			}
 		}
 		customElements.define(tag, Early);
-		app.shadowRoot!.querySelector('main')!.append(document.createElement(tag));
+		appHost(app).append(document.createElement(tag));
 		await settle();
 		expect(got).toEqual([]);
 		app.registry.register(context('Test.First', () => ({ context: FIRST, value: 'late' })));
@@ -97,7 +97,7 @@ describe('the contexts of packages', () => {
 		expect(stopped).toHaveBeenCalledOnce();
 		expect(await notifications(app)).toBe(2);
 		const child = document.createElement('div');
-		app.shadowRoot!.querySelector('main')!.append(child);
+		appHost(app).append(child);
 		expect(consumeOnce(child, FIRST)).toBe('one');
 	});
 

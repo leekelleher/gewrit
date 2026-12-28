@@ -65,6 +65,49 @@ describe('gw-extension-slot', () => {
 		expect(aliases(slot)).toEqual(['B']);
 	});
 
+	it('shows the next one with `single` when the first does not load, and tries it again later', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const registry = new GwExtensionRegistry();
+		let broken = true;
+		const first = manifest('A', {
+			weight: 5,
+			element: async () => {
+				if (broken) throw new Error('offline');
+			},
+		});
+		const next = manifest('B');
+		registry.registerMany([first, next]);
+		const slot = await mountSlot(registry, { type: 'item', single: '' });
+		expect(aliases(slot)).toEqual(['B']);
+		broken = false;
+		registry.unregister('A');
+		await settle();
+		registry.register(first);
+		await settle();
+		expect(aliases(slot)).toEqual(['A']);
+	});
+
+	it('keeps the newer one with `single` when an older one loads late', async () => {
+		const registry = new GwExtensionRegistry();
+		let finish!: () => void;
+		const loading = new Promise<void>((resolve) => (finish = resolve));
+		registry.register(manifest('Slow', { element: () => loading }));
+		const slot = await mountSlot(registry, { type: 'item', single: '' });
+		registry.register(manifest('Fast', { weight: 5 }));
+		await settle();
+		finish();
+		await settle();
+		expect(aliases(slot)).toEqual(['Fast']);
+	});
+
+	it('is empty with `single` when none loads', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const registry = new GwExtensionRegistry();
+		registry.register({ type: 'item', alias: 'Bare', name: 'Bare' });
+		const slot = await mountSlot(registry, { type: 'item', single: '' });
+		expect(aliases(slot)).toEqual([]);
+	});
+
 	it('updates when `single` changes', async () => {
 		const registry = new GwExtensionRegistry();
 		registry.registerMany([manifest('A'), manifest('B')]);

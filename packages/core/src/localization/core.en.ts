@@ -18,4 +18,5 @@ export default {
 	gw_palette_other: 'Other commands',
 	gw_palette_placeholder: 'Type to search. Start with > for commands.',
 	gw_palette_recent: 'Recently used',
+	gw_workspace_empty: 'Nothing to edit: no package adds a workspace.',
 } satisfies GwDictionary;

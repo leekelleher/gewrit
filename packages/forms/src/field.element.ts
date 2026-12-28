@@ -1,9 +1,9 @@
-import { ContextProvider, GW_EDITOR_CONTEXT, State } from '@gewrit/core';
-import type { GwEditorApi, GwEditorContext, Unsubscribe } from '@gewrit/core';
+import { ContextProvider, GW_TEXT_INPUT_CONTEXT, State } from '@gewrit/core';
+import type { GwTextInputApi, GwTextInputContext, Unsubscribe } from '@gewrit/core';
 import { css, html, LitElement, nothing } from 'lit';
 
 /**
- * One row of a form. It gives what is inside it an editor holder of its own, and makes that editor the one of the app
+ * One row of a form. It gives what is inside it a text input holder of its own, and makes that text input the one of the app
  * while the focus is here: so commands act on the focused input.
  */
 export class GwFormFieldElement extends LitElement {
@@ -29,17 +29,17 @@ export class GwFormFieldElement extends LitElement {
 	declare label: string;
 	/** The body of the document: Tab and Enter keep the meaning that they have in the editor. */
 	declare body: boolean;
-	declare app?: GwEditorContext;
+	declare app?: GwTextInputContext;
 
-	/** The editor of this field. */
-	readonly editor = new State<GwEditorApi | undefined>(undefined);
+	/** The text input of this field. */
+	readonly editor = new State<GwTextInputApi | undefined>(undefined);
 	#stop?: Unsubscribe;
 
 	constructor() {
 		super();
 		this.label = '';
 		this.body = false;
-		new ContextProvider(this, { context: GW_EDITOR_CONTEXT, initialValue: { current: this.editor } });
+		new ContextProvider(this, { context: GW_TEXT_INPUT_CONTEXT, initialValue: { current: this.editor } });
 		this.addEventListener('focusin', () => this.app?.current.set(this.editor.get()));
 		this.addEventListener('keydown', (event) => this.#keydown(event));
 	}

@@ -6,7 +6,7 @@ import { CONTENT_TYPES_PACKAGE, openApp } from './packages.ts';
 import { seedDocuments } from './seed.ts';
 
 const PACKAGES = [
-	'packages/textarea.js',
+	'packages/text.js',
 	'packages/markdown.js',
 	'packages/storage-local.js',
 	'packages/documents.js',
@@ -35,7 +35,7 @@ async function saveNew(page: Page, suggested: string): Promise<void> {
 	await expect(filename(page)).toHaveValue(suggested);
 	await expect(page.getByRole('dialog').getByRole('combobox')).toHaveCount(0);
 	await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
 }
 
 /** Put a text in the storage, then open the app on it. */
@@ -102,13 +102,13 @@ test('keeps the keys and comments that have no field', async ({ page }) => {
 	await openStored(page, 'blog/kept', text);
 	await textbox(page, 'Title').fill('New title');
 	await page.keyboard.press('ControlOrMeta+s');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
 	expect(await stored(page, 'blog/kept')).toBe(text.replace('Old', 'New title'));
 });
 
 test('shows broken front matter as text', async ({ page }) => {
 	await openStored(page, 'blog/broken', '---\ntitle: [\n---\n');
-	await expect(page.getByText('The front matter cannot be read.')).toBeVisible();
+	await expect(page.locator('gw-status').getByText('The front matter cannot be read.')).toBeVisible();
 	await expect(bodyOf(page)).toHaveValue('---\ntitle: [\n---\n');
 });
 

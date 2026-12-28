@@ -1,23 +1,23 @@
 import { consumeOnce } from '@gewrit/core';
-import type { GwAppElement, GwHostContext, GwEditorApi, GwPaletteRow } from '@gewrit/core';
+import type { GwAppElement, GwHostArgs, GwTextInputApi, GwPaletteRow } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { extensions as documents } from './extension.ts';
 import { RECENT_KEY } from './recent.ts';
 import source from './recent-source.ts';
 
 let app: GwAppElement;
-let editor: GwEditorApi;
+let editor: GwTextInputApi;
 let storage: FakeStorage;
 
 beforeEach(async () => {
 	localStorage.removeItem(RECENT_KEY);
 	storage = fakeStorage();
 	app = await mountApp(...textarea, ...storage.extensions, ...documents);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	editor = app.editor.current.get()!;
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+	editor = app.textInput.current.get()!;
 });
 
 afterEach(() => {
@@ -25,7 +25,7 @@ afterEach(() => {
 	localStorage.removeItem(RECENT_KEY);
 });
 
-const ctx = (): GwHostContext => ({
+const ctx = (): GwHostArgs => ({
 	host: editor.element,
 	consume: (context) => consumeOnce(editor.element, context),
 });

@@ -1,19 +1,19 @@
 import { peek } from '@gewrit/core';
 import type { GwAnyManifest, GwAppElement } from '@gewrit/core';
-import { deepQuery, documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
+import { appHost, deepQuery, documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { extensions as documents } from '@gewrit/documents/extension';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { extensions as forms } from './extension.ts';
-import type { GwContentTypeField } from './types.ts';
+import type { GwContentTypeProperty } from './types.ts';
 import type { GwFormWorkspaceElement } from './workspace.element.ts';
 
-const field = (key: string, editor: string, settings: object = {}): GwContentTypeField => ({
+const field = (key: string, editor: string, settings: object = {}): GwContentTypeProperty => ({
 	key,
 	label: key,
-	editor: `Gw.PropertyEditor.${editor}`,
+	propertyEditor: `Gw.PropertyEditor.${editor}`,
 	...settings,
 });
 
@@ -25,7 +25,7 @@ const review: GwAnyManifest = {
 		collection: 'reviews',
 		label: 'review',
 		filename: '{seen}-{title}',
-		fields: [
+		properties: [
 			field('title', 'Text'),
 			field('summary', 'MultilineText'),
 			field('minutes', 'Number', { min: 1 }),
@@ -54,7 +54,7 @@ beforeEach(async () => {
 	storage = fakeStorage();
 	storage.store.set('reviews', new Map([['dune', { text: TEXT, version: 1 }]]));
 	app = await mountApp(...textarea, ...storage.extensions, ...documents, ...forms, review);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
 });
 
 afterEach(() => {
@@ -95,6 +95,12 @@ describe('the form workspace', () => {
 		expect((await body()).value).toBe('Sand.\n');
 		expect(documentsOf(app).dirty.get()).toBe(false);
 		expect(text()).toBe(TEXT);
+	});
+
+	it('takes the place of the text workspace', async () => {
+		await open();
+		await vi.waitFor(() => expect(deepQuery(app.shadowRoot!, 'gw-form-workspace')).not.toBeNull());
+		expect(deepQuery(app.shadowRoot!, 'gw-text-workspace')).toBeNull();
 	});
 
 	it('writes each field into the front matter, and leaves the rest', async () => {
@@ -182,17 +188,17 @@ describe('the form workspace', () => {
 		const title = await input('title');
 		title.focus();
 		title.setSelectionRange(0, 0);
-		const editor = app.editor.current.get()!;
+		const editor = app.textInput.current.get()!;
 		expect(editor.getText()).toBe('Dune');
 		editor.replaceSelection('The ');
 		expect(text()).toContain('title: The Dune # the film');
 		expect(editor.text.get()).toBe('The Dune');
 		(await input('seen')).focus();
-		expect(app.editor.current.get()).toBeUndefined();
+		expect(app.textInput.current.get()).toBeUndefined();
 		(await body()).focus();
-		expect(app.editor.current.get()!.getText()).toBe('Sand.\n');
+		expect(app.textInput.current.get()!.getText()).toBe('Sand.\n');
 		(await input('summary')).focus();
-		const summary = app.editor.current.get()!;
+		const summary = app.textInput.current.get()!;
 		summary.setText('All');
 		summary.setSelection(0, 3);
 		expect(summary.getSelection()).toEqual({ start: 0, end: 3 });
@@ -203,8 +209,8 @@ describe('the form workspace', () => {
 		await open();
 		(await input('title')).focus();
 		vi.spyOn(document, 'execCommand').mockReturnValue(false);
-		app.editor.current.get()!.setSelection(0, 4);
-		app.editor.current.get()!.replaceSelection('Arrakis');
+		app.textInput.current.get()!.setSelection(0, 4);
+		app.textInput.current.get()!.replaceSelection('Arrakis');
 		expect(text()).toContain('title: Arrakis # the film');
 		vi.restoreAllMocks();
 	});
@@ -271,7 +277,7 @@ describe('the form workspace', () => {
 		await documentsOf(app).open('reviews', 'broken');
 		await vi.waitFor(() => expect(app.notifications.statuses.get()[0]?.data.message).toBe('#forms_broken'));
 		await vi.waitFor(() => expect(workspace()).toBeNull());
-		await vi.waitFor(() => expect(app.editor.current.get()?.getText()).toBe(broken));
+		await vi.waitFor(() => expect(app.textInput.current.get()?.getText()).toBe(broken));
 		expect(documentsOf(app).dirty.get()).toBe(false);
 		await open();
 		expect(workspace()).not.toBeNull();
@@ -279,11 +285,11 @@ describe('the form workspace', () => {
 
 	it('switches to the text and back with its commands', async () => {
 		await open();
-		const main = app.renderRoot.querySelector('main')!;
+		const main = appHost(app);
 		await app.commands.execute('Gw.Command.Forms.EditAsText', main);
 		await vi.waitFor(() => expect(workspace()).toBeNull());
-		await vi.waitFor(() => expect(app.editor.current.get()?.getText()).toBe(TEXT));
-		app.editor.current.get()!.setText(TEXT.replace('Dune', 'Arrakis'));
+		await vi.waitFor(() => expect(app.textInput.current.get()?.getText()).toBe(TEXT));
+		app.textInput.current.get()!.setText(TEXT.replace('Dune', 'Arrakis'));
 		await app.commands.execute('Gw.Command.Forms.EditAsForm', main);
 		await vi.waitFor(async () => expect((await input('title')).value).toBe('Arrakis'));
 		expect(documentsOf(app).dirty.get()).toBe(true);
@@ -293,9 +299,9 @@ describe('the form workspace', () => {
 		await open();
 		await documentsOf(app).open('notes', 'scratch');
 		await vi.waitFor(() => expect(workspace()).toBeNull());
-		await vi.waitFor(() => expect(app.editor.current.get()?.getText()).toBe('Just some text.\n'));
+		await vi.waitFor(() => expect(app.textInput.current.get()?.getText()).toBe('Just some text.\n'));
 		expect(documentsOf(app).dirty.get()).toBe(false);
-		peek(app.renderRoot.querySelector('main')!, { message: 'x' });
+		peek(appHost(app), { message: 'x' });
 	});
 
 	it('puts the focus of a saved document in its body', async () => {
@@ -337,7 +343,7 @@ describe('the form workspace', () => {
 				meta: {
 					collection: 'reviews',
 					label: 'other',
-					fields: [field('a', 'Nothing'), { key: 'b', label: 'b', editor: 'Test.Broken' }],
+					properties: [field('a', 'Nothing'), { key: 'b', label: 'b', propertyEditor: 'Test.Broken' }],
 				},
 			},
 		]);

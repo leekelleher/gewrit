@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwAppElement } from '../app/app.element.ts';
-import { mount, settle, unmountAll } from '../test-utils.ts';
+import { appHost, mount, settle, unmountAll } from '../test-utils.ts';
 import { confirm, GW_CONFIRM_MODAL } from './confirm.ts';
 import type { GwConfirmModalElement } from './confirm-modal.element.ts';
 
@@ -10,7 +10,7 @@ let host: HTMLElement;
 beforeEach(async () => {
 	app = await mount(new GwAppElement());
 	host = document.createElement('button');
-	app.shadowRoot!.querySelector('main')!.append(host);
+	appHost(app).append(host);
 });
 
 afterEach(unmountAll);

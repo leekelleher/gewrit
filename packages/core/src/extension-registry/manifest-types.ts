@@ -10,7 +10,7 @@ import type {
 import type { GwExtensionRegistry } from './registry.ts';
 
 /** What a command receives when it runs. */
-export interface GwHostContext {
+export interface GwHostArgs {
 	/** The element that invoked the command. It sits inside the app, so it can reach the app's contexts. */
 	readonly host: HTMLElement;
 	/** Read a context from `host`. Throws when nothing provides it. */
@@ -19,9 +19,9 @@ export interface GwHostContext {
 
 /** The module a `command` manifest loads. The module's default export is the API. */
 export interface GwCommandApi {
-	execute(ctx: GwHostContext): void | Promise<void>;
+	execute(ctx: GwHostArgs): void | Promise<void>;
 	/** Say when the command can run. Without it, the command is always enabled. */
-	isEnabled?(ctx: GwHostContext): Observable<boolean>;
+	isEnabled?(ctx: GwHostArgs): Observable<boolean>;
 }
 
 /**
@@ -35,14 +35,14 @@ export interface GwCommandManifest extends GwManifest, GwConditional {
 	meta?: { label?: string; icon?: string; [key: string]: unknown };
 }
 
-/** The editor engine. The shell renders the first one (highest weight) in its main region. */
-export interface GwEditorManifest extends GwSlotItemManifest {
-	type: 'editor';
+/** The editor engine. A workspace shows the first one (highest weight). */
+export interface GwEditorEngineManifest extends GwSlotItemManifest {
+	type: 'editorEngine';
 }
 
 /**
- * A way to work on a document that is more than an editor, such as a form. While one is active (see its
- * `conditions`), the shell renders the first one (highest weight) in its main region, in place of the editor.
+ * What the app shows: it owns the header, main and footer, usually with `gw-workspace-layout`. Exactly one shows:
+ * the one with the highest weight whose `conditions` are true.
  */
 export interface GwWorkspaceManifest extends GwSlotItemManifest {
 	type: 'workspace';
@@ -72,7 +72,7 @@ export interface GwFooterItemManifest extends GwSlotItemManifest {
 /**
  * Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS.
  * Two steps with a space between them make a chord: `Mod+K Mod+S`. The key for the space bar is `Space`.
- * Add `conditions` to limit where the binding applies. Use `Gw.Condition.EditorFocused` for keys the editor
+ * Add `conditions` to limit where the binding applies. Use `Gw.Condition.TextInputFocused` for keys the editor
  * needs, such as Tab and Enter.
  */
 export interface GwKeybindingManifest extends GwManifest, GwConditional {
@@ -81,12 +81,12 @@ export interface GwKeybindingManifest extends GwManifest, GwConditional {
 }
 
 /** What a condition receives when it starts: the command context, and its own entry in `conditions`. */
-export interface GwConditionContext extends GwHostContext {
+export interface GwConditionArgs extends GwHostArgs {
 	readonly config: GwConditionConfig;
 }
 
 /** Makes the observable of a condition. It runs again for each extension that uses the condition. */
-export type GwConditionFactory = (ctx: GwConditionContext) => Observable<boolean>;
+export type GwConditionFactory = (ctx: GwConditionArgs) => Observable<boolean>;
 
 /**
  * Says whether something is true, as it changes. Extensions name it by alias in `conditions`.
@@ -122,13 +122,13 @@ export interface GwPaletteRow {
 	/** Say when the row can be chosen. Without it, the row is always enabled. */
 	enabled?: Observable<boolean>;
 	/** Do what the row says. It runs after the palette closed, with the host of the command that opened it. */
-	run(ctx: GwHostContext): void | Promise<void>;
+	run(ctx: GwHostArgs): void | Promise<void>;
 }
 
 /** The module a `paletteSource` manifest loads. The module's default export is the API. */
 export interface GwPaletteSourceApi {
 	/** The rows of the source. The palette asks once each time it opens, and filters them itself. */
-	rows(ctx: GwHostContext): Promise<readonly GwPaletteRow[]>;
+	rows(ctx: GwHostArgs): Promise<readonly GwPaletteRow[]>;
 }
 
 /**
@@ -149,7 +149,7 @@ export interface GwProvidedContext<T = unknown> {
 }
 
 /** Makes the value of a context. It runs once, and it can read the contexts that exist already. */
-export type GwContextFactory = (ctx: GwHostContext) => GwProvidedContext;
+export type GwContextFactory = (ctx: GwHostArgs) => GwProvidedContext;
 
 /**
  * A context that a package provides to the whole app. The app creates them when it boots, after all packages
@@ -168,7 +168,7 @@ export type GwEntryPointRegistry = Pick<
 >;
 
 /** What an entry point receives when it starts. */
-export interface GwEntryPointContext extends GwHostContext {
+export interface GwEntryPointArgs extends GwHostArgs {
 	registry: GwEntryPointRegistry;
 }
 
@@ -178,7 +178,7 @@ export interface GwEntryPointApi {
 	 * Run code when the app starts. It may return a function that undoes what it did: it runs when the entry point
 	 * manifest is unregistered. The extensions it registered are unregistered then too.
 	 */
-	onInit(ctx: GwEntryPointContext): void | (() => void) | Promise<void | (() => void)>;
+	onInit(ctx: GwEntryPointArgs): void | (() => void) | Promise<void | (() => void)>;
 }
 
 /**
@@ -234,7 +234,7 @@ export interface GwManifestTypes {
 	command: GwCommandManifest;
 	condition: GwConditionManifest;
 	context: GwContextManifest;
-	editor: GwEditorManifest;
+	editorEngine: GwEditorEngineManifest;
 	entryPoint: GwEntryPointManifest;
 	footerItem: GwFooterItemManifest;
 	headerItem: GwHeaderItemManifest;

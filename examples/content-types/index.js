@@ -7,16 +7,16 @@
 export const name = 'Content types';
 
 /**
- * A field, shown by one of the built-in property editors.
+ * A property, shown by one of the built-in property editors.
  * @param {string} key
  * @param {string} label
  * @param {string} editor
  * @param {Record<string, unknown>} [settings]
  */
-const field = (key, label, editor, settings = {}) => ({
+const property = (key, label, editor, settings = {}) => ({
 	key,
 	label,
-	editor: `Gw.PropertyEditor.${editor}`,
+	propertyEditor: `Gw.PropertyEditor.${editor}`,
 	...settings,
 });
 
@@ -30,11 +30,11 @@ export const extensions = [
 			collection: 'blog',
 			label: 'blog post',
 			filename: '{date}-{title}',
-			fields: [
-				field('title', 'Title', 'Text'),
-				field('date', 'Date', 'Date', { default: 'today' }),
-				field('tags', 'Tags', 'Tags'),
-				field('draft', 'Draft', 'YesNo'),
+			properties: [
+				property('title', 'Title', 'Text'),
+				property('date', 'Date', 'Date', { default: 'today' }),
+				property('tags', 'Tags', 'Tags'),
+				property('draft', 'Draft', 'YesNo'),
 			],
 		},
 	},
@@ -48,13 +48,13 @@ export const extensions = [
 			filename: '{title}',
 			// Fields only, and no body.
 			body: false,
-			fields: [
-				field('title', 'Title', 'Text'),
-				field('brand', 'Brand', 'Text'),
-				field('pieces', 'Pieces', 'Number', { min: 1, step: 1 }),
-				field('finished', 'Finished', 'Date'),
-				field('condition', 'Condition', 'Choice', { options: ['new', 'good', 'pieces missing'] }),
-				field('rating', 'Rating', 'Rating'),
+			properties: [
+				property('title', 'Title', 'Text'),
+				property('brand', 'Brand', 'Text'),
+				property('pieces', 'Pieces', 'Number', { min: 1, step: 1 }),
+				property('finished', 'Finished', 'Date'),
+				property('condition', 'Condition', 'Choice', { options: ['new', 'good', 'pieces missing'] }),
+				property('rating', 'Rating', 'Rating'),
 			],
 		},
 	},
@@ -66,12 +66,12 @@ export const extensions = [
 			collection: 'reviews',
 			label: 'movie review',
 			filename: '{title}-{year}',
-			fields: [
-				field('title', 'Title', 'Text'),
-				field('year', 'Year', 'Number', { min: 1888, step: 1 }),
-				field('seen', 'Seen on', 'Date', { default: 'today' }),
-				field('rating', 'Rating', 'Rating'),
-				field('summary', 'Summary', 'MultilineText'),
+			properties: [
+				property('title', 'Title', 'Text'),
+				property('year', 'Year', 'Number', { min: 1888, step: 1 }),
+				property('seen', 'Seen on', 'Date', { default: 'today' }),
+				property('rating', 'Rating', 'Rating'),
+				property('summary', 'Summary', 'MultilineText'),
 			],
 		},
 	},

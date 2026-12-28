@@ -1,5 +1,5 @@
 import { consumeOnce, GW_SETTINGS_CONTEXT, GwAppElement, GwExtensionRegistry, GwSettingsManager } from '@gewrit/core';
-import type { GwAnyManifest, GwHostContext, GwManifest, GwSettingValue } from '@gewrit/core';
+import type { GwAnyManifest, GwHostArgs, GwManifest, GwSettingValue } from '@gewrit/core';
 import { documents } from './documents.ts';
 import { GW_ANY_VERSION, GW_DOCUMENT_CONTEXT, GwStorageError, isDocumentId } from '@gewrit/documents';
 import type { GwDocumentSummary } from '@gewrit/documents';
@@ -27,7 +27,7 @@ export async function mountApp(...extensions: GwManifest[]): Promise<GwAppElemen
 export function settingsContext(
 	extensions: GwManifest[],
 	site: Record<string, GwSettingValue> = {},
-): GwHostContext & { settings: GwSettingsManager } {
+): GwHostArgs & { settings: GwSettingsManager } {
 	const registry = new GwExtensionRegistry();
 	registry.registerMany(extensions);
 	const settings = new GwSettingsManager(registry, { getItem: () => null, setItem: () => {} });
@@ -42,9 +42,11 @@ export function settingsContext(
 	};
 }
 
+/** The container of the workspace in a mounted app: it stays when the workspace changes, and it reaches the contexts. */
+export const appHost = (app: GwAppElement) => app.renderRoot.querySelector<HTMLElement>('#host')!;
+
 /** The document manager of an app that has the documents package. */
-export const documentsOf = (app: GwAppElement) =>
-	consumeOnce(app.renderRoot.querySelector('main')!, GW_DOCUMENT_CONTEXT);
+export const documentsOf = (app: GwAppElement) => consumeOnce(appHost(app), GW_DOCUMENT_CONTEXT);
 
 /** Find the first element that matches `selector`, looking through shadow roots. */
 export function deepQuery<T extends Element = Element>(root: ParentNode, selector: string): T | null {

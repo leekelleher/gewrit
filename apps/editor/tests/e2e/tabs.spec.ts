@@ -30,13 +30,13 @@ test('saves in the second page without a conflict after a save in the first', as
 	const second = await open(context, HELLO);
 	await editorOf(first).fill('Saved by the first');
 	await first.keyboard.press('ControlOrMeta+s');
-	await expect(first.getByText('Saved.')).toBeVisible();
+	await expect(first.locator('gw-status').getByText('Saved.')).toBeVisible();
 	await expect(second).not.toHaveTitle(/●/);
 	await expect(editorOf(second)).toHaveValue('Saved by the first');
 
 	await editorOf(second).fill('Saved by the second');
 	await second.keyboard.press('ControlOrMeta+s');
-	await expect(second.getByText('Saved.')).toBeVisible();
+	await expect(second.locator('gw-status').getByText('Saved.')).toBeVisible();
 });
 
 test('keeps the text in one page when the other deletes the document', async ({ context }) => {
@@ -44,6 +44,6 @@ test('keeps the text in one page when the other deletes the document', async ({ 
 	const second = await open(context, HELLO);
 	await runCommand(first, 'Delete document');
 	await first.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-	await expect(second.getByText('Deleted in another tab.')).toBeVisible();
+	await expect(second.locator('gw-status').getByText('Deleted in another tab.')).toBeVisible();
 	await expect(editorOf(second)).toHaveValue(/Hello, Gewrit/);
 });

@@ -1,5 +1,5 @@
 import { GwLocalizeController } from '@gewrit/core';
-import type { GwModalContext } from '@gewrit/core';
+import type { GwModalHandle } from '@gewrit/core';
 import { html, LitElement } from 'lit';
 import { modalStyles } from './styles.ts';
 
@@ -14,7 +14,7 @@ export class GwDocumentConflictElement extends LitElement {
 
 	static override styles = modalStyles;
 
-	declare modal?: GwModalContext<'overwrite' | 'reload'>;
+	declare modal?: GwModalHandle<'overwrite' | 'reload'>;
 
 	readonly #localize = new GwLocalizeController(this);
 

@@ -1,5 +1,5 @@
 import { ContextConsumer, GwLocalizeController } from '@gewrit/core';
-import type { GwModalContext } from '@gewrit/core';
+import type { GwModalHandle } from '@gewrit/core';
 import { html, LitElement, nothing } from 'lit';
 import { modalStyles } from './styles.ts';
 import type { DocumentRef, SaveAsData } from './tokens.ts';
@@ -21,7 +21,7 @@ export class GwDocumentSaveAsElement extends LitElement {
 	static override styles = modalStyles;
 
 	declare data: SaveAsData;
-	declare modal?: GwModalContext<DocumentRef>;
+	declare modal?: GwModalHandle<DocumentRef>;
 	declare _collections: GwCollection[];
 	declare _invalid: boolean;
 

@@ -1,11 +1,11 @@
 import { State } from '@gewrit/core';
-import type { GwEditorApi } from '@gewrit/core';
+import type { GwTextInputApi } from '@gewrit/core';
 import { mountApp, unmountApps } from '@gewrit/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import './field.element.ts';
 import './property-editors.element.ts';
-import type { GwContentTypeField, GwPropertyEditorElement } from './types.ts';
+import type { GwContentTypeProperty, GwPropertyEditorElement } from './types.ts';
 
 const mounted: HTMLElement[] = [];
 
@@ -18,7 +18,7 @@ afterEach(() => {
 
 async function make(tag: string, settings: object = {}, value?: unknown) {
 	const element = document.createElement(tag) as GwPropertyEditorElement & { updateComplete: Promise<unknown> };
-	element.field = { key: 'a', label: 'A', editor: '', ...settings } as GwContentTypeField;
+	element.property = { key: 'a', label: 'Sample amount', propertyEditor: '', ...settings } as GwContentTypeProperty;
 	element.value = value;
 	const changes = vi.fn();
 	element.addEventListener('change', changes);
@@ -41,7 +41,7 @@ describe('property editors', () => {
 	it('start with an empty field', () => {
 		for (const tag of ['text', 'multiline', 'number', 'date', 'yes-no', 'choice', 'tags', 'rating']) {
 			const element = document.createElement(`gw-property-${tag}`) as GwPropertyEditorElement;
-			expect(element.field.label, tag).toBe('');
+			expect(element.property.label, tag).toBe('');
 		}
 	});
 
@@ -107,7 +107,7 @@ describe('property editors', () => {
 
 describe('gw-form-field', () => {
 	it('gives the app the editor that is published while the field has the focus', async () => {
-		const app = { current: new State<GwEditorApi | undefined>(undefined) };
+		const app = { current: new State<GwTextInputApi | undefined>(undefined) };
 		const field = document.createElement('gw-form-field');
 		field.app = app;
 		const input = document.createElement('input');
@@ -115,7 +115,7 @@ describe('gw-form-field', () => {
 		document.body.append(field);
 		mounted.push(field);
 		await field.updateComplete;
-		const late = { element: input } as unknown as GwEditorApi;
+		const late = { element: input } as unknown as GwTextInputApi;
 		field.editor.set(late);
 		expect(app.current.get()).toBeUndefined();
 		field.editor.set(undefined);

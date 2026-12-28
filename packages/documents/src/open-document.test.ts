@@ -1,7 +1,7 @@
-import type { GwAppElement, GwEditorApi } from '@gewrit/core';
+import type { GwAppElement, GwTextInputApi } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { extensions as documents } from './extension.ts';
 import { RECENT_KEY } from './recent.ts';
 
@@ -9,14 +9,14 @@ const IS_MAC = /mac|iphone|ipad/i.test(navigator.platform);
 const OPEN = 'Gw.Command.Document.Open';
 
 let app: GwAppElement;
-let editor: GwEditorApi;
+let editor: GwTextInputApi;
 
 beforeEach(async () => {
 	localStorage.removeItem(RECENT_KEY);
 	localStorage.removeItem('gewrit:recent-commands');
 	app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	editor = app.editor.current.get()!;
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+	editor = app.textInput.current.get()!;
 });
 
 afterEach(() => {

@@ -1,8 +1,8 @@
-import type { GwAppElement, GwEditorApi, GwNotificationElement } from '@gewrit/core';
+import type { GwAppElement, GwTextInputApi, GwNotificationElement } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { documentsOf, fakeStorage, mountApp, settle, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { writeDraft } from './drafts.ts';
 import { extensions as documents } from './extension.ts';
 import { hashOf, parseHash } from './url-hash.entry.ts';
@@ -27,11 +27,11 @@ afterEach(async () => {
 });
 
 /** Mount the app with the documents package, and run its entry points. */
-async function boot(): Promise<GwEditorApi> {
+async function boot(): Promise<GwTextInputApi> {
 	app = await mountApp(...textarea, ...storage.extensions, ...documents);
 	await app.entryPoints.start();
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
-	return app.editor.current.get()!;
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+	return app.textInput.current.get()!;
 }
 
 const state = () => documentsOf(app).state.get();
@@ -206,7 +206,7 @@ describe('the URL hash', () => {
 	it('does nothing while there is no engine', async () => {
 		await boot();
 		await documentsOf(app).open('blog', HELLO);
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		location.hash = `#blog/${OLD}`;
 		await settle();
 		expect(state().id).toBe(HELLO);

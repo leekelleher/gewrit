@@ -1,30 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwHostContext, GwConditionContext } from '../extension-registry/manifest-types.ts';
+import type { GwTextInputApi, GwTextInputContext } from '../text-input/text-input-context.ts';
+import type { GwHostArgs, GwConditionArgs } from '../extension-registry/manifest-types.ts';
 import { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GwSettingsManager } from '../settings/settings.ts';
 import { State } from '../state/state.ts';
-import editorFocused from './editor-focused.condition.ts';
+import editorFocused from './text-input-focused.condition.ts';
 import settingCondition from './setting.condition.ts';
 
-function context(provided: unknown, config: Record<string, unknown> = {}): GwConditionContext {
+function context(provided: unknown, config: Record<string, unknown> = {}): GwConditionArgs {
 	return {
 		host: document.body,
-		consume: (() => provided) as GwHostContext['consume'],
+		consume: (() => provided) as GwHostArgs['consume'],
 		config: { alias: 'Test', ...config },
 	};
 }
 
-describe('Gw.Condition.EditorFocused', () => {
-	let holder: GwEditorContext;
+describe('Gw.Condition.TextInputFocused', () => {
+	let holder: GwTextInputContext;
 	let editing: State<boolean>;
 	let engine: HTMLElement;
 	let inside: HTMLInputElement;
 	let outside: HTMLInputElement;
-	let editor: GwEditorApi;
+	let editor: GwTextInputApi;
 
 	beforeEach(() => {
-		holder = { current: new State<GwEditorApi | undefined>(undefined) };
+		holder = { current: new State<GwTextInputApi | undefined>(undefined) };
 		editing = new State(true);
 		// The focus is inside a shadow root, like the textarea of the built-in engine.
 		engine = document.createElement('div');
@@ -32,7 +32,7 @@ describe('Gw.Condition.EditorFocused', () => {
 		engine.attachShadow({ mode: 'open' }).append(inside);
 		outside = document.createElement('input');
 		document.body.append(engine, outside);
-		editor = { element: engine, editing } as unknown as GwEditorApi;
+		editor = { element: engine, editing } as unknown as GwTextInputApi;
 	});
 
 	afterEach(() => {

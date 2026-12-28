@@ -1,8 +1,8 @@
 import type { GwAnyManifest, GwAppElement } from '@gewrit/core';
-import { deepQuery, documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
+import { appHost, deepQuery, documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { extensions as documents } from '@gewrit/documents/extension';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { extensions as forms } from './extension.ts';
 import { defaultsText } from './new-document.ts';
@@ -16,10 +16,10 @@ const puzzle: GwAnyManifest = {
 		label: 'jigsaw puzzle',
 		icon: 'file',
 		body: false,
-		fields: [
-			{ key: 'title', label: 'title', editor: 'Gw.PropertyEditor.Text' },
-			{ key: 'pieces', label: 'pieces', editor: 'Gw.PropertyEditor.Number', default: 1000 },
-			{ key: 'started', label: 'started', editor: 'Gw.PropertyEditor.Date', default: 'today' },
+		properties: [
+			{ key: 'title', label: 'title', propertyEditor: 'Gw.PropertyEditor.Text' },
+			{ key: 'pieces', label: 'pieces', propertyEditor: 'Gw.PropertyEditor.Number', default: 1000 },
+			{ key: 'started', label: 'started', propertyEditor: 'Gw.PropertyEditor.Date', default: 'today' },
 		],
 	},
 };
@@ -36,7 +36,7 @@ beforeEach(async () => {
 	storage.store.set('puzzles', new Map());
 	app = await mountApp(...textarea, ...storage.extensions, ...documents, ...forms, puzzle);
 	await app.entryPoints.start();
-	await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+	await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
 });
 
 afterEach(async () => {
@@ -46,7 +46,7 @@ afterEach(async () => {
 	history.replaceState(null, '', `${location.pathname}${location.search}`);
 });
 
-const main = () => app.renderRoot.querySelector('main')!;
+const main = () => appHost(app);
 const workspace = () => deepQuery(app.shadowRoot!, 'gw-form-workspace');
 const input = (label: string) =>
 	vi.waitFor(() => {
@@ -87,7 +87,7 @@ describe('the commands for new documents', () => {
 		const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 			throw new Error('full');
 		});
-		app.editor.current.get()!.setText('Precious');
+		app.textInput.current.get()!.setText('Precious');
 		await app.commands.execute(COMMAND, main());
 		expect(app.notifications.entries.get()).toHaveLength(1);
 		expect(documentsOf(app).text.get()).toBe('Precious');
@@ -95,7 +95,7 @@ describe('the commands for new documents', () => {
 	});
 
 	it('does nothing while nothing shows a document', async () => {
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		await app.commands.execute(COMMAND, main());
 		expect(documentsOf(app).state.get().collection).toBeUndefined();
 	});
@@ -121,16 +121,16 @@ describe('the commands for new documents', () => {
 });
 
 describe('defaultsText', () => {
-	const types = (fields: object[]) => ({ fields }) as never;
+	const types = (properties: object[]) => ({ properties }) as never;
 
 	it('writes the time of a date field that has one', () => {
-		expect(defaultsText(types([{ key: 'at', editor: 'Gw.PropertyEditor.Date', time: true, default: 'today' }]))).toBe(
-			'---\nat: 2026-12-28T14:05\n---\n',
-		);
+		expect(
+			defaultsText(types([{ key: 'at', propertyEditor: 'Gw.PropertyEditor.Date', time: true, default: 'today' }])),
+		).toBe('---\nat: 2026-12-28T14:05\n---\n');
 	});
 
 	it('keeps the word today where the field is no date', () => {
-		expect(defaultsText(types([{ key: 'a', editor: 'Gw.PropertyEditor.Text', default: 'today' }]))).toBe(
+		expect(defaultsText(types([{ key: 'a', propertyEditor: 'Gw.PropertyEditor.Text', default: 'today' }]))).toBe(
 			'---\na: today\n---\n',
 		);
 	});

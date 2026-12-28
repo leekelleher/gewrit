@@ -1,5 +1,5 @@
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry, State } from '@gewrit/core';
-import type { GwEditorApi, GwEditorContext } from '@gewrit/core';
+import type { GwTextInputApi, GwTextInputContext } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwDocumentManager } from './document-manager.ts';
 import { documentKey, listDrafts, readDraft, writeDraft } from './drafts.ts';
@@ -9,7 +9,7 @@ import type { TabMessage } from './tabs.ts';
 import type { GwStorageProviderApi, GwStorageProviderManifest } from './storage.ts';
 
 /** An editor that holds text and nothing else. */
-function fakeEditor(initial = ''): GwEditorApi {
+function fakeEditor(initial = ''): GwTextInputApi {
 	const text = new State(initial);
 	return {
 		text,
@@ -48,8 +48,8 @@ const clearDrafts = () => {
 
 describe('GwDocumentManager', () => {
 	let registry: GwExtensionRegistry;
-	let holder: GwEditorContext;
-	let editor: GwEditorApi;
+	let holder: GwTextInputContext;
+	let editor: GwTextInputApi;
 	let provider: ReturnType<typeof fakeProvider>;
 	let manager: GwDocumentManager;
 	const ctx = {
@@ -62,7 +62,7 @@ describe('GwDocumentManager', () => {
 		clearDrafts();
 		registry = new GwExtensionRegistry();
 		editor = fakeEditor();
-		holder = { current: new State<GwEditorApi | undefined>(editor) };
+		holder = { current: new State<GwTextInputApi | undefined>(editor) };
 		provider = fakeProvider();
 		registry.register(
 			manifest('Test.Storage', async () => ({ default: () => provider as unknown as GwStorageProviderApi })),

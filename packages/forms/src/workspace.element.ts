@@ -1,11 +1,11 @@
 import {
 	ContextConsumer,
-	GW_EDITOR_CONTEXT,
+	GW_TEXT_INPUT_CONTEXT,
 	GW_EXTENSION_REGISTRY_CONTEXT,
 	GwLocalizeController,
 	peek,
 } from '@gewrit/core';
-import type { GwEditorApi, GwEditorContext, GwExtensionRegistry, Unsubscribe } from '@gewrit/core';
+import type { GwTextInputApi, GwTextInputContext, GwExtensionRegistry, Unsubscribe } from '@gewrit/core';
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 import type { GwDocumentManager, GwDocumentView } from '@gewrit/documents';
 import { css, html, LitElement, nothing } from 'lit';
@@ -18,7 +18,7 @@ import type { GwForms } from './forms.context.ts';
 import { readFrontMatter, setBody, setField } from './front-matter.ts';
 import type { FrontMatter } from './front-matter.ts';
 import type {
-	GwContentTypeField,
+	GwContentTypeProperty,
 	GwContentTypeManifest,
 	GwPropertyEditorElement,
 	GwPropertyEditorManifest,
@@ -27,7 +27,7 @@ import { contentTypeOf, valueFor } from './values.ts';
 
 /** A field of the form: its element, once its module loaded. */
 interface Editor {
-	field: GwContentTypeField;
+	field: GwContentTypeProperty;
 	manifest?: GwPropertyEditorManifest;
 	element?: GwPropertyEditorElement;
 }
@@ -47,7 +47,12 @@ export class GwFormWorkspaceElement extends LitElement {
 		:host {
 			flex: 1;
 			min-width: 0;
-			display: block;
+			display: flex;
+		}
+
+		.form {
+			flex: 1;
+			min-width: 0;
 			overflow: auto;
 			scrollbar-width: thin;
 		}
@@ -59,8 +64,8 @@ export class GwFormWorkspaceElement extends LitElement {
 		}
 
 		.body {
-			--gw-editor-field-sizing: content;
-			--gw-editor-min-height: 12em;
+			--gw-editor-engine-field-sizing: content;
+			--gw-editor-engine-min-height: 12em;
 		}
 
 		.fields + .body {
@@ -89,13 +94,13 @@ export class GwFormWorkspaceElement extends LitElement {
 	#documents?: GwDocumentManager;
 	#forms?: GwForms;
 	#registry?: GwExtensionRegistry;
-	#app?: GwEditorContext;
+	#app?: GwTextInputContext;
 	#type?: GwContentTypeManifest;
 	#text = '';
 	#detach?: () => void;
 	#stops: Unsubscribe[] = [];
 	/** The engine of the body. */
-	#engine?: GwEditorApi;
+	#engine?: GwTextInputApi;
 	#stopEngine?: Unsubscribe;
 
 	readonly #view: GwDocumentView = {
@@ -117,7 +122,7 @@ export class GwFormWorkspaceElement extends LitElement {
 			context: GW_EXTENSION_REGISTRY_CONTEXT,
 			callback: (value) => (this.#registry = value),
 		});
-		new ContextConsumer(this, { context: GW_EDITOR_CONTEXT, callback: (value) => (this.#app = value) });
+		new ContextConsumer(this, { context: GW_TEXT_INPUT_CONTEXT, callback: (value) => (this.#app = value) });
 		new ContextConsumer(this, {
 			context: GW_FORMS_CONTEXT,
 			subscribe: true,
@@ -172,11 +177,11 @@ export class GwFormWorkspaceElement extends LitElement {
 		const type = contentTypeOf(this.#registry!.byType('contentType').get(), collection);
 		if (type === this.#type) return;
 		this.#type = type;
-		const editors: Editor[] = (type?.meta.fields ?? []).map((field) => ({
+		const editors: Editor[] = (type?.meta.properties ?? []).map((field) => ({
 			field,
 			manifest: this.#registry!.byType('propertyEditor')
 				.get()
-				.find((candidate) => candidate.alias === field.editor),
+				.find((candidate) => candidate.alias === field.propertyEditor),
 		}));
 		this._editors = editors;
 		this._body = false;
@@ -194,7 +199,7 @@ export class GwFormWorkspaceElement extends LitElement {
 			return;
 		}
 		const element = document.createElement(manifest.elementName) as GwPropertyEditorElement;
-		element.field = field;
+		element.property = field;
 		element.addEventListener('change', () => this.#change(field.key, element.value));
 		editor.element = element;
 		this.#fill(editor);
@@ -325,23 +330,27 @@ export class GwFormWorkspaceElement extends LitElement {
 	}
 
 	protected override render() {
-		return html`<div class="fields">
-				${repeat(
-					this._editors,
-					(editor) => editor,
-					(editor) =>
-						html`<gw-form-field .label=${editor.field.label} .app=${this.#app}
-							>${this.#renderEditor(editor)}</gw-form-field
-						>`,
-				)}
+		return html`<gw-workspace-layout>
+			<div class="form">
+				<div class="fields">
+					${repeat(
+						this._editors,
+						(editor) => editor,
+						(editor) =>
+							html`<gw-form-field .label=${editor.field.label} .app=${this.#app}
+								>${this.#renderEditor(editor)}</gw-form-field
+							>`,
+					)}
+				</div>
+				${
+					this._body
+						? html`<gw-form-field class="body" body .app=${this.#app}
+								><gw-extension-slot type="editorEngine" single></gw-extension-slot
+							></gw-form-field>`
+						: nothing
+				}
 			</div>
-			${
-				this._body
-					? html`<gw-form-field class="body" body .app=${this.#app}
-							><gw-extension-slot type="editor" single></gw-extension-slot
-						></gw-form-field>`
-					: nothing
-			}`;
+		</gw-workspace-layout>`;
 	}
 }
 

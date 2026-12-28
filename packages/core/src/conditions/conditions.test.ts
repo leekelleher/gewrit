@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GwConditionConfig, GwManifest } from '../extension-registry/manifest.ts';
-import type { GwHostContext, GwConditionFactory } from '../extension-registry/manifest-types.ts';
+import type { GwHostArgs, GwConditionFactory } from '../extension-registry/manifest-types.ts';
 import { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
 import { evaluateConditions, observeActive, observeConditions } from './conditions.ts';
 
-const ctx: GwHostContext = {
+const ctx: GwHostArgs = {
 	host: document.body,
 	consume: () => {
 		throw new Error('Nothing is provided in this test.');

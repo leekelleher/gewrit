@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwAppElement } from '../app/app.element.ts';
-import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
-import type { GwEditorApi } from '../editor/editor-context.ts';
+import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
+import type { GwTextInputApi } from '../text-input/text-input-context.ts';
 import type {
 	GwAnyManifest,
-	GwHostContext,
+	GwHostArgs,
 	GwPaletteRow,
 	GwPaletteSourceApi,
 } from '../extension-registry/manifest-types.ts';
 import type { GwManifest } from '../extension-registry/manifest.ts';
 import { select } from '../state/observable.ts';
 import { State } from '../state/state.ts';
-import { mount, settle, unmountAll } from '../test-utils.ts';
+import { appHost, mount, settle, unmountAll } from '../test-utils.ts';
 import { openPalette } from './open-palette.ts';
 import type { GwCommandPaletteElement } from './palette.element.ts';
 import { RECENT_KEY } from './recent.ts';
@@ -35,13 +35,13 @@ const NEED_AN_EDITOR = ALL_COMMANDS.slice(0, 5);
 
 let app: GwAppElement;
 let host: HTMLElement;
-let editor: GwEditorApi;
+let editor: GwTextInputApi;
 let focus: ReturnType<typeof vi.fn>;
 let ran: string[];
 
 /** A command that needs an editor, as most of the commands of a package do. */
-const needsEditor = (ctx: GwHostContext) =>
-	select(ctx.consume(GW_EDITOR_CONTEXT).current, (current) => current !== undefined);
+const needsEditor = (ctx: GwHostArgs) =>
+	select(ctx.consume(GW_TEXT_INPUT_CONTEXT).current, (current) => current !== undefined);
 
 const command = (label: string, icon?: string): GwAnyManifest => ({
 	type: 'command',
@@ -56,10 +56,10 @@ beforeEach(async () => {
 	ran = [];
 	app = await mount(new GwAppElement());
 	host = document.createElement('div');
-	app.shadowRoot!.querySelector('main')!.append(host);
+	appHost(app).append(host);
 	focus = vi.fn();
-	editor = { focus, text: new State(''), getText: () => '' } as unknown as GwEditorApi;
-	app.editor.current.set(editor);
+	editor = { focus, text: new State(''), getText: () => '' } as unknown as GwTextInputApi;
+	app.textInput.current.set(editor);
 	app.registry.registerMany([
 		{ ...command('Insert UUID', 'hash') },
 		{
@@ -78,7 +78,7 @@ beforeEach(async () => {
 			alias: OPEN_FILE,
 			name: 'Open file',
 			meta: { label: 'Open file' },
-			api: async () => ({ default: { execute: (ctx: GwHostContext) => openPalette(ctx, '') } }),
+			api: async () => ({ default: { execute: (ctx: GwHostArgs) => openPalette(ctx, '') } }),
 		},
 		source('Test.Plain', async () => [row('One'), row('Two'), row('Three'), row('Four')]),
 	]);
@@ -418,7 +418,7 @@ describe('the commands', () => {
 				.map(labelOf);
 		expect(disabled()).toEqual([]);
 
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		await vi.waitFor(() => expect(disabled()).toEqual(NEED_AN_EDITOR));
 
 		// The first row that can be chosen is active, and the arrow keys go round the rows that can be chosen.
@@ -437,7 +437,7 @@ describe('the commands', () => {
 		expect(openPalettes()).toHaveLength(1);
 		expect(ran).toEqual([]);
 
-		app.editor.current.set(editor);
+		app.textInput.current.set(editor);
 		await vi.waitFor(() => expect(disabled()).toEqual([]));
 		openPalettes()[0]!.close();
 		await done;
@@ -460,7 +460,7 @@ describe('the commands', () => {
 		const done = run(COMMANDS);
 		const element = await palette_();
 		await listed(element, ALL_COMMANDS);
-		app.editor.current.set(undefined);
+		app.textInput.current.set(undefined);
 		type(element, '>open fi');
 		await listed(element, ['Open file']);
 		press(element, 'Enter');
@@ -539,10 +539,24 @@ describe('the sources without a prefix', () => {
 });
 
 describe('the focus', () => {
-	it('goes back to where the command came from when there is no editor', async () => {
-		app.editor.current.set(undefined);
+	it('goes to the host when the element that had it is gone', async () => {
+		app.textInput.current.set(undefined);
 		const input = document.createElement('input');
-		app.shadowRoot!.querySelector('main')!.append(input);
+		appHost(app).append(input);
+		input.focus();
+		const done = app.commands.execute(OPEN_FILE, input);
+		await palette_();
+		input.remove();
+		openPalettes()[0]!.close();
+		await done;
+		expect(app.shadowRoot!.activeElement).toBeNull();
+	});
+
+	it('goes back to where the command came from when there is no editor', async () => {
+		app.textInput.current.set(undefined);
+		const input = document.createElement('input');
+		appHost(app).append(input);
+		input.focus();
 		const done = app.commands.execute(OPEN_FILE, input);
 		await palette_();
 		openPalettes()[0]!.close();
@@ -769,7 +783,7 @@ describe('the element', () => {
 	const mountElement = async (data?: { query: string }) => {
 		const element = document.createElement('gw-command-palette');
 		element.data = data;
-		app.renderRoot.querySelector('main')!.append(element);
+		appHost(app).append(element);
 		await element.updateComplete;
 		return element;
 	};

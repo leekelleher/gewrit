@@ -1,20 +1,21 @@
 import { State } from '@gewrit/core';
-import type { GwEditorApi } from '@gewrit/core';
+import type { GwTextInputApi } from '@gewrit/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
-import { extensions as textarea } from '@gewrit/textarea/extension';
+import { extensions as textarea } from '@gewrit/text/extension';
 import { documentKey } from './drafts.ts';
 import { extensions as documents } from './extension.ts';
 import { TAB_CHANNEL } from './tabs.ts';
 
-const editor = (): GwEditorApi => ({ text: new State('changed'), getText: () => 'changed' }) as unknown as GwEditorApi;
+const editor = (): GwTextInputApi =>
+	({ text: new State('changed'), getText: () => 'changed' }) as unknown as GwTextInputApi;
 
 describe('the document context', () => {
 	afterEach(unmountApps);
 
 	it('says in the footer that another tab deleted the document', async () => {
 		const app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
-		await vi.waitFor(() => expect(app.editor.current.get()).toBeDefined());
+		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
 		await documentsOf(app).open('notes', 'scratch');
 		const other = new BroadcastChannel(TAB_CHANNEL);
 		other.postMessage({ type: 'deleted', key: documentKey('notes', 'scratch') });
@@ -28,7 +29,7 @@ describe('the document context', () => {
 		const title = document.title;
 		const app = await mountApp(...documents);
 		expect(documentsOf(app).dirty.get()).toBe(false);
-		app.editor.current.set(editor());
+		app.textInput.current.set(editor());
 		expect(document.title).toContain('● ');
 		app.remove();
 		expect(document.title).toBe(title);
@@ -39,8 +40,8 @@ describe('the document context', () => {
 		const changed = editor();
 		// The terms load lazily.
 		await vi.waitFor(() => {
-			app.editor.current.set(undefined);
-			app.editor.current.set(changed);
+			app.textInput.current.set(undefined);
+			app.textInput.current.set(changed);
 			expect(document.title).toContain('● New document');
 		});
 	});

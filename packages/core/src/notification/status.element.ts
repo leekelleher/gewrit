@@ -7,8 +7,8 @@ import type { GwStatusEntry } from './notification-manager.ts';
 
 /**
  * The footer item of the core that shows the status: the message of the last `peek()`, with a dot in the colour of the
- * message. It sits at the right end of the footer, and shows nothing when there is no message. Its text is a live
- * region, which is always there, so that a screen reader announces each new message.
+ * message. It sits at the right end of the footer, and shows nothing when there is no message. It is for the eye:
+ * the app announces the message, because this element goes when the workspace changes.
  */
 export class GwStatusElement extends LitElement {
 	static override styles = css`
@@ -49,7 +49,7 @@ export class GwStatusElement extends LitElement {
 
 	protected override render() {
 		const data = this.#entries.value?.at(-1)?.data;
-		return html`<span role="status"
+		return html`<span
 			>${
 				data
 					? html`<span class="dot ${data.color ?? 'default'}" aria-hidden="true"></span

@@ -1,7 +1,7 @@
-import type { GwHostContext } from '../extension-registry/manifest-types.ts';
+import type { GwHostArgs } from '../extension-registry/manifest-types.ts';
 import { consumeOnce } from './consume-once.ts';
 
 /** The context that commands, conditions, palette sources and entry points receive for an element. */
-export function hostContext(host: HTMLElement): GwHostContext {
+export function hostArgs(host: HTMLElement): GwHostArgs {
 	return { host, consume: (context) => consumeOnce(host, context) };
 }

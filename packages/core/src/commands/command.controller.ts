@@ -84,7 +84,7 @@ export class GwCommandController {
 		return this.#description?.shortcut ?? '';
 	}
 
-	/** Run the command with the host as its host. */
+	/** Run the command, with the host as the element that invokes it. */
 	async run(): Promise<void> {
 		if (!this.#commands || !this.#command) return;
 		await this.#commands.execute(this.#command, this.#host);

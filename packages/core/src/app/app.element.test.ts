@@ -2,19 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GW_COMMANDS_CONTEXT } from '../commands/commands.ts';
 import { GW_KEYBINDINGS_CONTEXT } from '../commands/keybindings.controller.ts';
 import { consumeOnce } from '../context/consume-once.ts';
-import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
+import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
 import { GW_SETTINGS_CONTEXT } from '../settings/settings.ts';
 import { createGwContext } from '../context/context.ts';
-import type { GwEditorApi } from '../editor/editor-context.ts';
+import type { GwTextInputApi } from '../text-input/text-input-context.ts';
 import type { GwElementManifest } from '../extension-registry/manifest.ts';
 import type {
-	GwHostContext,
+	GwHostArgs,
 	GwConditionManifest,
 	GwLocalizationManifest,
 	GwWorkspaceManifest,
 } from '../extension-registry/manifest-types.ts';
+import { peek } from '../notification/notify.ts';
 import { State } from '../state/state.ts';
-import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
+import { appHost, deepText, layoutOf, mount, provider, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwAppElement } from './app.element.ts';
 
 function item(alias: string, type: string, weight = 0): GwElementManifest {
@@ -26,33 +27,50 @@ function item(alias: string, type: string, weight = 0): GwElementManifest {
 describe('gw-app', () => {
 	afterEach(unmountAll);
 
-	it('renders a toolbar with a labelled nav', async () => {
+	/** A mounted app that shows its workspace. */
+	const shell = async () => {
 		const app = await mount(new GwAppElement());
-		expect(app.shadowRoot!.querySelector('header nav#toolbar')?.getAttribute('aria-label')).toBe('Toolbar');
-	});
-
-	it('fills the toolbar and the editor from registered manifests', async () => {
-		const app = await mount(new GwAppElement());
-		app.registry.registerMany([
-			item('Toolbar.Low', 'toolbarItem'),
-			item('Toolbar.High', 'toolbarItem', 10),
-			item('Editor.One', 'editor', 1),
-			item('Editor.Two', 'editor'),
-		]);
+		await app.startContexts();
 		await settle();
-		const slotItems = (selector: string) =>
-			[...app.shadowRoot!.querySelector(selector)!.shadowRoot!.children].map(
-				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
-			);
-		expect(slotItems('nav gw-extension-slot')).toEqual(['Toolbar.High', 'Gw.ToolbarItem.Palette', 'Toolbar.Low']);
-		expect(slotItems('main gw-extension-slot')).toEqual(['Editor.One']);
+		return app;
+	};
+
+	const manifestsIn = (slot: Element) =>
+		[...slot.shadowRoot!.children].map((el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias);
+
+	/** The aliases of the workspaces that the app shows. */
+	const shown = (app: GwAppElement) => manifestsIn(app.shadowRoot!.querySelector('gw-extension-slot')!);
+
+	it('shows the empty workspace when no package adds one', async () => {
+		const app = await shell();
+		await vi.waitFor(() => expect(shown(app)).toEqual(['Gw.Workspace.Empty']));
+		await vi.waitFor(() => expect(deepText(app)).toContain('Nothing to edit'));
 	});
 
-	it('shows the active workspace with the highest weight in place of the editor', async () => {
+	it('gives the empty workspace a header, a labelled toolbar, a main region and a footer', async () => {
+		const app = await shell();
+		await vi.waitFor(() => expect(layoutOf(app).querySelector('header nav#toolbar')).not.toBeNull());
+		expect(layoutOf(app).querySelector('nav')!.getAttribute('aria-label')).toBe('Toolbar');
+		expect(layoutOf(app).querySelector('main slot')).not.toBeNull();
+		expect(layoutOf(app).querySelector('footer')).not.toBeNull();
+	});
+
+	it('fills the toolbar from registered manifests', async () => {
+		const app = await shell();
+		app.registry.registerMany([item('Toolbar.Low', 'toolbarItem'), item('Toolbar.High', 'toolbarItem', 10)]);
+		await vi.waitFor(() =>
+			expect(manifestsIn(layoutOf(app).querySelector('nav gw-extension-slot')!)).toEqual([
+				'Toolbar.High',
+				'Gw.ToolbarItem.Palette',
+				'Toolbar.Low',
+			]),
+		);
+	});
+
+	it('shows only the active workspace with the highest weight', async () => {
 		const app = await mount(new GwAppElement());
 		const on = new State(false);
 		app.registry.registerMany([
-			item('Editor.One', 'editor'),
 			item('Workspace.Low', 'workspace'),
 			{ ...item('Workspace.High', 'workspace', 10), conditions: [{ alias: 'Test.On' }] } as GwWorkspaceManifest,
 			{
@@ -62,37 +80,32 @@ describe('gw-app', () => {
 				api: async () => ({ default: () => on }),
 			} as GwConditionManifest,
 		]);
-		app.registry.unregister('Workspace.Low');
-		// A condition may read a context, so workspaces count from when the contexts exist.
+		// A condition may read a context, so no workspace shows before the contexts exist.
 		await settle();
-		on.set(true);
-		await settle();
-		expect(app.shadowRoot!.querySelector('main gw-extension-slot')!.getAttribute('type')).not.toBe('workspace');
-		on.set(false);
+		expect(app.shadowRoot!.querySelector('gw-extension-slot')).toBeNull();
 		await app.startContexts();
-		const shown = () =>
-			[...app.shadowRoot!.querySelector('main gw-extension-slot')!.shadowRoot!.children].map(
-				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
-			);
-		await vi.waitFor(() => expect(shown()).toEqual(['Editor.One']));
+		await vi.waitFor(() => expect(shown(app)).toEqual(['Workspace.Low']));
 		on.set(true);
-		await vi.waitFor(() => expect(shown()).toEqual(['Workspace.High']));
-		app.registry.register(item('Workspace.Low', 'workspace'));
-		await settle();
-		expect(shown()).toEqual(['Workspace.High']);
+		await vi.waitFor(() => expect(shown(app)).toEqual(['Workspace.High']));
 		on.set(false);
-		await vi.waitFor(() => expect(shown()).toEqual(['Workspace.Low']));
-		app.registry.unregister('Workspace.Low');
-		await vi.waitFor(() => expect(shown()).toEqual(['Editor.One']));
+		await vi.waitFor(() => expect(shown(app)).toEqual(['Workspace.Low']));
+	});
+
+	it('gives a workspace without the layout no toolbar', async () => {
+		const app = await shell();
+		app.registry.register(item('Workspace.Bare', 'workspace'));
+		await vi.waitFor(() => expect(shown(app)).toEqual(['Workspace.Bare']));
+		expect(app.shadowRoot!.querySelector('gw-extension-slot')!.shadowRoot!.querySelector('nav')).toBeNull();
+		expect(app.shadowRoot!.querySelector('nav')).toBeNull();
 	});
 
 	it('provides the commands and the editor holder to its descendants', async () => {
 		const app = await mount(new GwAppElement());
 		const child = document.createElement('div');
-		app.shadowRoot!.querySelector('main')!.append(child);
+		appHost(app).append(child);
 		expect(consumeOnce(child, GW_COMMANDS_CONTEXT)).toBe(app.commands);
-		expect(consumeOnce(child, GW_EDITOR_CONTEXT)).toBe(app.editor);
-		expect(app.editor.current.get()).toBeUndefined();
+		expect(consumeOnce(child, GW_TEXT_INPUT_CONTEXT)).toBe(app.textInput);
+		expect(app.textInput.current.get()).toBeUndefined();
 	});
 
 	it('follows the --gw-color-scheme token, and the system without it', async () => {
@@ -110,15 +123,15 @@ describe('gw-app', () => {
 			{ type: 'command', alias: 'Cmd', name: 'Cmd', api: async () => ({ default: { execute } }) },
 			{ type: 'keybinding', alias: 'Kb', name: 'Kb', meta: { key: 'F2', command: 'Cmd' } },
 		]);
-		const main = app.shadowRoot!.querySelector('main')!;
-		main.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true }));
+		const host = appHost(app);
+		host.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true }));
 		await settle();
 		expect(execute).toHaveBeenCalledOnce();
 	});
 
 	it('offers the conditions of the core, which load on first use', async () => {
 		const app = await mount(new GwAppElement());
-		for (const alias of ['Gw.Condition.EditorFocused', 'Gw.Condition.Setting']) {
+		for (const alias of ['Gw.Condition.TextInputFocused', 'Gw.Condition.Setting']) {
 			const { default: factory } = await app.registry.get<GwConditionManifest>(alias)!.api();
 			expect(factory).toBeTypeOf('function');
 		}
@@ -136,18 +149,18 @@ describe('gw-app', () => {
 				type: 'keybinding',
 				alias: 'Kb',
 				name: 'Kb',
-				conditions: [{ alias: 'Gw.Condition.EditorFocused' }],
+				conditions: [{ alias: 'Gw.Condition.TextInputFocused' }],
 				meta: { key: 'F2', command: 'Cmd' },
 			},
 		]);
-		app.editor.current.set({
+		app.textInput.current.set({
 			text: new State(''),
 			getText: () => '',
 			element: engine,
 			editing: new State(true),
-		} as unknown as GwEditorApi);
-		const main = app.shadowRoot!.querySelector('main')!;
-		main.append(engine);
+		} as unknown as GwTextInputApi);
+		const host = appHost(app);
+		host.append(engine);
 		await settle();
 		const press = (target: HTMLElement) =>
 			target.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true }));
@@ -161,7 +174,7 @@ describe('gw-app', () => {
 		await settle();
 		execute.mockClear();
 		area.blur();
-		press(main);
+		press(host);
 		await settle();
 		expect(execute).not.toHaveBeenCalled();
 	});
@@ -169,7 +182,7 @@ describe('gw-app', () => {
 	it('runs a keybinding when nothing has the focus, with a host that can reach the contexts', async () => {
 		const app = await mount(new GwAppElement());
 		let reached: unknown;
-		const execute = vi.fn((ctx: GwHostContext) => {
+		const execute = vi.fn((ctx: GwHostArgs) => {
 			reached = ctx.consume(GW_COMMANDS_CONTEXT);
 		});
 		app.registry.registerMany([
@@ -182,7 +195,7 @@ describe('gw-app', () => {
 		expect(reached).toBe(app.commands);
 	});
 
-	it('runs a keybinding with the app as host when nothing has the focus before the first render', () => {
+	it('runs a keybinding with a host inside the app when nothing has the focus before the first render', () => {
 		const app = new GwAppElement();
 		let host: unknown;
 		app.registry.registerMany([
@@ -192,7 +205,7 @@ describe('gw-app', () => {
 				name: 'Cmd',
 				api: async () => ({
 					default: {
-						execute: (ctx: GwHostContext) => {
+						execute: (ctx: GwHostArgs) => {
 							host = ctx.host;
 						},
 					},
@@ -202,18 +215,18 @@ describe('gw-app', () => {
 		]);
 		document.body.append(app);
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
-		return vi.waitFor(() => expect(host).toBe(app)).finally(() => app.remove());
+		return vi.waitFor(() => expect(host).toBe(appHost(app))).finally(() => app.remove());
 	});
 
 	it('says in the footer which chord waits for its second key', async () => {
-		const app = await mount(new GwAppElement());
+		const app = await shell();
 		app.registry.register({
 			type: 'keybinding',
 			alias: 'Kb',
 			name: 'Kb',
 			meta: { key: 'Alt+K Alt+S', command: 'Cmd' },
 		});
-		const footer = app.shadowRoot!.querySelector('footer')!;
+		const footer = await vi.waitFor(() => layoutOf(app).querySelector('footer')!);
 		// The footer is not a live region itself: each item that says something is one.
 		expect(footer.hasAttribute('role')).toBe(false);
 		// The text is in the footer item, which the footer slot renders.
@@ -235,11 +248,11 @@ describe('gw-app', () => {
 	});
 
 	it('fills the header and the footer from registered manifests', async () => {
-		const app = await mount(new GwAppElement());
+		const app = await shell();
 		app.registry.registerMany([item('Header.One', 'headerItem'), item('Footer.One', 'footerItem', 5)]);
 		await settle();
 		const aliases = (selector: string) =>
-			[...app.shadowRoot!.querySelector(selector)!.shadowRoot!.children].map(
+			[...layoutOf(app).querySelector(selector)!.shadowRoot!.children].map(
 				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
 			);
 		expect(aliases('header .items gw-extension-slot')).toEqual(['Header.One']);
@@ -255,7 +268,7 @@ describe('gw-app', () => {
 	it('provides the keybindings to its descendants', async () => {
 		const app = await mount(new GwAppElement());
 		const child = document.createElement('div');
-		app.shadowRoot!.querySelector('main')!.append(child);
+		appHost(app).append(child);
 		expect(consumeOnce(child, GW_KEYBINDINGS_CONTEXT).pending.get()).toBeUndefined();
 	});
 
@@ -303,7 +316,7 @@ describe('gw-app', () => {
 	it('provides the settings to its descendants', async () => {
 		const app = await mount(new GwAppElement());
 		const child = document.createElement('div');
-		app.shadowRoot!.querySelector('main')!.append(child);
+		appHost(app).append(child);
 		expect(consumeOnce(child, GW_SETTINGS_CONTEXT)).toBe(app.settings);
 	});
 
@@ -395,7 +408,7 @@ describe('gw-app', () => {
 			const app = await mount(new GwAppElement());
 			app.failBoot();
 			await vi.waitFor(() =>
-				expect(app.shadowRoot!.querySelector('main [role="alert"]')?.textContent).toContain('gewrit.config.json'),
+				expect(app.shadowRoot!.querySelector('[role="alert"]')?.textContent).toContain('gewrit.config.json'),
 			);
 		});
 
@@ -409,12 +422,12 @@ describe('gw-app', () => {
 				name: 'Slow',
 				api: async () => ({ default: { onInit: () => started } }),
 			});
-			expect(app.editor.readOnly!.get()).toBe(false);
+			expect(app.textInput.readOnly!.get()).toBe(false);
 			const booted = app.boot({ packages: [], settings: {} });
-			expect(app.editor.readOnly!.get()).toBe(true);
+			expect(app.textInput.readOnly!.get()).toBe(true);
 			finish();
 			await booted;
-			expect(app.editor.readOnly!.get()).toBe(false);
+			expect(app.textInput.readOnly!.get()).toBe(false);
 		});
 
 		it('rejects a second boot', async () => {
@@ -431,5 +444,96 @@ describe('gw-app', () => {
 		const host = app.shadowRoot!.querySelector('gw-notification-host')!;
 		await host.updateComplete;
 		expect(host.shadowRoot!.querySelectorAll('.item')).toHaveLength(1);
+	});
+});
+
+describe('gw-app, when the workspace changes', () => {
+	afterEach(unmountAll);
+
+	const shell = async () => {
+		const app = await mount(new GwAppElement());
+		await app.startContexts();
+		return app;
+	};
+
+	it('runs a command with a host that stays, so that a removed button can still be one', async () => {
+		const app = await shell();
+		const button = document.createElement('button');
+		appHost(app).append(button);
+		app.registry.register({
+			type: 'command',
+			alias: 'Cmd',
+			name: 'Cmd',
+			api: async () => ({
+				default: {
+					execute: ({ host, consume }) => {
+						button.remove();
+						consume(GW_COMMANDS_CONTEXT);
+						consumeOnce(host, GW_COMMANDS_CONTEXT);
+					},
+				},
+			}),
+		});
+		expect(await app.commands.execute('Cmd', button)).toBe(true);
+	});
+
+	it('runs a command with the invoker as host before the app has rendered', async () => {
+		const app = new GwAppElement();
+		const invoker = document.createElement('button');
+		let host: unknown;
+		app.registry.register({
+			type: 'command',
+			alias: 'Cmd',
+			name: 'Cmd',
+			api: async () => ({
+				default: {
+					execute: (args) => {
+						host = args.host;
+					},
+				},
+			}),
+		});
+		await app.commands.execute('Cmd', invoker);
+		expect(host).toBe(invoker);
+	});
+
+	it('announces a status in a live region that stays', async () => {
+		const app = await shell();
+		const region = app.shadowRoot!.querySelector('[role="status"]')!;
+		app.registry.register(item('Workspace.Other', 'workspace'));
+		peek(appHost(app), { message: 'Kept' });
+		await vi.waitFor(() => expect(region.textContent!.trim()).toBe('Kept'));
+		expect(app.shadowRoot!.querySelector('[role="status"]')).toBe(region);
+	});
+});
+
+describe('gw-app, the contexts of a command', () => {
+	afterEach(unmountAll);
+
+	const LOCAL = createGwContext<string>('Test.Local');
+
+	it('are those around the element that invoked it, also for whether it is enabled', async () => {
+		const app = await mount(new GwAppElement());
+		await app.startContexts();
+		const local = provider([LOCAL, 'near']);
+		const invoker = document.createElement('button');
+		local.append(invoker);
+		appHost(app).append(local);
+		const seen: unknown[] = [];
+		app.registry.register({
+			type: 'command',
+			alias: 'Cmd',
+			name: 'Cmd',
+			api: async () => ({
+				default: {
+					isEnabled: ({ consume }) => new State(consume(LOCAL) === 'near'),
+					execute: ({ consume }) => {
+						seen.push(consume(LOCAL));
+					},
+				},
+			}),
+		});
+		expect(await app.commands.execute('Cmd', invoker)).toBe(true);
+		expect(seen).toEqual(['near']);
 	});
 });

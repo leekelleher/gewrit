@@ -7,9 +7,9 @@ import { GwStatusElement } from './status.element.ts';
 describe('gw-status', () => {
 	afterEach(unmountAll);
 
-	const region = (element: GwStatusElement) => element.shadowRoot!.querySelector('[role="status"]')!;
+	const region = (element: GwStatusElement) => element.shadowRoot!.querySelector('span')!;
 
-	it('has a live region that is empty without a manager', async () => {
+	it('is empty without a manager', async () => {
 		const bare = await mount(new GwStatusElement());
 		expect(region(bare).textContent).toBe('');
 	});

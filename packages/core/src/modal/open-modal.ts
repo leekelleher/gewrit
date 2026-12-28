@@ -24,7 +24,7 @@ export class GwModalToken<Data = undefined, Value = undefined> {
 }
 
 /** What `openModal()` sets on the modal element as `.modal`. */
-export interface GwModalContext<Value = undefined> {
+export interface GwModalHandle<Value = undefined> {
 	/** Close the modal. `value` becomes the result of `openModal()`. */
 	close(value?: Value): void;
 }
@@ -50,7 +50,7 @@ export async function openModal<Data, Value>(
 	const element = document.createElement(manifest.elementName) as HTMLElement & {
 		manifest?: GwModalManifest;
 		data?: Data;
-		modal?: GwModalContext<Value>;
+		modal?: GwModalHandle<Value>;
 	};
 	element.manifest = manifest;
 	element.data = data;

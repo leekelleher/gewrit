@@ -34,7 +34,7 @@ test('the app is an editor without the documents package', async ({ page }) => {
 	page.on('console', (message) => {
 		if (message.type() === 'error') errors.push(message.text());
 	});
-	await openApp(page, ['packages/textarea.js']);
+	await openApp(page, ['packages/text.js']);
 	await page.getByRole('textbox').fill('Just text');
 	await page.keyboard.press('F1');
 	await expect(page.getByRole('option', { name: /save document/i })).toHaveCount(0);
