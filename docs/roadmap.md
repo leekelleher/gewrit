@@ -172,6 +172,14 @@ The app was reviewed as a whole.
 
 **Exit:** the end-to-end tests cover the HTTP API (`storage-php-api`) and the editor with the server (`storage-http`). Version 0.6.0.
 
+## Phase 16: Using Gewrit on leekelleher.com — done
+
+- The blog posts of the site are edited with Gewrit, on the computer and on the live host. The whole file is text, with no content type.
+- The build uses relative URLs, so that it works from a folder of a site.
+- The site has its own settings, and scripts that install Gewrit and get the live posts back into Git.
+
+**Exit:** a post can be written on the live site, and nothing there answers without a password.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
@@ -180,16 +188,9 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 | #   | Phase                                                                                                           |
 | --- | --------------------------------------------------------------------------------------------------------------- |
-| 16  | Using Gewrit on leekelleher.com                                                                                 |
 | 17  | Media library                                                                                                   |
 | 18  | Browser storage: IndexedDB, backup, offline                                                                     |
 | 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
-
-### Phase 16: leekelleher.com
-
-- The blog posts of the site are edited with Gewrit: first on the computer, then on the live host. The whole file is text, with no content type.
-- The build uses relative URLs, so that it works from a folder of a site.
-- To do: check the host (PHP version, login, `PUT` and `DELETE`), download the live posts, and upload.
 
 ### Phase 17: media library
 
