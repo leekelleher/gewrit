@@ -256,7 +256,10 @@ export class GwFormWorkspaceElement extends LitElement {
 	}
 
 	#change(key: string, value: unknown): void {
-		this.#write(setField(this.#text, key, value));
+		const next = setField(this.#text, key, value);
+		// A change that the text cannot take: the field shows its value again.
+		if (next === this.#text) for (const editor of this._editors) this.#fill(editor);
+		else this.#write(next);
 		this.requestUpdate();
 	}
 

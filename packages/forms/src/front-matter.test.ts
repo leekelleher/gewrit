@@ -165,3 +165,39 @@ describe('setBody', () => {
 		expect(setBody('---\na: [\n---\nx', 'y')).toBe('---\na: [\n---\ny');
 	});
 });
+
+describe('text that could be read in another way', () => {
+	const FENCED = '---\nHello\n---\n';
+
+	it('keeps a body that looks like front matter as the body', () => {
+		for (const from of ['', 'a: 1'].map((yaml) => (yaml ? setField('', 'a', 1) : ''))) {
+			const once = setBody(from, FENCED);
+			expect(readFrontMatter(once)?.body).toBe(FENCED);
+			expect(readFrontMatter(setBody(once, `${FENCED}x`))?.body).toBe(`${FENCED}x`);
+		}
+		expect(setBody('', FENCED)).toBe(`---\n---\n\n${FENCED}`);
+	});
+
+	it('keeps it as the body when the last key is removed', () => {
+		const text = setField(`---\na: 1\n---\n\n${FENCED}`, 'a', undefined);
+		expect(readFrontMatter(text)).toEqual({ values: {}, raw: {}, body: FENCED });
+	});
+
+	it('keeps the anchor of a value that changes', () => {
+		const text = setField('---\na: &x foo\nb: *x\n---\n', 'a', 'bar');
+		expect(text).toBe('---\na: &x bar\nb: *x\n---\n');
+		expect(setField('---\na: &x [p]\nb: *x\n---\n', 'a', ['p', 'q'])).toContain('&x');
+	});
+
+	it('does not make a change that leaves YAML that cannot be read', () => {
+		const text = '---\na: &x foo\nb: *x\n---\n';
+		expect(setField(text, 'a', undefined)).toBe(text);
+	});
+
+	it('reads back text that ends in empty lines or spaces', () => {
+		for (const value of ['a\n\n', '\n', 'a \n', 'a\n']) {
+			const text = setField('---\nk: old\nz: 1\n---\n', 'k', value);
+			expect(readFrontMatter(text)?.values, JSON.stringify(value)).toEqual({ k: value, z: 1 });
+		}
+	});
+});

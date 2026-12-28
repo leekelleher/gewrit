@@ -248,6 +248,23 @@ describe('the form workspace', () => {
 		expect(area.selectionStart).toBe(2);
 	});
 
+	it('keeps one copy of a body that looks like front matter', async () => {
+		storage.store.get('reviews')!.set('plain', { text: 'Sand.\n', version: 1 });
+		await documentsOf(app).open('reviews', 'plain');
+		await vi.waitFor(async () => expect((await body()).value).toBe('Sand.\n'));
+		type(await body(), '---\nHello\n---\n');
+		type(await body(), '---\nHello\n---\nx');
+		expect(text()).toBe('---\n---\n\n---\nHello\n---\nx');
+	});
+
+	it('shows again a value that cannot be removed', async () => {
+		storage.store.get('reviews')!.set('anchor', { text: '---\ntitle: &t Dune\nalso: *t\n---\n\nSand.\n', version: 1 });
+		await open('anchor');
+		type(await input('title'), '');
+		expect((await input('title')).value).toBe('Dune');
+		expect(text()).toContain('title: &t Dune');
+	});
+
 	it('shows broken front matter as text, with a message, until it is repaired', async () => {
 		const broken = '---\ntitle: [\n---\nx\n';
 		storage.store.get('reviews')!.set('broken', { text: broken, version: 1 });

@@ -35,6 +35,11 @@ function split(text: string): Parts {
 
 const join = ({ open, yaml, close, gap, body }: Parts): string => open + yaml + close + gap + body;
 
+/** A body without a block that starts like one gets an empty block before it, so that it stays the body. */
+function bare(body: string, eol: string): string {
+	return split(body).open ? `---${eol}---${eol}${eol}${body}` : body;
+}
+
 /** The map of the block, or `null` for a block with no keys. `undefined` when it cannot be edited. */
 function parse(yaml: string): YAMLMap<Scalar<string>> | null | undefined {
 	const document = parseDocument(yaml);
@@ -119,6 +124,8 @@ function render(key: string, value: unknown, yaml: string, old?: Pair): string {
 			(node as Scalar).type = before.type;
 		}
 	}
+	// An alias elsewhere can name the value.
+	if (before && !isAlias(before)) (node as Scalar).anchor = (before as Scalar).anchor;
 	const map = document.createNode({}) as unknown as YAMLMap;
 	map.add(document.createPair(key, node));
 	document.contents = map as never;
@@ -127,9 +134,15 @@ function render(key: string, value: unknown, yaml: string, old?: Pair): string {
 
 /**
  * The text with `key` set to `value`, or without the key when `value` is `undefined`. Only the lines of that key
- * change. A text whose front matter cannot be read stays as it is.
+ * change. A text whose front matter cannot be read stays as it is, and so does one that the change would make unreadable,
+ * such as when another key refers to the value that is removed.
  */
 export function setField(text: string, key: string, value: unknown): string {
+	const next = change(text, key, value);
+	return parse(split(next).yaml) === undefined ? text : next;
+}
+
+function change(text: string, key: string, value: unknown): string {
 	const parts = split(text);
 	const map = parse(parts.yaml);
 	if (map === undefined) return text;
@@ -141,7 +154,7 @@ export function setField(text: string, key: string, value: unknown): string {
 		const [start, end] = range(yaml, pair);
 		const next = yaml.indexOf('\n', end);
 		const rest = yaml.slice(0, yaml.lastIndexOf('\n', start) + 1) + yaml.slice(next + 1);
-		return rest.trim() ? join({ ...parts, yaml: rest }) : parts.body;
+		return rest.trim() ? join({ ...parts, yaml: rest }) : bare(parts.body, eol);
 	}
 
 	let rendered = render(key, value, yaml, pair);
@@ -149,7 +162,9 @@ export function setField(text: string, key: string, value: unknown): string {
 		const [start, end] = range(yaml, pair);
 		// A comment after the value stays on its line, so the value has to stay on that line too.
 		const line = yaml.slice(end, yaml.indexOf('\n', end));
-		if (rendered.includes('\n') && line.includes('#') && typeof value === 'string') {
+		// A block also cannot keep empty lines or spaces at its end.
+		const trailing = typeof value === 'string' && value.includes('\n') && /\s$/.test(value);
+		if (typeof value === 'string' && (trailing || (rendered.includes('\n') && line.includes('#')))) {
 			rendered = `${key}: ${JSON.stringify(value)}`;
 		}
 		const after = yaml.slice(end);
@@ -165,7 +180,8 @@ export function setField(text: string, key: string, value: unknown): string {
 export function setBody(text: string, body: string): string {
 	const parts = split(text);
 	const next = { ...parts, body: body.replace(/\r?\n/g, parts.eol) };
-	if (parts.open && !parts.body && body) {
+	if (!parts.open) return bare(next.body, parts.eol);
+	if (!parts.body && body) {
 		if (!parts.close.endsWith('\n')) next.close += parts.eol;
 		next.gap = parts.eol;
 	}
