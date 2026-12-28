@@ -30,6 +30,12 @@ describe('gw-textarea-editor', () => {
 		expect(element.shadowRoot!.activeElement).toBe(area);
 	});
 
+	it('grows with its text where a custom property asks for it, and not otherwise', () => {
+		expect(getComputedStyle(area).fieldSizing).toBe('fixed');
+		app.style.setProperty('--gw-editor-field-sizing', 'content');
+		expect(getComputedStyle(area).fieldSizing).toBe('content');
+	});
+
 	it('labels the textarea', async () => {
 		// The terms load lazily.
 		await vi.waitFor(() => expect(area.getAttribute('aria-label')).toBe('Editor'));

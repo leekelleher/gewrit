@@ -11,6 +11,7 @@ import type {
 	GwHostContext,
 	GwConditionManifest,
 	GwLocalizationManifest,
+	GwWorkspaceManifest,
 } from '../extension-registry/manifest-types.ts';
 import { State } from '../state/state.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
@@ -45,6 +46,37 @@ describe('gw-app', () => {
 			);
 		expect(slotItems('nav gw-extension-slot')).toEqual(['Toolbar.High', 'Gw.ToolbarItem.Palette', 'Toolbar.Low']);
 		expect(slotItems('main gw-extension-slot')).toEqual(['Editor.One']);
+	});
+
+	it('shows the active workspace with the highest weight in place of the editor', async () => {
+		const app = await mount(new GwAppElement());
+		const on = new State(false);
+		app.registry.registerMany([
+			item('Editor.One', 'editor'),
+			item('Workspace.Low', 'workspace'),
+			{ ...item('Workspace.High', 'workspace', 10), conditions: [{ alias: 'Test.On' }] } as GwWorkspaceManifest,
+			{
+				type: 'condition',
+				alias: 'Test.On',
+				name: 'On',
+				api: async () => ({ default: () => on }),
+			} as GwConditionManifest,
+		]);
+		app.registry.unregister('Workspace.Low');
+		const shown = () =>
+			[...app.shadowRoot!.querySelector('main gw-extension-slot')!.shadowRoot!.children].map(
+				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
+			);
+		await vi.waitFor(() => expect(shown()).toEqual(['Editor.One']));
+		on.set(true);
+		await vi.waitFor(() => expect(shown()).toEqual(['Workspace.High']));
+		app.registry.register(item('Workspace.Low', 'workspace'));
+		await settle();
+		expect(shown()).toEqual(['Workspace.High']);
+		on.set(false);
+		await vi.waitFor(() => expect(shown()).toEqual(['Workspace.Low']));
+		app.registry.unregister('Workspace.Low');
+		await vi.waitFor(() => expect(shown()).toEqual(['Editor.One']));
 	});
 
 	it('provides the commands and the editor holder to its descendants', async () => {

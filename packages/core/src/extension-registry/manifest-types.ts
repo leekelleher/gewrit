@@ -41,6 +41,14 @@ export interface GwEditorManifest extends GwSlotItemManifest {
 }
 
 /**
+ * A way to work on a document that is more than an editor, such as a form. While one is active (see its
+ * `conditions`), the shell renders the first one (highest weight) in its main region, in place of the editor.
+ */
+export interface GwWorkspaceManifest extends GwSlotItemManifest {
+	type: 'workspace';
+}
+
+/**
  * A toolbar button. Without `elementName`, the shell renders `gw-toolbar-button`, which runs `meta.command`.
  * `meta.label` is the tooltip and the accessible name. `meta.icon` is an icon name (see `GwIconsManifest`).
  */
@@ -237,6 +245,7 @@ export interface GwManifestTypes {
 	paletteSource: GwPaletteSourceManifest;
 	setting: GwSettingManifest;
 	toolbarItem: GwToolbarItemManifest;
+	workspace: GwWorkspaceManifest;
 }
 
 export type GwAnyManifest = GwManifestTypes[keyof GwManifestTypes];

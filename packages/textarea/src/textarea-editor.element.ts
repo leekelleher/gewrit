@@ -34,6 +34,9 @@ export class GwTextareaEditorElement extends LitElement {
 			line-height: 1.5;
 			tab-size: 2;
 			scrollbar-width: thin;
+			/* Inside a workspace that sets these, the textarea grows with its text, and the workspace scrolls. */
+			field-sizing: var(--gw-editor-field-sizing, fixed);
+			min-height: var(--gw-editor-min-height, 0);
 		}
 	`;
 

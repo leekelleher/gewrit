@@ -44,6 +44,7 @@ export type {
 	GwSettingManifest,
 	GwSettingValue,
 	GwToolbarItemManifest,
+	GwWorkspaceManifest,
 } from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
 export { GW_COMMANDS_CONTEXT } from './commands/commands.ts';

@@ -2,6 +2,7 @@ import { ContextRoot } from '@lit/context';
 import { css, html, LitElement } from 'lit';
 import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts';
 import { GW_KEYBINDINGS_CONTEXT, GwKeybindingsController } from '../commands/keybindings.controller.ts';
+import { observeActive } from '../conditions/conditions.ts';
 import type { GewritConfig } from '../config/config.ts';
 import { ContextProvider } from '../context/context.ts';
 import type { GwContext } from '../context/context.ts';
@@ -9,11 +10,12 @@ import { GwEntryPointsManager } from '../entry-points/entry-points.ts';
 import { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { GW_EDITOR_CONTEXT } from '../editor/editor-context.ts';
 import type { GwEditorApi, GwEditorContext } from '../editor/editor-context.ts';
-import type { GwContextManifest, GwHostContext } from '../extension-registry/manifest-types.ts';
+import type { GwContextManifest, GwHostContext, GwWorkspaceManifest } from '../extension-registry/manifest-types.ts';
 import '../extension-slot/extension-slot.element.ts';
 import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GW_CONFIRM_MODAL } from '../modal/confirm.ts';
 import { paletteManifests } from '../palette/manifests.ts';
+import { GwObserveController } from '../observe/observe.controller.ts';
 import { loadPackages } from '../packages/load-packages.ts';
 import { showNotification } from '../notification/notify.ts';
 import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts';
@@ -29,7 +31,7 @@ new ContextRoot().attach(document.documentElement);
 
 /**
  * The app shell. It owns the registry, the commands and the overlay managers, and provides them as contexts.
- * Its regions are extension slots: a header, a toolbar, an editor and a footer. The modal and notification hosts sit on top.
+ * Its regions are extension slots: a header, a toolbar, an editor (or a workspace) and a footer. The modal and notification hosts sit on top.
  */
 export class GwAppElement extends LitElement {
 	static override properties = {
@@ -64,6 +66,12 @@ export class GwAppElement extends LitElement {
 	/** Runs the `entryPoint` extensions. The boot code starts it, after the packages registered. */
 	readonly entryPoints = new GwEntryPointsManager(this.registry, this.#context, (manifest, error) =>
 		this.#reportFailure('entry point', manifest, error),
+	);
+
+	/** While a workspace is active, it takes the place of the editor. */
+	readonly #workspaces = new GwObserveController<readonly GwWorkspaceManifest[]>(
+		this,
+		observeActive<GwWorkspaceManifest>(this.registry, 'workspace', this.#context),
 	);
 
 	static override styles = css`
@@ -313,7 +321,10 @@ export class GwAppElement extends LitElement {
 					${
 						this._failed
 							? html`<p role="alert">${this.#localize.term('gw_boot_failed')}</p>`
-							: html`<gw-extension-slot type="editor" single></gw-extension-slot>`
+							: html`<gw-extension-slot
+									type=${this.#workspaces.value?.length ? 'workspace' : 'editor'}
+									single
+								></gw-extension-slot>`
 					}
 				</div>
 			</main>
