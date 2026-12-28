@@ -69,10 +69,8 @@ export class GwAppElement extends LitElement {
 	);
 
 	/** While a workspace is active, it takes the place of the editor. */
-	readonly #workspaces = new GwObserveController<readonly GwWorkspaceManifest[]>(
-		this,
-		observeActive<GwWorkspaceManifest>(this.registry, 'workspace', this.#context),
-	);
+	readonly #workspaces = new GwObserveController<readonly GwWorkspaceManifest[]>(this);
+	#watchingWorkspaces = false;
 
 	static override styles = css`
 		:host {
@@ -243,6 +241,14 @@ export class GwAppElement extends LitElement {
 
 	/** Create the contexts of the registered `context` extensions. The boot does this. */
 	async startContexts(): Promise<void> {
+		await this.#createContexts();
+		// Only now: a condition of a workspace may read a context.
+		if (this.#watchingWorkspaces) return;
+		this.#watchingWorkspaces = true;
+		this.#workspaces.observe(observeActive<GwWorkspaceManifest>(this.registry, 'workspace', this.#context));
+	}
+
+	async #createContexts(): Promise<void> {
 		for (const manifest of this.registry.byType('context').get()) {
 			if (this.#contexts.has(manifest)) continue;
 			this.#contexts.add(manifest);

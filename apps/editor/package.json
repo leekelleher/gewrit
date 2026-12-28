@@ -6,6 +6,7 @@
 	"dependencies": {
 		"@gewrit/core": "*",
 		"@gewrit/documents": "*",
+		"@gewrit/forms": "*",
 		"@gewrit/markdown": "*",
 		"@gewrit/storage-local": "*",
 		"@gewrit/textarea": "*",

@@ -5,6 +5,7 @@
 		"packages/theme.js",
 		"packages/storage-local.js",
 		"packages/documents.js",
+		"packages/forms.js",
 		"packages/utilities.js"
 	],
 	"settings": {

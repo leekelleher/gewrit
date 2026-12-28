@@ -45,8 +45,9 @@ export default tseslint.config(
 		files: ['packages/*/src/**/*.test.ts'],
 		ignores: ['packages/core/**', 'packages/test-utils/**'],
 		rules: restrictImports({
-			regex: '^@gewrit/(?!(core|documents|test-utils|textarea/extension)$)',
-			message: 'A test imports the shared modules, @gewrit/test-utils and @gewrit/textarea/extension only.',
+			regex: '^@gewrit/(?!(core|documents|documents/extension|test-utils|textarea/extension)$)',
+			message:
+				'A test imports the shared modules, @gewrit/test-utils and the extensions of documents and textarea only.',
 		}),
 	},
 );

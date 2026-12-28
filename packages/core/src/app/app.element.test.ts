@@ -63,6 +63,13 @@ describe('gw-app', () => {
 			} as GwConditionManifest,
 		]);
 		app.registry.unregister('Workspace.Low');
+		// A condition may read a context, so workspaces count from when the contexts exist.
+		await settle();
+		on.set(true);
+		await settle();
+		expect(app.shadowRoot!.querySelector('main gw-extension-slot')!.getAttribute('type')).not.toBe('workspace');
+		on.set(false);
+		await app.startContexts();
 		const shown = () =>
 			[...app.shadowRoot!.querySelector('main gw-extension-slot')!.shadowRoot!.children].map(
 				(el) => (el as HTMLElement & { manifest: GwElementManifest }).manifest.alias,
