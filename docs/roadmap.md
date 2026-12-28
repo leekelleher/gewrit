@@ -144,19 +144,62 @@ The app was reviewed as a whole.
 
 Each phase gets its own planning session when it starts.
 
-| #   | Phase                                                                                                                                              |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 13  | A front matter editor, media upload, custom schemas. Front matter returns in a package of its own, with the template and the filename made from it |
-| 14  | A PHP server package: a `storageProvider` package and its PHP server                                                                               |
-| 15  | Using Gewrit on leekelleher.com                                                                                                                    |
-| 16  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel                                            |
+The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phase 14.
+
+| #   | Phase                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------- |
+| 13  | Monorepo                                                                                                |
+| 14  | Workspace: content types and forms                                                                      |
+| 15  | PHP storage server, and copies                                                                          |
+| 16  | Media library                                                                                           |
+| 17  | Using Gewrit on leekelleher.com                                                                         |
+| 18  | Browser storage: IndexedDB, backup, offline                                                             |
+| 19  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
+
+### Phase 13: monorepo
+
+- npm workspaces: `apps/` for the editor and the PHP servers, `packages/` for the extension packages. Supersedes ADR 13.
+- The build, import map, lint borders, test paths and docs move with it. No behaviour changes.
+- Separate repositories may come later, so each PHP app must stand alone.
+
+### Phase 14: workspace
+
+A document stays one text: YAML front matter for the fields, with an optional body. The storage contract does not change.
+
+- New type `contentType`: a collection, its fields, whether it has a body, and an optional filename pattern. Each field names a property editor and holds its settings inline. There are no data types.
+- New type `propertyEditor`. Built in: text, multi-line text, number, date, yes/no, choice list, tags, rating. Repeated groups are left out.
+- A collection without a content type opens in the plain textarea, as now.
+- Two contracts: `GW_EDITOR_CONTEXT` means the focused input, and the document manager gets a contract of its own for the content of the document. Today it reads the active editor as the whole text.
+- The form changes only the keys that the user edited. Other keys, comments and order stay. Broken YAML opens as plain text with a message. This needs a YAML library, loaded only with a form.
+- "Edit as text" and "Edit as form" in the palette.
+- The filename pattern fills the filename box of the first save, and the user can change it.
+- Test cases: a blog post, a jigsaw puzzle, a movie review.
+
+### Phase 15: PHP storage server, and copies
+
+- One PHP app with one HTTP API and a store interface: Markdown files and SQLite. Paths, credentials and the file extension are in the server's config.
+- A `storage-php` package registers one provider for each store that the site names.
+- Main plus copies: the provider with the highest weight is the main one. After a save or delete, the document manager repeats it on the others, one way. A failed copy shows a message and does not block. It stays old until the next save, and every copy needs the same collections.
+- Login is left to the web server (HTTP Basic or a login proxy), and the server refuses to run unprotected unless its config allows it. **To revisit soon:** a login in the app may be needed.
+
+### Phase 16: media library
+
+- A separate PHP app with a JSON API: list, upload, delete. No code editing and no default login. It uses the login of Phase 15.
+- It uses a small library or PHP's own functions. Candidate: [bulletproof](https://github.com/samayo/bulletproof) (MIT). Check that it is maintained first. Considered: [class.upload.php](https://github.com/verot/class.upload.php) (GPL-2.0), [chunkcrate](https://github.com/gaupalawes/chunkcrate) (a full file manager with a code editor).
+- A Gewrit package has the picker modal, paste and drop in the editor, and a media property editor.
+
+### Phase 18: browser storage
+
+- `storage-local` moves its documents to IndexedDB, and copies the old ones over once. Drafts stay in `localStorage`, because they are written while the page closes.
+- Backup and import of all documents, from the palette.
+- Offline use and install: a service worker, a web app manifest and `navigator.storage.persist()`.
 
 ## Later (to assess)
 
 - A settings screen that renders the `setting` manifests.
 - A pass over the `gw-command-palette` element and the footer by hand with a screen reader (NVDA or Narrator). The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).
-- Backup and import of all documents, from the palette. `storage-local` keeps them in one browser only, so clearing the site data loses them.
-- Offline use and install: a service worker, a web app manifest and `navigator.storage.persist()`.
 - Fewer concepts: `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
 - The size of the documentation.
-- A workspace with several inputs, such as a form. `GW_EDITOR_CONTEXT` then means the focused input, and the document manager needs a contract of its own for the content of the document: today it reads the active editor as the whole text.
+- A MySQL/MariaDB store for the PHP server.
+- Repeated groups of fields in a content type.
+- Separate repositories for the PHP apps.
