@@ -62,18 +62,30 @@ async function request<T>(setting: string, params: Record<string, string>, init?
 	);
 }
 
+/** An answer that must have a version: without one, the next save would be sent as a create. */
+async function versioned<T extends { version: string }>(answer: Promise<T>): Promise<T> {
+	const body = await answer;
+	const version: unknown = (body as T | null)?.version;
+	if (typeof version !== 'string' || version === '') {
+		throw new GwStorageError('failed', 'The server sent no version.');
+	}
+	return body;
+}
+
 const api = (url: string): GwStorageProviderApi => {
 	const put = (collection: string, id: string, body: { text: string; version?: string }) =>
-		request<{ version: string }>(
-			url,
-			{ collection, id },
-			{ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+		versioned(
+			request<{ version: string }>(
+				url,
+				{ collection, id },
+				{ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+			),
 		);
 
 	return {
 		collections: () => request<GwCollection[]>(url, {}),
 		list: (collection) => request<GwDocumentSummary[]>(url, { collection }),
-		read: (collection, id) => request<GwStoredDocument>(url, { collection, id }),
+		read: (collection, id) => versioned(request<GwStoredDocument>(url, { collection, id })),
 		create: (collection, id, text) => put(collection, id, { text }),
 		save: (collection, id, text, version) => put(collection, id, { text, version }),
 		delete: (collection, id, version) => request<void>(url, { collection, id, version }, { method: 'DELETE' }),

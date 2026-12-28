@@ -97,6 +97,16 @@ describe('storage-http', () => {
 		await expect(api.list('blog')).rejects.toMatchObject({ kind: 'failed', message: 'The server answered 502.' });
 	});
 
+	it('rejects a read, a create and a save that get no version', async () => {
+		for (const body of [{}, null, { version: 1 }, { version: '' }]) {
+			server(200, body);
+			for (const call of [api.read('blog', 'a'), api.create('blog', 'a', 'x'), api.save('blog', 'a', 'x', 'v')]) {
+				await expect(call).rejects.toMatchObject({ kind: 'failed', message: 'The server sent no version.' });
+			}
+			vi.restoreAllMocks();
+		}
+	});
+
 	it('rejects with failed when there is no network', async () => {
 		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
 		await expect(api.collections()).rejects.toMatchObject({ kind: 'failed', message: 'The server cannot be reached.' });

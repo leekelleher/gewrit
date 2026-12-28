@@ -38,7 +38,7 @@ An answer that is not JSON, such as an error page or a login page, is shown as `
 ### Ids, versions and text
 
 - A collection id and a document id use letters, digits, dot, underscore and hyphen, and start with a letter or digit. Check them before they reach a file system or a database.
-- A version is any text of the server's choice. It must change when the document changes. The version `*` in a save or a delete skips the check.
+- A version is any text of the server's choice. It must change when the document changes, and every read, create and save answers with one. The version `*` in a save or a delete skips the check.
 - Text is UTF-8. Send line ends as LF, or a document shows as changed when it is opened.
 
 ## What the server must do
