@@ -90,6 +90,12 @@ describe('the documents source', () => {
 		expect(list.filter((row) => row.detail === 'notes/scratch')).toHaveLength(1);
 	});
 
+	it('names a new text by the first line that says something, not by the front matter rule', async () => {
+		writeDraft('gewrit:draft:new:x', { text: '---\ntitle: Winter\n---\n', time: 1 });
+		const unsaved = (await rows()).filter((row) => row.group === '#doc_unsaved_group');
+		expect(unsaved.map((row) => row.label)).toEqual(['title: Winter']);
+	});
+
 	it('leaves the open document out of that group', async () => {
 		await documentsOf(app).open('notes', 'scratch');
 		editor.setText('changed');

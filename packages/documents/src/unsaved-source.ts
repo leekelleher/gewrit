@@ -4,12 +4,12 @@ import { documentRow, sameDocument } from './document-row.ts';
 import { listDrafts } from './drafts.ts';
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 
-/** The first line of a text that says something, without the marks of a Markdown heading. */
+/** The first line of a text that says something, without the marks of a Markdown heading or a front matter fence. */
 const firstLine = (text: string): string | undefined =>
 	text
 		.split('\n')
 		.map((line) => line.replace(/^[#\s]+/, '').trim())
-		.find((line) => line !== '');
+		.find((line) => line !== '' && line !== '---');
 
 /**
  * The documents with unsaved text, and the new texts, for the command palette. The open document is not listed. The

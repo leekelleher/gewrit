@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
 import { extensions as textarea } from '@gewrit/textarea/extension';
+import { newDocument } from './commands.ts';
 import { listDrafts } from './drafts.ts';
 import { extensions as documents } from './extension.ts';
 
@@ -50,6 +51,42 @@ const statuses = () => app.notifications.statuses.get().map((entry) => entry.dat
 
 const serverDocument = (collection: string, id: string) => storage.store.get(collection)!.get(id);
 
+describe('commands with a view and no focused editor', () => {
+	const view = (suggestId?: () => string) => ({
+		element: document.createElement('div'),
+		focus: vi.fn(),
+		setText: vi.fn(),
+		...(suggestId ? { suggestId } : {}),
+	});
+
+	it('saves, and starts a new document in the same collection', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		const shown = view();
+		documentsOf(app).attach(shown);
+		app.editor.current.set(undefined);
+		documentsOf(app).edit('Changed');
+		await app.commands.execute('Gw.Command.Document.Save', app.renderRoot.querySelector('main')!);
+		expect(serverDocument('notes', 'scratch')!.text).toBe('Changed');
+		await app.commands.execute('Gw.Command.Document.New', app.renderRoot.querySelector('main')!);
+		expect(documentsOf(app).state.get().collection).toBe('notes');
+		expect(shown.focus).toHaveBeenCalled();
+	});
+
+	it('do nothing when nothing shows the document, also when called directly', async () => {
+		app.editor.current.set(undefined);
+		const state = documentsOf(app).state.get();
+		await newDocument.execute({ host: app, consume: () => documentsOf(app) as never });
+		expect(documentsOf(app).state.get()).toBe(state);
+	});
+
+	it('does not take over a collection that the view has fixed', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		documentsOf(app).attach(view(() => ''));
+		await app.commands.execute('Gw.Command.Document.New', app.renderRoot.querySelector('main')!);
+		expect(documentsOf(app).state.get().collection).toBeUndefined();
+	});
+});
+
 describe('New', () => {
 	it('starts an empty document, with the focus in the editor', async () => {
 		await documentsOf(app).open('notes', 'scratch');
@@ -77,7 +114,7 @@ describe('New', () => {
 	it('does nothing without an editor', async () => {
 		app.editor.current.set(undefined);
 		const state = documentsOf(app).state.get();
-		await app.commands.execute('Gw.Command.Document.New', app);
+		await app.commands.execute('Gw.Command.Document.New', app.renderRoot.querySelector('main')!);
 		expect(documentsOf(app).state.get()).toBe(state);
 	});
 });
@@ -258,7 +295,7 @@ describe('Save', () => {
 
 	it('does nothing without an editor', async () => {
 		app.editor.current.set(undefined);
-		await app.commands.execute('Gw.Command.Document.Save', app);
+		await app.commands.execute('Gw.Command.Document.Save', app.renderRoot.querySelector('main')!);
 		expect(toasts()).toHaveLength(0);
 	});
 

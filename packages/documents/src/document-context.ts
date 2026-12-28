@@ -10,8 +10,8 @@ const create: GwContextFactory = (ctx) => {
 	const manager = new GwDocumentManager(
 		ctx,
 		(key) => localize.term(key),
-		// From the editor: an element cannot read the contexts that it provides itself, and the host is the app.
-		(editor) => peek(editor.element, { message: '#doc_deleted_elsewhere' }),
+		// From the view: an element cannot read the contexts that it provides itself, and the host is the app.
+		(view) => peek(view.element, { message: '#doc_deleted_elsewhere' }),
 	);
 	manager.start();
 	return { context: GW_DOCUMENT_CONTEXT, value: manager, stop: () => manager.stop() };

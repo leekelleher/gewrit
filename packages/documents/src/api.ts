@@ -4,6 +4,7 @@ import type { GwStorageProviderManifest } from './storage.ts';
 
 export { GW_DOCUMENT_CONTEXT, GwDocumentManager } from './document-manager.ts';
 export type { GwDocumentState } from './document-manager.ts';
+export type { GwDocumentView } from './view.ts';
 export { GW_ANY_VERSION, GwStorageError, isDocumentId } from './storage.ts';
 export type {
 	GwCollection,

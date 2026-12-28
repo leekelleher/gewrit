@@ -15,8 +15,8 @@ const PALETTE_MODAL = new GwModalToken<{ query: string }, GwPaletteRow>('Gw.Moda
 /**
  * Open the palette in the mode that starts with `prefix` (`>` is the commands, an empty text the sources without a
  * prefix), and run the row the user chooses. The palette is already open: the same mode closes it, and another mode
- * switches to that one. The focus goes to the editor afterwards, whether the user chose a row or not: a closed dialog
- * does not give the focus back.
+ * switches to that one. The focus goes to the editor (or else to the host) afterwards, whether the user chose a row or
+ * not: a closed dialog does not give the focus back.
  */
 export async function openPalette(ctx: GwHostContext, prefix: string): Promise<void> {
 	const open = findModal(ctx.host, PALETTE_MODAL.alias);
@@ -29,7 +29,8 @@ export async function openPalette(ctx: GwHostContext, prefix: string): Promise<v
 	// The palette is gone when the row runs, so the row runs with the host of the command.
 	const row = await openModal(ctx.host, PALETTE_MODAL, { query: prefix });
 	await row?.run(ctx);
-	ctx.consume(GW_EDITOR_CONTEXT).current.get()?.focus();
+	// Without an editor, such as in a date field, it goes back to where the command came from.
+	(ctx.consume(GW_EDITOR_CONTEXT).current.get() ?? ctx.host).focus();
 }
 
 /** The palette with a `>`: the commands. */

@@ -539,6 +539,17 @@ describe('the sources without a prefix', () => {
 });
 
 describe('the focus', () => {
+	it('goes back to where the command came from when there is no editor', async () => {
+		app.editor.current.set(undefined);
+		const input = document.createElement('input');
+		app.shadowRoot!.querySelector('main')!.append(input);
+		const done = app.commands.execute(OPEN_FILE, input);
+		await palette_();
+		openPalettes()[0]!.close();
+		await done;
+		expect(app.shadowRoot!.activeElement).toBe(input);
+	});
+
 	it('does not make the list a tab stop', async () => {
 		run(COMMANDS);
 		const element = await palette_();

@@ -1,23 +1,38 @@
-import { confirm, editorCommand, isModalOpen, openModal, openPalette, peek } from '@gewrit/core';
-import type { GwCommandApi } from '@gewrit/core';
+import { confirm, isModalOpen, openModal, openPalette, peek, select } from '@gewrit/core';
+import type { GwCommandApi, GwHostContext } from '@gewrit/core';
 import { report, startNewDocument } from './actions.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 import type { SaveAsData } from './tokens.ts';
 import { GW_DOCUMENT_CONTEXT, GwStorageError } from '@gewrit/documents';
 import type { GwDocumentManager } from '@gewrit/documents';
 
+/**
+ * A command that works on the open document. It is enabled while something shows the document: an editor, or a view
+ * without a focused input. `editorCommand` would not do: it needs the input.
+ */
+function documentCommand(
+	run: (documents: GwDocumentManager, ctx: GwHostContext) => void | Promise<void>,
+): GwCommandApi {
+	return {
+		execute(ctx) {
+			const documents = ctx.consume(GW_DOCUMENT_CONTEXT);
+			return documents.view.get() ? run(documents, ctx) : undefined;
+		},
+		isEnabled: ({ consume }) => select(consume(GW_DOCUMENT_CONTEXT).view, (view) => view !== undefined),
+	};
+}
+
 /** Start an empty document. What was not saved stays as a draft. */
-export const newDocument = editorCommand((editor, { host, consume }) => {
+export const newDocument = documentCommand((documents, { host }) => {
 	try {
-		startNewDocument(consume(GW_DOCUMENT_CONTEXT), editor);
+		startNewDocument(documents);
 	} catch (error) {
 		report(host, error);
 	}
 });
 
 /** Go back to the saved text, after the user confirms: the changes are then gone for good. */
-export const discard = editorCommand(async (editor, { host, consume }) => {
-	const documents = consume(GW_DOCUMENT_CONTEXT);
+export const discard = documentCommand(async (documents, { host }) => {
 	const asked = documents.key;
 	const confirmed = await confirm(host, {
 		headline: '#doc_discard_headline',
@@ -32,7 +47,7 @@ export const discard = editorCommand(async (editor, { host, consume }) => {
 	} catch (error) {
 		report(host, error);
 	}
-	editor.focus();
+	documents.view.get()?.focus();
 });
 
 /** The documents that are being saved. A second Save would start from the same version, and fail. */
@@ -42,10 +57,9 @@ const saving = new WeakSet<GwDocumentManager>();
  * Save the document. For a new one, the user is asked for a collection and a filename. A document that changed on the
  * server since it was read asks what to do.
  */
-export const save = editorCommand(async (_editor, { host, consume }) => {
+export const save = documentCommand(async (documents, { host }) => {
 	// A dialog that is open has its own Save. Do not stack another one.
 	if (isModalOpen(host)) return;
-	const documents = consume(GW_DOCUMENT_CONTEXT);
 	if (saving.has(documents)) return;
 	const { id } = documents.state.get();
 
@@ -109,8 +123,7 @@ async function saveNew(host: HTMLElement, documents: GwDocumentManager): Promise
  * nothing changes: a conflict is one too, so a document that changed on the server stays. The command is only there
  * while a saved document is open.
  */
-export const deleteDocument = editorCommand(async (editor, { host, consume }) => {
-	const documents = consume(GW_DOCUMENT_CONTEXT);
+export const deleteDocument = documentCommand(async (documents, { host }) => {
 	const asked = documents.key;
 	const confirmed = await confirm(host, {
 		headline: '#doc_delete_headline',
@@ -126,7 +139,7 @@ export const deleteDocument = editorCommand(async (editor, { host, consume }) =>
 		report(host, error);
 		return;
 	}
-	startNewDocument(documents, editor);
+	startNewDocument(documents);
 	peek(host, { message: '#doc_deleted', color: 'positive' });
 });
 

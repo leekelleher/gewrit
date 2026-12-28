@@ -197,10 +197,11 @@ describe('GwDocumentManager', () => {
 			await manager.open('blog', 'a');
 			const other = fakeEditor('Something else');
 			holder.current.set(other);
-			expect(manager.dirty.get()).toBe(true);
+			expect(other.getText()).toBe('Text of a');
 			editor.setText('ignored: not the active editor any more');
-			other.setText('Text of a');
 			expect(manager.dirty.get()).toBe(false);
+			other.setText('Changed');
+			expect(manager.dirty.get()).toBe(true);
 			holder.current.set(undefined);
 			expect(manager.dirty.get()).toBe(false);
 		});

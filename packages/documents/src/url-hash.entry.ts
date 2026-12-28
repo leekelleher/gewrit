@@ -1,4 +1,3 @@
-import { GW_EDITOR_CONTEXT } from '@gewrit/core';
 import type { GwEntryPointApi, Unsubscribe } from '@gewrit/core';
 import { report, sayRestored, startNewDocument } from './actions.ts';
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
@@ -43,7 +42,6 @@ const urlOf = (state: GwDocumentState): string => `${location.pathname}${locatio
 const entry: GwEntryPointApi = {
 	onInit({ consume }) {
 		const documents = consume(GW_DOCUMENT_CONTEXT);
-		const editors = consume(GW_EDITOR_CONTEXT);
 		const stops: Unsubscribe[] = [];
 		let stopped = false;
 
@@ -51,29 +49,29 @@ const entry: GwEntryPointApi = {
 
 		// A change of the hash, by Back, Forward, a link or the address bar.
 		const follow = async (): Promise<void> => {
-			const editor = editors.current.get();
+			const view = documents.view.get();
 			const target = parseHash(location.hash);
-			if (!editor || matches(target, documents.state.get())) return;
-			// A message and a question need an element inside the app. The engine is one.
-			const host = editor.element;
+			if (!view || matches(target, documents.state.get())) return;
+			// A message and a question need an element inside the app. The view has one.
+			const host = view.element;
 			if (target.kind === 'invalid') return restore();
 			try {
 				if (target.kind === 'open') {
 					if (await documents.open(target.collection, target.id)) sayRestored(host);
 				} else if (documents.resume()) sayRestored(host);
-				else startNewDocument(documents, editor);
+				else startNewDocument(documents);
 			} catch (error) {
 				report(host, error);
 				restore();
 			}
 		};
 
-		// The first document waits for the engine: there is nowhere to put the text before.
+		// The first document waits for a view: there is nowhere to show the text before.
 		const start = async (): Promise<void> => {
-			if (!editors.current.get()) {
+			if (!documents.view.get()) {
 				await new Promise<void>((resolve) => {
-					// The first change is to an engine: the holder starts empty.
-					const stop = editors.current.subscribe(
+					// The first change is to a view: there is none yet.
+					const stop = documents.view.subscribe(
 						() => {
 							stop();
 							resolve();
@@ -87,9 +85,9 @@ const entry: GwEntryPointApi = {
 			try {
 				const restored =
 					target.kind === 'open' ? await documents.open(target.collection, target.id) : documents.resume();
-				if (restored) sayRestored(editors.current.get()!.element);
+				if (restored) sayRestored(documents.view.get()!.element);
 			} catch (error) {
-				report(editors.current.get()!.element, error);
+				report(documents.view.get()!.element, error);
 			}
 			if (stopped) return;
 			// A hash that did not open, or that makes no sense, must not stay in the URL.

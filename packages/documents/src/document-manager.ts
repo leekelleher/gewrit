@@ -1,15 +1,10 @@
 import { createGwContext, GW_EDITOR_CONTEXT, GW_EXTENSION_REGISTRY_CONTEXT, State } from '@gewrit/core';
-import type {
-	GwEditorApi,
-	GwEditorContext,
-	GwExtensionRegistry,
-	GwHostContext,
-	Observable,
-	Unsubscribe,
-} from '@gewrit/core';
+import type { GwEditorContext, GwExtensionRegistry, GwHostContext, Observable, Unsubscribe } from '@gewrit/core';
 import { documentKey, listDrafts, newKey, readDraft, removeDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
 import { TAB_CHANNEL } from './tabs.ts';
+import { editorView } from './view.ts';
+import type { GwDocumentView } from './view.ts';
 import type { TabMessage } from './tabs.ts';
 import type { GwCollection, GwDocumentSummary, GwStorageProviderApi } from './storage.ts';
 
@@ -27,14 +22,16 @@ export interface GwDocumentState {
 	id?: string;
 	/** The version of the saved document, as the storage provider gave it. */
 	version?: string;
-	/** The text as it was last read or saved. The document is dirty when the editor text differs. */
+	/** The text as it was last read or saved. The document is dirty when the text differs. */
 	baseline: string;
 }
 
 /**
- * Knows which document is in the editor, whether it has unsaved changes, and loads and saves it through the
- * `storageProvider` extension with the highest weight. It has no UI: it never asks the user anything.
- * Its methods reject with a `GwStorageError` when the storage fails (or with an `Error` when there is no editor).
+ * Knows which document is open, holds its text, knows whether it has unsaved changes, and loads and saves it through
+ * the `storageProvider` extension with the highest weight. It has no UI: it never asks the user anything.
+ * Its methods reject with a `GwStorageError` when the storage fails (or with an `Error` when there is no view).
+ *
+ * The text is shown by a view: the one that was attached last, or else the active editor.
  *
  * While the app is connected, it keeps `document.title` current (a `●` marks unsaved changes), and keeps a draft of
  * them (see `drafts.ts`). The browser is asked to confirm before the page closes only when a draft could not be written.
@@ -45,6 +42,13 @@ export class GwDocumentManager {
 	readonly #apis = new Map<string, Promise<GwStorageProviderApi>>();
 	readonly #state = new State<GwDocumentState>({ baseline: '' });
 	readonly #dirty = new State(false);
+	readonly #text = new State('');
+	readonly #view = new State<GwDocumentView | undefined>(undefined);
+	readonly #loaded = new State(0);
+	/** The view that a workspace attached. Without one, the active editor is the view. */
+	#attached?: GwDocumentView;
+	/** Stops following the editor that is the view. */
+	#unbind?: Unsubscribe;
 	readonly #term: (key: string) => string;
 	readonly #ctx: GwHostContext;
 	#stop?: Unsubscribe;
@@ -56,16 +60,16 @@ export class GwDocumentManager {
 	#unwritten = false;
 	/** Was the text typed here since it was last loaded, saved or taken from another tab? Then it is the newer one. */
 	#edited = false;
-	/** Counts what was put in the editor, so that a slow read does not replace a newer choice. */
+	/** Counts what was chosen, so that a slow read does not replace a newer choice. */
 	#request = 0;
 	#channel?: BroadcastChannel;
-	readonly #onDeletedElsewhere: (editor: GwEditorApi) => void;
+	readonly #onDeletedElsewhere: (view: GwDocumentView) => void;
 
 	/**
 	 * `ctx` gives the registry and the editor, and it is what a storage provider gets. `term` gives the text of a
 	 * localization term, for the page title. `onDeletedElsewhere` is called when another tab deleted the open document.
 	 */
-	constructor(ctx: GwHostContext, term: (key: string) => string, onDeletedElsewhere: (editor: GwEditorApi) => void) {
+	constructor(ctx: GwHostContext, term: (key: string) => string, onDeletedElsewhere: (view: GwDocumentView) => void) {
 		this.#onDeletedElsewhere = onDeletedElsewhere;
 		this.#registry = ctx.consume(GW_EXTENSION_REGISTRY_CONTEXT);
 		this.#editor = ctx.consume(GW_EDITOR_CONTEXT);
@@ -83,15 +87,50 @@ export class GwDocumentManager {
 		return this.#dirty;
 	}
 
+	/** The text of the document. */
+	get text(): Observable<string> {
+		return this.#text;
+	}
+
+	/** What shows the text. `undefined` while nothing does. */
+	get view(): Observable<GwDocumentView | undefined> {
+		return this.#view;
+	}
+
+	/** Changes each time another text is put in place: by `open()`, `newDocument()` or `resume()`, and not by a save. */
+	get loaded(): Observable<number> {
+		return this.#loaded;
+	}
+
+	/** The user changed the text in the view. */
+	edit(text: string): void {
+		if (text === this.#text.get()) return;
+		this.#text.set(text);
+		this.#touched = true;
+		this.#edited = true;
+		clearTimeout(this.#timer);
+		this.#timer = setTimeout(() => this.#flush(), DRAFT_DELAY);
+	}
+
+	/** Show the text in `view`, until the returned function is called or another view is attached. */
+	attach(view: GwDocumentView): () => void {
+		this.#attached = view;
+		view.setText(this.#text.get());
+		this.#connect();
+		return () => {
+			if (this.#attached !== view) return;
+			this.#attached = undefined;
+			this.#connect();
+		};
+	}
+
 	/** Follow the editor, and keep the page title, the drafts and the unload guard current. The context factory calls it. */
 	start(): void {
 		if (this.#stop) return;
 		const siteTitle = document.title;
-		let stopText: Unsubscribe | undefined;
 
 		const recompute = (): void => {
-			const editor = this.#editor.current.get();
-			this.#dirty.set(editor !== undefined && editor.getText() !== this.#state.get().baseline);
+			this.#dirty.set(this.#view.get() !== undefined && this.#text.get() !== this.#state.get().baseline);
 		};
 		const updateTitle = (): void => {
 			const { id } = this.#state.get();
@@ -99,13 +138,6 @@ export class GwDocumentManager {
 			const name = id ?? (dirty ? this.#term('doc_new') : undefined);
 			const title = `${dirty ? '● ' : ''}${name ? `${name} — ` : ''}${siteTitle}`;
 			if (document.title !== title) document.title = title;
-		};
-		const changed = (): void => {
-			recompute();
-			this.#touched = true;
-			this.#edited = true;
-			clearTimeout(this.#timer);
-			this.#timer = setTimeout(() => this.#flush(), DRAFT_DELAY);
 		};
 		const flush = (): void => this.#flush();
 		const guard = (event: BeforeUnloadEvent): void => {
@@ -115,13 +147,9 @@ export class GwDocumentManager {
 
 		const stops = [
 			this.#state.subscribe(recompute),
-			this.#editor.current.subscribe((editor) => {
-				stopText?.();
-				stopText = editor?.text.subscribe(changed, { immediate: false });
-				// What was typed before this is not saved either.
-				if (editor && editor.getText() !== '' && editor.getText() !== this.#state.get().baseline) changed();
-				else recompute();
-			}),
+			this.#text.subscribe(recompute),
+			this.#view.subscribe(recompute),
+			this.#editor.current.subscribe(() => this.#connect()),
 			this.#state.subscribe(updateTitle),
 			this.#dirty.subscribe(updateTitle),
 		];
@@ -134,7 +162,8 @@ export class GwDocumentManager {
 			this.#flush();
 			this.#channel?.close();
 			this.#channel = undefined;
-			stopText?.();
+			this.#unbind?.();
+			this.#unbind = undefined;
 			for (const stop of stops) stop();
 			window.removeEventListener('beforeunload', guard);
 			window.removeEventListener('pagehide', flush);
@@ -162,6 +191,20 @@ export class GwDocumentManager {
 	/** The documents of a collection, newest first. */
 	async list(collection: string): Promise<GwDocumentSummary[]> {
 		return (await this.#provider()).list(collection);
+	}
+
+	/** Make the attached view, or else the active editor, show the text. */
+	#connect(): void {
+		this.#unbind?.();
+		this.#unbind = undefined;
+		if (this.#attached) return this.#view.set(this.#attached);
+		const editor = this.#editor.current.get();
+		if (!editor) return this.#view.set(undefined);
+		// What was typed in the engine before it was followed is the text, and is not saved either.
+		if (this.#text.get() === '') this.edit(editor.getText());
+		else if (editor.getText() !== this.#text.get()) editor.setText(this.#text.get());
+		this.#unbind = editor.text.subscribe((text) => this.edit(text), { immediate: false });
+		this.#view.set(editorView(editor));
 	}
 
 	/**
@@ -202,7 +245,7 @@ export class GwDocumentManager {
 
 	/** Start a new document that is not saved yet, with `text` in the editor. */
 	newDocument(collection?: string, text = ''): void {
-		this.#requireEditor();
+		this.#requireView();
 		this.#keep();
 		this.#request++;
 		this.#newKey = newKey();
@@ -215,13 +258,13 @@ export class GwDocumentManager {
 	 * tab that had none) the one that changed last. A text that was typed already stays. Resolves to true when it did.
 	 */
 	resume(key?: string): boolean {
-		const editor = this.#requireEditor();
+		this.#requireView();
 		if (key === this.key) return false;
 		const own = key ?? sessionStorage.getItem(TAB_KEY) ?? listDrafts().find((draft) => !draft.ref)?.key;
 		const draft = own === undefined ? undefined : readDraft(own);
 		if (!draft) return false;
 		// A new text that is being typed is not replaced.
-		if (key === undefined && this.#state.get().id === undefined && editor.getText() !== '') return false;
+		if (key === undefined && this.#state.get().id === undefined && this.#text.get() !== '') return false;
 		this.#keep();
 		this.#request++;
 		this.#newKey = own!;
@@ -232,10 +275,10 @@ export class GwDocumentManager {
 
 	/** Go back to the saved text, or to an empty new one, and drop the draft. */
 	async discard(): Promise<void> {
-		const editor = this.#requireEditor();
+		this.#requireView();
 		const { collection, id, baseline } = this.#state.get();
 		const key = this.key;
-		editor.setText(baseline);
+		this.#show(baseline);
 		this.#store();
 		this.#edited = false;
 		this.#post({ type: 'discarded', key });
@@ -253,13 +296,13 @@ export class GwDocumentManager {
 		collection: chosen,
 		force = false,
 	}: { id?: string; collection?: string; force?: boolean } = {}): Promise<void> {
-		const editor = this.#requireEditor();
+		this.#requireView();
 		const state = this.#state.get();
 		const { id: savedId, version } = state;
 		// A saved document stays in its collection.
 		const collection = savedId === undefined ? (chosen ?? state.collection) : state.collection;
 		if (!collection) throw new GwStorageError('invalid', 'There is no collection to save to.');
-		const text = editor.getText();
+		const text = this.#text.get();
 		const provider = await this.#provider();
 
 		if (savedId !== undefined) {
@@ -308,20 +351,29 @@ export class GwDocumentManager {
 		removeDraft(draft);
 		this.#state.set(after);
 		// What was typed while the save ran stays, on the new version.
-		if (this.#editor.current.get()?.getText() !== after.baseline) this.#store();
+		if (this.#text.get() !== after.baseline) this.#store();
 		else this.#settled();
 	}
 
-	/** Put a document in the editor. Loading is not a change, so no draft is written for it. */
+	/** Put a document in the view. Loading is not a change, so no draft is written for it. */
 	#load(state: GwDocumentState, text: string): void {
-		const editor = this.#requireEditor();
+		this.#requireView();
 		// The state first, so that the new text is compared with the right baseline.
 		this.#state.set(state);
-		editor.setText(text);
+		this.#show(text);
 		this.#settled();
+		this.#loaded.set(this.#loaded.get() + 1);
 	}
 
-	/** The text in the editor is not ours to write. */
+	/** Set the text, and show it. The text first: the view reports it back, and that is not an edit. */
+	#show(text: string, options?: { keep: boolean }): void {
+		this.#text.set(text);
+		const view = this.#view.get();
+		if (options) view?.setText(text, options);
+		else view?.setText(text);
+	}
+
+	/** The text is not ours to write. */
 	#settled(): void {
 		clearTimeout(this.#timer);
 		this.#touched = false;
@@ -342,14 +394,14 @@ export class GwDocumentManager {
 
 	/** Another tab did something. When it was with the text that is open here, this tab does the same. */
 	#receive(message: TabMessage): void {
-		const editor = this.#editor.current.get();
-		if (!editor || message.key !== this.key) return;
+		if (message.key !== this.key) return;
 		const state = this.#state.get();
 		if (message.type === 'deleted') {
 			this.#newKey = newKey();
 			this.#state.set({ collection: state.collection, baseline: '' });
 			this.#store();
-			this.#onDeletedElsewhere(editor);
+			const view = this.#view.get();
+			if (view) this.#onDeletedElsewhere(view);
 			return;
 		}
 		if (message.type === 'saved') {
@@ -360,34 +412,32 @@ export class GwDocumentManager {
 				removeDraft(message.key);
 				this.#state.set(after);
 				this.#store();
-			} else this.#take(editor, after, text);
+			} else this.#take(after, text);
 			return;
 		}
 		// Typed on another version: taking it over would hide that from the next save.
 		if (message.type === 'changed' && message.version !== state.version) return;
-		this.#take(editor, state, message.type === 'changed' ? message.text : state.baseline);
+		this.#take(state, message.type === 'changed' ? message.text : state.baseline);
 	}
 
-	/** Put the text of another tab in the editor, with the caret where it was. It is not written or sent again. */
-	#take(editor: GwEditorApi, state: GwDocumentState, text: string): void {
-		const { start, end } = editor.getSelection();
-		this.#load(state, text);
-		editor.setSelection(Math.min(start, text.length), Math.min(end, text.length));
+	/** Take the text of another tab, with the caret where it was. It is not written or sent again. */
+	#take(state: GwDocumentState, text: string): void {
+		this.#state.set(state);
+		this.#show(text, { keep: true });
+		this.#settled();
 	}
 
 	#flush(): void {
 		if (this.#touched) this.#store();
 	}
 
-	/** Make the draft say what the editor says: written while the text differs from the saved one, else removed. */
+	/** Make the draft say what the text says: written while the text differs from the saved one, else removed. */
 	#store(): boolean {
 		clearTimeout(this.#timer);
 		this.#touched = false;
-		const editor = this.#editor.current.get();
-		if (!editor) return true;
 		const { collection, id, version, baseline } = this.#state.get();
 		const key = this.key;
-		const text = editor.getText();
+		const text = this.#text.get();
 		this.#post({ type: 'changed', key, text, version });
 		if (text === baseline) {
 			removeDraft(key);
@@ -400,10 +450,8 @@ export class GwDocumentManager {
 		return !this.#unwritten;
 	}
 
-	#requireEditor(): GwEditorApi {
-		const editor = this.#editor.current.get();
-		if (!editor) throw new Error('There is no editor.');
-		return editor;
+	#requireView(): void {
+		if (!this.#view.get()) throw new Error('There is no editor.');
 	}
 
 	/** The API of the provider with the highest weight. Its module loads, and its factory runs, once. */
