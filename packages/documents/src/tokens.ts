@@ -11,6 +11,8 @@ export interface SaveAsData {
 	collection?: string;
 	id: string;
 	taken?: boolean;
+	/** The collection cannot be chosen: the view of the document has decided it. */
+	fixed?: boolean;
 }
 
 /** Asks where to save a new document. Resolves to the choice of the user. */

@@ -96,8 +96,11 @@ function exampleUrls(): Plugin {
 				if (request.url?.split('?')[0] !== '/gewrit.config.json') return next();
 				const config = JSON.parse(readFileSync(path('./src/public/gewrit.config.json'), 'utf8')) as {
 					packages: string[];
+					settings: Record<string, string>;
 				};
 				config.packages.push(...examplePackages);
+				// The collections of the example content types.
+				config.settings['storage-local.collections'] += ', puzzles, reviews';
 				response.setHeader('Content-Type', 'application/json');
 				response.end(JSON.stringify(config));
 			});

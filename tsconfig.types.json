@@ -1,5 +1,5 @@
 {
-	// Emits the type declarations of the core and of documents to dist/types, for people who write extension packages.
+	// Emits the type declarations of the core, of documents and of content types to dist/types, for people who write extension packages.
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"noEmit": false,
@@ -9,6 +9,6 @@
 		"rootDir": "./packages",
 		"outDir": "./apps/editor/dist/types"
 	},
-	"include": ["packages/core/src", "packages/documents/src/api.ts"],
+	"include": ["packages/core/src", "packages/documents/src/api.ts", "packages/forms/src/types.ts"],
 	"exclude": ["**/*.test.ts", "packages/core/src/test-utils.ts"]
 }

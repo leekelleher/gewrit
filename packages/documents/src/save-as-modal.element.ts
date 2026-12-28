@@ -54,7 +54,8 @@ export class GwDocumentSaveAsElement extends LitElement {
 		event.preventDefault();
 		const form = event.target as HTMLFormElement;
 		const id = (form.elements.namedItem('id') as HTMLInputElement).value.trim();
-		const collection = (form.elements.namedItem('collection') as HTMLSelectElement).value;
+		const select = form.elements.namedItem('collection') as HTMLSelectElement | null;
+		const collection = select ? select.value : this.data.collection;
 		if (!isDocumentId(id) || !collection) {
 			this._invalid = !isDocumentId(id);
 			return;
@@ -72,12 +73,16 @@ export class GwDocumentSaveAsElement extends LitElement {
 		return html`
 			<form @submit=${this.#submit}>
 				<h2>${this.#localize.term('doc_save_as')}</h2>
-				<label for="collection">${this.#localize.term('doc_collection')}</label>
-				<select id="collection" name="collection">
-					${this._collections.map(
-						(c) => html`<option value=${c.id} ?selected=${c.id === this.data.collection}>${c.label}</option>`,
-					)}
-				</select>
+				${
+					this.data.fixed
+						? nothing
+						: html`<label for="collection">${this.#localize.term('doc_collection')}</label>
+								<select id="collection" name="collection">
+									${this._collections.map(
+										(c) => html`<option value=${c.id} ?selected=${c.id === this.data.collection}>${c.label}</option>`,
+									)}
+								</select>`
+				}
 				<label for="id">${this.#localize.term('doc_id')}</label>
 				<input id="id" name="id" required autocomplete="off" spellcheck="false" .value=${this.data.id} />
 				${this.#error ? html`<p class="error" role="alert">${this.#localize.term(this.#error)}</p>` : nothing}

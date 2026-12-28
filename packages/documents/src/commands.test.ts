@@ -87,6 +87,26 @@ describe('commands with a view and no focused editor', () => {
 	});
 });
 
+describe('the first save of a view that suggests a filename', () => {
+	it('fixes the collection, and fills in the filename', async () => {
+		documentsOf(app).newDocument('notes');
+		documentsOf(app).attach({
+			element: document.createElement('div'),
+			focus: () => {},
+			setText: () => {},
+			suggestId: () => 'suggested',
+		});
+		documentsOf(app).edit('Text');
+		const done = app.commands.execute('Gw.Command.Document.Save', app.renderRoot.querySelector('main')!);
+		const dialog = await modal('gw-document-save-as');
+		await vi.waitFor(() => expect(dialog.shadowRoot!.querySelector<HTMLInputElement>('#id')!.value).toBe('suggested'));
+		expect(dialog.shadowRoot!.querySelector('#collection')).toBeNull();
+		click(dialog, 'button[type=submit]');
+		await done;
+		expect(serverDocument('notes', 'suggested')!.text).toBe('Text');
+	});
+});
+
 describe('New', () => {
 	it('starts an empty document, with the focus in the editor', async () => {
 		await documentsOf(app).open('notes', 'scratch');

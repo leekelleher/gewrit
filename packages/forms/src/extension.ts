@@ -55,6 +55,12 @@ export const extensions: GwAnyManifest[] = [
 		element: () => import('./workspace.element.ts'),
 	},
 	{
+		type: 'entryPoint',
+		alias: 'Gw.EntryPoint.Forms.NewCommands',
+		name: 'New document commands',
+		api: () => import('./new-commands.entry.ts'),
+	},
+	{
 		type: 'condition',
 		alias: VIEW_CONDITION,
 		name: 'Document view',

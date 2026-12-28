@@ -83,11 +83,16 @@ export function readFrontMatter(text: string): FrontMatter | undefined {
 	return { values: (document.toJS() ?? {}) as Record<string, unknown>, raw, body };
 }
 
+/** YAML 1.1 readers must not take a text for another type. A date is meant to be one, so it has no quotes. */
+const compatOf = (value: unknown) => (typeof value === 'string' && DATE.test(value) ? null : 'yaml-1.1');
+
+/** Can this value be written as it is, without quotes? */
+const isPlain = (value: unknown): boolean =>
+	new Document(value, { compat: compatOf(value) }).toString({ lineWidth: 0 }).trimEnd() === value;
+
 /** The YAML of one `key: value`, in the style of the value that it replaces. */
 function render(key: string, value: unknown, yaml: string, old?: Pair): string {
-	const document = new Document<never>(undefined, {
-		compat: typeof value === 'string' && DATE.test(value) ? null : 'yaml-1.1',
-	});
+	const document = new Document<never>(undefined, { compat: compatOf(value) });
 	const before = old?.value;
 	let node: unknown = document.createNode(value);
 	let flowCollectionPadding = false;
@@ -108,7 +113,9 @@ function render(key: string, value: unknown, yaml: string, old?: Pair): string {
 			indentSeq = column > 0;
 		}
 	} else if (typeof value === 'string' && isScalar(before)) {
-		if (before.type === Scalar.QUOTE_DOUBLE || before.type === Scalar.QUOTE_SINGLE) {
+		// Quotes that the author chose stay. Quotes that the old value needed go with it.
+		const quoted = before.type === Scalar.QUOTE_DOUBLE || before.type === Scalar.QUOTE_SINGLE;
+		if (quoted && isPlain(before.value)) {
 			(node as Scalar).type = before.type;
 		}
 	}

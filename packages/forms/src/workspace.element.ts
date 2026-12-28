@@ -199,6 +199,10 @@ export class GwFormWorkspaceElement extends LitElement {
 		editor.element = element;
 		this.#fill(editor);
 		this.requestUpdate();
+		// A new document starts in its first field, also one that has no body.
+		if (editor === this._editors[0] && this.#documents!.state.get().id === undefined) {
+			void this.updateComplete.then(() => element.focus());
+		}
 	}
 
 	#valueOf({ field, manifest }: Editor): { value: unknown; odd?: true } {

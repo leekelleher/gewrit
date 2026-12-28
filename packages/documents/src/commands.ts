@@ -102,7 +102,12 @@ async function saveExisting(host: HTMLElement, documents: GwDocumentManager): Pr
 
 /** Ask for a filename until the document is saved. Resolves to false when the user changed their mind. */
 async function saveNew(host: HTMLElement, documents: GwDocumentManager): Promise<boolean> {
-	let data: SaveAsData = { collection: documents.state.get().collection, id: '' };
+	const view = documents.view.get()!;
+	let data: SaveAsData = {
+		collection: documents.state.get().collection,
+		id: view.suggestId?.() ?? '',
+		...(view.suggestId ? { fixed: true } : {}),
+	};
 	const asked = documents.key;
 	for (;;) {
 		const picked = await openModal(host, DOCUMENT_SAVE_AS_MODAL, data);
@@ -113,7 +118,7 @@ async function saveNew(host: HTMLElement, documents: GwDocumentManager): Promise
 		} catch (error) {
 			// The filename is taken: the user can choose another.
 			if (!(error instanceof GwStorageError && error.kind === 'exists')) throw error;
-			data = { ...picked, taken: true };
+			data = { ...data, ...picked, taken: true };
 		}
 	}
 }

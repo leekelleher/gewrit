@@ -66,7 +66,14 @@ describe('setField', () => {
 
 	it('keeps the quotes of a value', () => {
 		expect(setField('---\na: \'x\' # c\nb: "y"\n---\n', 'a', 'z')).toBe('---\na: \'z\' # c\nb: "y"\n---\n');
-		expect(setField('---\nb: "y"\n---\n', 'b', 'z')).toBe('---\nb: "z"\n---\n');
+		expect(setField('---\nb: "why"\n---\n', 'b', 'z')).toBe('---\nb: "z"\n---\n');
+	});
+
+	it('drops quotes that only the old value needed, such as for a space while typing', () => {
+		const typing = setField('---\na: Winter\n---\n', 'a', 'Winter ');
+		expect(typing).toBe('---\na: "Winter "\n---\n');
+		expect(setField(typing, 'a', 'Winter i')).toBe('---\na: Winter i\n---\n');
+		expect(setField('---\na: "2026-12-28"\n---\n', 'a', 'x')).toBe('---\na: "x"\n---\n');
 	});
 
 	it('writes text that YAML 1.1 reads as another type with quotes', () => {
