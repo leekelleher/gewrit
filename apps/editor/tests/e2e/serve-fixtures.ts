@@ -5,12 +5,12 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const port = Number(process.env.PORT ?? 4174);
 
 const mounts: Record<string, string> = {
-	'/examples/': join(root, 'src', 'examples'),
-	'/fixtures/': join(root, 'tests', 'e2e', 'fixtures'),
+	'/examples/': join(root, 'examples'),
+	'/fixtures/': join(root, 'apps', 'editor', 'tests', 'e2e', 'fixtures'),
 };
 
 createServer(async (request, response) => {

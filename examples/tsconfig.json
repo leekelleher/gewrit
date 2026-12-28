@@ -1,6 +1,6 @@
 {
 	// How an extension author gets types: point '@gewrit/core' (and '@gewrit/documents') at the declarations that `npm run build` emits.
-	// Check the examples with: npx tsc -p src/examples
+	// Check the examples with: npx tsc -p examples
 	"compilerOptions": {
 		"target": "ES2023",
 		"module": "ESNext",
@@ -12,8 +12,8 @@
 		"strict": true,
 		"skipLibCheck": true,
 		"paths": {
-			"@gewrit/core": ["../../apps/editor/dist/types/core/src/index.d.ts"],
-			"@gewrit/documents": ["../../apps/editor/dist/types/documents/src/api.d.ts"]
+			"@gewrit/core": ["../apps/editor/dist/types/core/src/index.d.ts"],
+			"@gewrit/documents": ["../apps/editor/dist/types/documents/src/api.d.ts"]
 		}
 	},
 	"include": ["**/*.js"]

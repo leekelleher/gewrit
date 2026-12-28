@@ -17,5 +17,5 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": ["apps/editor/src", "apps/editor/*.ts", "packages", "src", "tests", "*.ts"]
+	"include": ["apps/editor/src", "apps/editor/tests", "apps/editor/*.ts", "packages", "*.ts"]
 }

@@ -73,9 +73,9 @@ function builtInPackageUrls(): Plugin {
 	};
 }
 
-/** The example packages: every folder in src/examples/ that has an index.js. */
-const examplePackages = readdirSync(path('../../src/examples'), { withFileTypes: true })
-	.filter((entry) => entry.isDirectory() && existsSync(path(`../../src/examples/${entry.name}/index.js`)))
+/** The example packages: every folder in examples/ that has an index.js. */
+const examplePackages = readdirSync(path('../../examples'), { withFileTypes: true })
+	.filter((entry) => entry.isDirectory() && existsSync(path(`../../examples/${entry.name}/index.js`)))
 	.map((entry) => `examples/${entry.name}/index.js`);
 
 /**
@@ -90,7 +90,7 @@ function exampleUrls(): Plugin {
 			if (server.config.mode !== 'examples') return;
 			server.middlewares.use((request, response, next) => {
 				if (request.url?.startsWith('/examples/')) {
-					request.url = `${devUrl(path('../../src'))}${request.url}`;
+					request.url = `${devUrl(path('../..'))}${request.url}`;
 					return next();
 				}
 				if (request.url?.split('?')[0] !== '/gewrit.config.json') return next();

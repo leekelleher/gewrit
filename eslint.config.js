@@ -10,7 +10,7 @@ function restrictImports(...patterns) {
 }
 
 export default tseslint.config(
-	{ ignores: ['**/dist', 'tests/coverage', 'tests/results', 'playwright-report'] },
+	{ ignores: ['**/dist', '**/coverage', '**/tests/results', 'playwright-report'] },
 	js.configs.recommended,
 	tseslint.configs.recommended,
 	lit.configs['flat/recommended'],
@@ -18,7 +18,7 @@ export default tseslint.config(
 		languageOptions: { globals: { ...globals.browser } },
 	},
 	{
-		files: ['*.ts', '*.js', 'tests/**/*.ts', 'apps/*/*.ts'],
+		files: ['*.ts', '*.js', 'apps/*/*.ts', 'apps/*/tests/**/*.ts'],
 		languageOptions: { globals: { ...globals.node, ...globals.browser } },
 	},
 	{

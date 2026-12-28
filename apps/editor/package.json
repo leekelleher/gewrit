@@ -11,5 +11,8 @@
 		"@gewrit/textarea": "*",
 		"@gewrit/theme": "*",
 		"@gewrit/utilities": "*"
+	},
+	"devDependencies": {
+		"@gewrit/test-utils": "*"
 	}
 }
