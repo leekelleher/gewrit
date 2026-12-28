@@ -1,4 +1,5 @@
 import type { GwAnyManifest, GwKeybindingManifest } from '../extension-registry/manifest-types.ts';
+import { openCommands } from './open-palette.ts';
 
 /** The command that opens (and closes) the palette with the commands. */
 export const PALETTE_COMMAND = 'Gw.Command.Palette.Commands';
@@ -27,7 +28,7 @@ export const paletteManifests: GwAnyManifest[] = [
 		alias: PALETTE_COMMAND,
 		name: 'Command palette',
 		meta: { label: '#gw_palette_commands', icon: 'command-palette' },
-		api: async () => ({ default: (await import('./open-palette.ts')).openCommands }),
+		api: async () => ({ default: openCommands }),
 	},
 	keybinding('Commands', 'Mod+Shift+P'),
 	// F1 is for the browsers that keep Ctrl+Shift+P for themselves.
