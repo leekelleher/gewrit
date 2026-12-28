@@ -1,7 +1,7 @@
 // The theme icon is from Lucide.
 // Lucide (https://lucide.dev) is licensed under the ISC licence, copyright (c) 2026 Lucide Icons and Contributors.
 // Derived from Feather (MIT licence, copyright (c) 2013-present Cole Bemis): "moon".
-// The full notices are in src/public/THIRD-PARTY-NOTICES.md.
+// The full notices are in apps/editor/src/public/THIRD-PARTY-NOTICES.md.
 import { lucide } from '@gewrit/core';
 
 export default {

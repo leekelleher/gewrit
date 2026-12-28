@@ -1,6 +1,6 @@
 # 100. A `tests` directory, and the examples under `src`
 
-Status: accepted (21-12-2026)
+Status: superseded by ADR 111 (28-12-2026)
 
 ## Context
 

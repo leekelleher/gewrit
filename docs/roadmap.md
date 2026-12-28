@@ -31,7 +31,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - Manifest types by a merged type map ([ADR 32](adr/0032-manifest-type-map.md)): `command`, `toolbarItem`, `keybinding`, `icons`, `modal`, `panel`, `editor` and `localization` ([ADR 37–45](adr/)).
 - Public APIs: commands by alias, keybindings, `openModal()`, `openPanel()` and `togglePanel()`, `peek()` and `stay()`.
 - The editor contract and its holder ([ADR 44](adr/0044-editor-context.md)), and English localization ([ADR 45](adr/0045-localization.md)).
-- The sandbox package is removed. The author guide is [`extending.md`](extending.md), with [`src/examples/hello`](../src/examples/hello/index.js) and emitted declarations in `dist/types/`.
+- The sandbox package is removed. The author guide is [`extending.md`](extending.md), with [`examples/hello`](../examples/hello/index.js) and emitted declarations in `dist/types/`.
 - Deferred: conditions (done in Phase 7, [ADR 35](adr/0035-no-conditions-yet.md)) and kinds ([ADR 36](adr/0036-no-kinds-yet.md)). The `storageProvider` type moved to Phase 5, next to its first users.
 
 **Exit:** an external package loaded from a URL adds a command with a toolbar button and a shortcut. The end-to-end test loads `src/examples/hello` from another origin.
@@ -54,7 +54,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - `setting`: packages declare settings. The site sets values in `gewrit.config.json`, and the user's own values win for `scope: 'user'` ([ADR 61](adr/0061-setting-type.md), [62](adr/0062-config-settings.md)). There is no settings screen yet.
 - A storage provider module exports a factory that gets a context ([ADR 63](adr/0063-storage-provider-factory.md)).
 - `theme` applies its scheme in an entry point, from the setting `theme.scheme` ([ADR 64](adr/0064-theme-setting.md)). `storage-http` reads its URL from `storage-http.url` ([ADR 65](adr/0065-storage-http-url.md)).
-- [`src/examples/greeter`](../src/examples/greeter/index.js) shows a setting and an entry point, loaded from another origin.
+- [`examples/greeter`](../examples/greeter/index.js) shows a setting and an entry point, loaded from another origin.
 
 **Exit:** a package loaded from a URL declares a setting and an entry point, and the end-to-end tests cover them (`settings`).
 
@@ -64,7 +64,7 @@ Gewrit ([ADR 1](adr/0001-name.md)).
 - Shortcuts work while nothing has the focus ([ADR 69](adr/0069-keybindings-without-focus.md)).
 - Chords of two steps, with the pending step in the footer ([ADR 70](adr/0070-chords.md)).
 - The editor contract has the observable `editing` instead of `isEditing()` ([ADR 49](adr/0049-editor-contract-additions.md), amended).
-- [`src/examples/greeter`](../src/examples/greeter/index.js) adds a toolbar button that depends on a setting, and a chord.
+- [`examples/greeter`](../examples/greeter/index.js) adds a toolbar button that depends on a setting, and a chord.
 
 **Exit:** a package loaded from a URL adds a conditional toolbar button and a chord, and the end-to-end tests cover them (`conditions`).
 
@@ -140,6 +140,14 @@ The app was reviewed as a whole.
 
 **Exit:** the end-to-end tests cover drafts (`drafts`), two tabs (`tabs`) and the start-up failures (`failures`). Version 0.4.0.
 
+## Phase 13: monorepo — done
+
+- npm workspaces: the editor is in `apps/editor`, and the core and the built-in extensions are packages in `packages/` ([ADR 111](adr/0111-npm-workspaces.md)).
+- The examples are in `examples/`, and the end-to-end tests are in `apps/editor/tests/`.
+- A PHP app will sit in `apps/` and stand alone, so it can move to its own repository later.
+
+**Exit:** the tests of Phase 12 pass with no change in behaviour. Version 0.5.0.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
@@ -148,19 +156,12 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 | #   | Phase                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------- |
-| 13  | Monorepo                                                                                                |
 | 14  | Workspace: content types and forms                                                                      |
 | 15  | PHP storage server, and copies                                                                          |
 | 16  | Media library                                                                                           |
 | 17  | Using Gewrit on leekelleher.com                                                                         |
 | 18  | Browser storage: IndexedDB, backup, offline                                                             |
 | 19  | A CodeMirror 6 engine with Markdown highlighting (behind the editor contract), a Markdown preview panel |
-
-### Phase 13: monorepo
-
-- npm workspaces: `apps/` for the editor and the PHP servers, `packages/` for the extension packages. Supersedes ADR 13.
-- The build, import map, lint borders, test paths and docs move with it. No behaviour changes.
-- Separate repositories may come later, so each PHP app must stand alone.
 
 ### Phase 14: workspace
 

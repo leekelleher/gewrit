@@ -2,7 +2,7 @@
 
 An extensible editor shell. The core is an empty toolbar, a command palette and an extension system. It is an editor shell: everything else is an extension, such as the text editor, Markdown, utilities, documents and storage.
 
-> **Status: early.** Phase 12 (a pure shell) is done (version 0.4.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Phase 13 (a monorepo) is done (version 0.5.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 
@@ -10,7 +10,7 @@ An extensible editor shell. The core is an empty toolbar, a command palette and 
 - **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
 - **Minimal UI.** A full-window editor with a small toolbar at the top right, and a command palette, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
 
-Design decisions are in [`docs/adr/`](docs/adr/).
+The editor is in `apps/editor`, the core and the built-in extensions are npm workspaces in `packages/`, and `examples/` holds example extensions. Design decisions are in [`docs/adr/`](docs/adr/).
 
 ## Development
 
@@ -22,7 +22,7 @@ npx playwright install chromium   # once, for the tests
 
 npm run dev          # Vite
 npm test             # unit tests (Vitest browser mode)
-npm run test:coverage # the same, with the 100% coverage gate on src/core and src/packages
+npm run test:coverage # the same, with the 100% coverage gate on packages/*/src
 npm run test:e2e     # end-to-end tests against the built app
 npm run lint
 npm run typecheck
@@ -35,4 +35,4 @@ npm run build
 
 ### Third-party notices
 
-The icons are from [Lucide](https://lucide.dev) (ISC, with some derived from Feather, MIT). Some text transforms are from [Scratchpad](https://github.com/sesh/scratchpad) (ISC), and the passphrase word list is the EFF's (CC BY 3.0 US). The notices are in [THIRD-PARTY-NOTICES.md](src/public/THIRD-PARTY-NOTICES.md), which the build copies to the site.
+The icons are from [Lucide](https://lucide.dev) (ISC, with some derived from Feather, MIT). Some text transforms are from [Scratchpad](https://github.com/sesh/scratchpad) (ISC), and the passphrase word list is the EFF's (CC BY 3.0 US). The notices are in [THIRD-PARTY-NOTICES.md](apps/editor/src/public/THIRD-PARTY-NOTICES.md), which the build copies to the site.

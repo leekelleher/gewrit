@@ -1,6 +1,6 @@
 # 47. Built-in packages load by URL, like any other package
 
-Status: accepted (12-12-2026)
+Status: accepted (12-12-2026). Amended by ADR 111.
 
 ## Context
 

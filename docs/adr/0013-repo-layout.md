@@ -1,6 +1,6 @@
 # 13. One package with folders
 
-Status: accepted (12-12-2026)
+Status: superseded by ADR 111 (28-12-2026)
 
 ## Context
 

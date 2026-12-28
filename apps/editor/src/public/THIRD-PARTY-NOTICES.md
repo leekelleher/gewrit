@@ -4,7 +4,7 @@ Gewrit is licensed under the MIT licence (see `LICENSE`). It contains the follow
 
 ## Lucide icons
 
-The icons in `src/core/palette/icons.ts` and `src/packages/*/icons.ts` are from [Lucide](https://lucide.dev), apart from any that a file says it drew itself. The artwork is unchanged.
+The icons in `packages/core/src/palette/icons.ts` and `packages/*/src/icons.ts` are from [Lucide](https://lucide.dev), apart from any that a file says it drew itself. The artwork is unchanged.
 
 ```
 Copyright (c) 2026 Lucide Icons and Contributors
@@ -51,7 +51,7 @@ SOFTWARE.
 
 ## Scratchpad
 
-Some text transforms are ported from [Scratchpad](https://github.com/sesh/scratchpad), copyright 2017 Brenton Cleeland, under the ISC licence. The notice is in `src/packages/markdown/transforms.ts`.
+Some text transforms are ported from [Scratchpad](https://github.com/sesh/scratchpad), copyright 2017 Brenton Cleeland, under the ISC licence. The notice is in `packages/markdown/src/transforms.ts`.
 
 ## EFF short word list
 

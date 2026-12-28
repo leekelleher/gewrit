@@ -8,21 +8,22 @@ Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built w
 
 ## Commands
 
-- `npm run dev`: Vite dev server. Documents are kept in the browser (`storage-local`). `npm run dev:examples` also loads the packages of `src/examples/`.
-- `npm run test:coverage`: the same tests, with a 100% coverage gate on `src/core` and `src/packages` (not the manifest-only `index.ts` files). The report goes to `tests/coverage/`. Keep new code fully covered.
-- `npm test`: Vitest. It runs `src/**/*.test.ts` in Chromium.
-- `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`tests/e2e/seed.ts`). Its output goes to `tests/results/`.
-- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.
+- `npm run dev`: Vite dev server. Documents are kept in the browser (`storage-local`). `npm run dev:examples` also loads the packages of `examples/`.
+- `npm run test:coverage`: the same tests, with a 100% coverage gate on `packages/*/src` (not `test-utils`, the manifest-only `extension.ts` files or the core barrels). The report goes to `coverage/`. Keep new code fully covered.
+- `npm test`: Vitest. It runs `packages/*/src/**/*.test.ts` in Chromium.
+- `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`apps/editor/tests/e2e/seed.ts`). Its output goes to `apps/editor/tests/results/`.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`. All scripts run from the root.
 
 ## Structure
 
-The repository root holds only configuration, docs and `tests/`. Vite's root is `src/` (`index.html`, `public/`). Unit tests sit beside their code; the rest of the tests are in `tests/` (ADR 100).
+npm workspaces (ADR 111). The root holds the scripts, the shared tool configuration and the only version. A package is used by its name, never by a relative path (lint checks it). Its exports point at TypeScript sources in `src/`, and unit tests sit beside their code.
 
-- `src/core/`: the core, with the command palette (`src/core/palette/`). Public API is the barrel `src/core/index.ts`: it exports only what an extension author uses (ADR 97).
-- `src/packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-local`, `documents`, `utilities`). They import from `@gewrit/core` and `@gewrit/documents` only. A relative import into `src/core` fails lint, and so does an import of a package from the core. `documents/api.ts` is the second shared module, `@gewrit/documents`: document manager, storage contract and drafts live in that package, not in the core (ADR 107). Each `index.ts` exports `name` and `extensions` (manifests only), is a build entry (`packages/<name>.js`), and is listed in `src/public/gewrit.config.json`. A new package folder needs a line there.
-- `src/examples/`: example extension packages in plain JavaScript, written the way an external author would. `npm run dev:examples` loads them. `docs/extending.md` is the author guide.
-- `tests/fixtures/`: the documents that unit tests (`fakeStorage()` in `src/packages/test-utils.ts`) and e2e tests (`seedDocuments()`) start with. There is no server contract: a back end is a `storageProvider` package (ADR 78).
-- `tests/e2e/`: Playwright tests. `tests/e2e/serve-fixtures.ts` serves `src/examples/` and `tests/e2e/fixtures/` from another origin, so the tests load packages from a URL. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
+- `apps/editor/`: the app. Vite's root is its `src/` (`index.html`, `public/`). The build goes to `apps/editor/dist/`. `src/public/gewrit.config.json` lists the extension packages loaded at boot.
+- `apps/editor/tests/e2e/`: Playwright tests. `serve-fixtures.ts` serves `examples/` and `tests/e2e/fixtures/` from another origin, so the tests load packages from a URL.
+- `packages/core/`: the core, with the command palette. Public API is the barrel `src/index.ts`: it exports only what an extension author uses (ADR 97). `@gewrit/core/config` is for the app only. The core imports no `@gewrit/*` package.
+- `packages/<name>/`: built-in extension packages (`textarea`, `markdown`, `theme`, `storage-local`, `documents`, `utilities`). They import from `@gewrit/core` and `@gewrit/documents` only. `packages/documents/src/api.ts` is the second shared module, `@gewrit/documents`: document manager, storage contract and drafts live in that package, not in the core (ADR 107). Each `extension.ts` exports `name` and `extensions` (manifests only) as `./extension`. A new one also needs a dependency in `apps/editor/package.json` (that makes it a build entry, `packages/<name>.js`) and a line in `gewrit.config.json`.
+- `packages/test-utils/`: the helpers of the package tests, and the documents that unit tests (`fakeStorage()`) and e2e tests (`seedDocuments()`) start with. There is no server contract: a back end is a `storageProvider` package (ADR 78).
+- `examples/`: example extension packages in plain JavaScript, written the way an external author would. `npm run dev:examples` loads them. `docs/extending.md` is the author guide.
 - `docs/adr/`: one short decision record per decision. Add a new ADR for a new decision; do not rewrite old ones (supersede them).
 
 ## Conventions
@@ -32,8 +33,8 @@ The repository root holds only configuration, docs and `tests/`. Vite's root is 
 - Element names `gw-*`, classes `Gw*`, context tokens `GW_*_CONTEXT`, extension aliases `Gw.<Type>.<Name>`.
 - Reactivity uses the core `State<T>`. Do not add RxJS. Elements follow a state with `GwObserveController`, and reach shared APIs through contexts (`createGwContext`), not singletons.
 - Elements use Lit controllers directly. Do not add a base class or a mixin.
-- Extension packages and the app share the two modules through an import map (`@gewrit/core` -> `core.js`, `@gewrit/documents` -> `documents.js`, built by `vite.config.ts`). Do not bundle a second copy of either into a package.
-- Public API changes need an update to `docs/extending.md`. `npm run build` emits the declarations to `dist/types/`.
+- Extension packages and the app share the two modules through an import map (`@gewrit/core` -> `core.js`, `@gewrit/documents` -> `documents.js`, built by `apps/editor/vite.config.ts`). Do not bundle a second copy of either into a package.
+- Public API changes need an update to `docs/extending.md`. `npm run build` emits the declarations to `apps/editor/dist/types/`.
 - Do not depend on `@umbraco-cms/backoffice` or copy its code. It is a source of ideas only.
 - Code ported from Scratchpad keeps its ISC notice.
 - Tabs for indentation (Prettier). Run `npm run format` before committing.

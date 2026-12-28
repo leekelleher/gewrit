@@ -31,7 +31,7 @@ export const extensions = [
 ];
 ```
 
-A complete example is in [`src/examples/hello/`](../src/examples/hello/index.js). [`src/examples/greeter/`](../src/examples/greeter/index.js) adds a setting, an entry point, a condition, a chord and a palette source. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
+A complete example is in [`examples/hello/`](../examples/hello/index.js). [`examples/greeter/`](../examples/greeter/index.js) adds a setting, an entry point, a condition, a chord and a palette source. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
 
 ```json
 { "packages": ["https://example.com/hello/index.js"], "settings": { "storage-local.collections": "blog, notes" } }
@@ -51,7 +51,7 @@ A package imports `@gewrit/core` as a bare specifier. The page's import map poin
 </script>
 ```
 
-For types, `npm run build` emits declarations to `dist/types/`. Point `@gewrit/core` at `dist/types/core/index.d.ts` in your `tsconfig.json`, as [`src/examples/tsconfig.json`](../src/examples/tsconfig.json) does.
+For types, `npm run build` emits declarations to `apps/editor/dist/types/`. Point `@gewrit/core` at `apps/editor/dist/types/core/src/index.d.ts` in your `tsconfig.json`, as [`examples/tsconfig.json`](../examples/tsconfig.json) does.
 
 ## Manifests
 
@@ -243,7 +243,7 @@ editor.setSelection(start, end);
 
 `applyEdit(editor, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
 
-`editing` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`src/packages/textarea`](../src/packages/textarea/), and [`src/packages/markdown`](../src/packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.EditorFocused` that works with any engine.
+`editing` is `false` after the user pressed Escape in the editor: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`packages/textarea`](../packages/textarea/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.EditorFocused` that works with any engine.
 
 ### Documents and storage
 
@@ -255,7 +255,7 @@ Documents are a package, not part of the core. Its shared API is the module `@ge
 </script>
 ```
 
-For types, point `@gewrit/documents` at `dist/types/packages/documents/api.d.ts`. Importing it adds the type `storageProvider` to the manifest types.
+For types, point `@gewrit/documents` at `apps/editor/dist/types/documents/src/api.d.ts`. Importing it adds the type `storageProvider` to the manifest types.
 
 A `storageProvider` says where documents are kept. The app uses the provider with the highest weight. Its module's default export is a factory. It gets the same context as a command (`ctx.consume()` reads the settings, for example), runs once, and returns the API ([ADR 63](adr/0063-storage-provider-factory.md)):
 
@@ -286,7 +286,7 @@ export default create;
 
 A provider that cannot delete documents throws `GwStorageError('failed', …)` from `delete()`. The built-in `documents` package has a command "Delete document" (`Gw.Command.Document.Delete`). It is in the palette only while a saved document is open, asks first, and then puts a new document in the editor ([ADR 103](adr/0103-delete-a-document.md)).
 
-Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../src/packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
+Every method rejects with a `GwStorageError`, whose `kind` is `conflict`, `exists`, `not-found`, `invalid` or `failed` ([ADR 51](adr/0051-storage-provider-type.md)). The built-in provider is [`storage-local`](../packages/storage-local/) (the browser). It reads the collections from the site setting `storage-local.collections`, a list of ids separated by commas ([ADR 79](adr/0079-storage-local-collections.md)). Gewrit has no server contract: a back end is a package with a `storageProvider` that talks to its server however it likes ([ADR 78](adr/0078-storage-without-a-server-contract.md)).
 
 Extensions do not call a provider directly. `consumeOnce(host, GW_DOCUMENT_CONTEXT)`, with the token from `@gewrit/documents`, gives the document manager: `state` and `dirty` (observables), `collections()`, `list()`, `open()`, `newDocument()`, `save()`, `delete()`, `discard()` and `resume()` ([ADR 50](adr/0050-document-manager.md)).
 
