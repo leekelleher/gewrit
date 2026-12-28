@@ -25,3 +25,16 @@ test('the app boots from its config and renders the empty shell', async ({ page 
 
 	expect(errors).toEqual([]);
 });
+
+test('the built app boots from a folder of a site', async ({ page }) => {
+	// The preview server has the build at its root. This gives it to the page from `/editor/`, and nothing else.
+	await page.route('**/*', async (route) => {
+		const url = new URL(route.request().url());
+		if (!url.pathname.startsWith('/editor/')) return route.fulfill({ status: 404 });
+		url.pathname = url.pathname.slice('/editor'.length);
+		await route.fulfill({ response: await route.fetch({ url: url.href }) });
+	});
+	await page.goto('/editor/');
+
+	await expect(page.getByRole('textbox', { name: 'Editor' })).toBeFocused();
+});

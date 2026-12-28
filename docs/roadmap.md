@@ -185,6 +185,12 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 | 18  | Browser storage: IndexedDB, backup, offline                                                                     |
 | 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 
+### Phase 16: leekelleher.com
+
+- The blog posts of the site are edited with Gewrit: first on the computer, then on the live host. The whole file is text, with no content type.
+- The build uses relative URLs, so that it works from a folder of a site.
+- To do: check the host (PHP version, login, `PUT` and `DELETE`), download the live posts, and upload.
+
 ### Phase 17: media library
 
 - A separate PHP app with a JSON API: list, upload, delete. No code editing and no default login. It uses the Apache login of Phase 15 ([ADR 124](adr/0124-the-web-server-does-the-login.md)).
@@ -207,4 +213,5 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 - Copies: after a save or delete on the main storage provider, the document manager repeats it on the others, one way. A failed copy shows a message and does not block.
 - A login in the app, if the plain prompt of HTTP Basic is not enough.
 - Repeated groups of fields in a content type.
+- A form for the blog posts of leekelleher.com. Its `pagenode.php` does not read real YAML: it keeps quotes, reads tags only as `a, b`, and 16 posts are not valid YAML.
 - Separate repositories for the PHP apps.

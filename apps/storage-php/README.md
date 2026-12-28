@@ -43,15 +43,25 @@ htpasswd -B -c /home/you/.htpasswd yourname
 Then protect the whole Gewrit folder, in `editor/.htaccess`:
 
 ```apache
+# HTTPS only: HTTP Basic sends the password as it is.
+SSLRequireSSL
 AuthType Basic
 AuthName "Gewrit"
 AuthUserFile /home/you/.htpasswd
 Require valid-user
+
+# Filenames stay the same between versions, so the browser must ask each time.
+<IfModule mod_expires.c>
+ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+Header setifempty Cache-Control "no-cache"
+</IfModule>
 ```
 
-The host must allow this (`AllowOverride AuthConfig`), and must serve the folder over HTTPS only: HTTP Basic sends the password as it is.
+The host must allow these lines in `.htaccess` (`AllowOverride`).
 
-**Check it before you use it.** Remove the lines above, and `Require valid-user` from `editor/api/.htaccess`. Then this must answer `403`:
+**Check it before you use it.** Remove the four login lines above, and `Require valid-user` from `editor/api/.htaccess`. Then this must answer `403`:
 
 ```sh
 curl -i -u somebody:anything https://example.com/editor/api/

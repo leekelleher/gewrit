@@ -111,6 +111,8 @@ function exampleUrls(): Plugin {
 export default defineConfig({
 	// The app lives in src/ (index.html, public/). The path is absolute, so that any working directory works.
 	root: path('./src'),
+	// The build has relative URLs, so that it works from any folder of a site.
+	base: './',
 	plugins: [coreImportMap(), builtInPackageUrls(), exampleUrls()],
 	build: {
 		outDir: '../dist',
