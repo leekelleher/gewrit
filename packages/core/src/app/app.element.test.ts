@@ -412,6 +412,16 @@ describe('gw-app', () => {
 			);
 		});
 
+		it('removes the workspace when it fails after showing it', async () => {
+			const app = await mount(new GwAppElement());
+			await app.startContexts();
+			await app.updateComplete;
+			expect(app.shadowRoot!.querySelector('gw-extension-slot')).not.toBeNull();
+			app.failBoot();
+			await app.updateComplete;
+			expect(app.shadowRoot!.querySelector('gw-extension-slot')).toBeNull();
+		});
+
 		it('says that the editor is read-only until boot is done', async () => {
 			let finish!: () => void;
 			const started = new Promise<void>((resolve) => (finish = resolve));

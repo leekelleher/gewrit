@@ -1,5 +1,6 @@
 import { ContextRoot } from '@lit/context';
 import { css, html, LitElement, nothing } from 'lit';
+import { when } from 'lit/directives/when.js';
 import { GW_COMMANDS_CONTEXT, GwCommandsManager } from '../commands/commands.ts';
 import { GW_KEYBINDINGS_CONTEXT, GwKeybindingsController } from '../commands/keybindings.controller.ts';
 import type { GewritConfig } from '../config/config.ts';
@@ -299,13 +300,8 @@ export class GwAppElement extends LitElement {
 		const status = this.#statuses.value?.at(-1)?.data.message;
 		return html`
 			<div id="host">
-				${
-					this._failed
-						? html`<p role="alert">${this.#localize.term('gw_boot_failed')}</p>`
-						: this._ready
-							? html`<gw-extension-slot type="workspace" single></gw-extension-slot>`
-							: nothing
-				}
+				${when(this._failed, () => html`<p role="alert">${this.#localize.term('gw_boot_failed')}</p>`)}
+				${when(!this._failed && this._ready, () => html`<gw-extension-slot type="workspace" single></gw-extension-slot>`)}
 			</div>
 			<!-- It stays when the workspace changes, so that no message is lost. -->
 			<span class="announce" role="status">${status ? this.#localize.string(status) : nothing}</span>
