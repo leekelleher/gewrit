@@ -176,16 +176,16 @@ The app was reviewed as a whole.
 
 Each phase gets its own planning session when it starts.
 
-The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phase 14.
+The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phase 14. Later that day, the media library and leekelleher.com swapped places, so ADR 124 means Phase 17.
 
 | #   | Phase                                                                                                           |
 | --- | --------------------------------------------------------------------------------------------------------------- |
-| 16  | Media library                                                                                                   |
-| 17  | Using Gewrit on leekelleher.com                                                                                 |
+| 16  | Using Gewrit on leekelleher.com                                                                                 |
+| 17  | Media library                                                                                                   |
 | 18  | Browser storage: IndexedDB, backup, offline                                                                     |
 | 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
 
-### Phase 16: media library
+### Phase 17: media library
 
 - A separate PHP app with a JSON API: list, upload, delete. No code editing and no default login. It uses the Apache login of Phase 15 ([ADR 124](adr/0124-the-web-server-does-the-login.md)).
 - It uses a small library or PHP's own functions. Candidate: [bulletproof](https://github.com/samayo/bulletproof) (MIT). Check that it is maintained first. Considered: [class.upload.php](https://github.com/verot/class.upload.php) (GPL-2.0), [chunkcrate](https://github.com/gaupalawes/chunkcrate) (a full file manager with a code editor).
