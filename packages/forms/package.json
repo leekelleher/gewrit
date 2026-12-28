@@ -1,0 +1,19 @@
+{
+	"name": "@gewrit/forms",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./extension": "./src/extension.ts"
+	},
+	"dependencies": {
+		"@gewrit/core": "*",
+		"@gewrit/documents": "*",
+		"lit": "^3.3.3",
+		"yaml": "^2.9.1"
+	},
+	"devDependencies": {
+		"@gewrit/test-utils": "*",
+		"@gewrit/textarea": "*"
+	}
+}
