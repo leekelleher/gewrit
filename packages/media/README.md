@@ -17,11 +17,11 @@ In a form, an image that goes into a one-line field is inserted as Markdown too.
 
 `media/` below stands for that URL.
 
-| Request                                               | Answer                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------- |
-| `GET media/`                                          | The images, newest first: `[{ "name", "url", "size" }]` |
-| `PUT media/?name=My Photo.jpg`, the bytes as the body | Stores a new image: `{ "name", "url" }`                 |
-| `DELETE media/?name=my-photo.jpg`                     | `204` with no body, or `not-found`                      |
+| Request                                                               | Answer                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------------- |
+| `GET media/`                                                          | The images, newest first: `[{ "name", "url", "size" }]` |
+| `PUT media/?name=My Photo.jpg` with `{ "data" }`, the bytes as base64 | Stores a new image: `{ "name", "url" }`                 |
+| `DELETE media/?name=my-photo.jpg`                                     | `204` with no body, or `not-found`                      |
 
 The server picks the name of an upload, and never replaces an image. A successful answer is `200`, apart from the `204`.
 

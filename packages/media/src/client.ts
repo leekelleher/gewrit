@@ -29,6 +29,17 @@ function endpoint(setting: string): URL {
 	return url;
 }
 
+/** The bytes as base64, which is what a JSON body can hold. */
+async function base64(blob: Blob): Promise<string> {
+	const bytes = new Uint8Array(await blob.arrayBuffer());
+	let binary = '';
+	// In pieces: a function cannot take millions of arguments.
+	for (let start = 0; start < bytes.length; start += 0x8000) {
+		binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+	}
+	return btoa(binary);
+}
+
 /** One call of the API. Whatever goes wrong becomes an `Error` with a message for the user. */
 async function request<T>(setting: string, name?: string, init?: RequestInit): Promise<T> {
 	const url = endpoint(setting);
@@ -58,6 +69,12 @@ async function request<T>(setting: string, name?: string, init?: RequestInit): P
 
 export const mediaClient = (setting: string): MediaClient => ({
 	list: () => request(setting),
-	upload: (name, blob) => request(setting, name, { method: 'PUT', body: blob }),
+	// JSON, because the firewall of a web host can refuse a body of another type, such as `image/jpeg`.
+	upload: async (name, blob) =>
+		request(setting, name, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ data: await base64(blob) }),
+		}),
 	remove: (name) => request(setting, name, { method: 'DELETE' }),
 });

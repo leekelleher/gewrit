@@ -18,7 +18,7 @@ async function ownFolder(info: TestInfo): Promise<{ folder: string; headers: Rec
 }
 
 const put = (request: APIRequestContext, name: string, data: Buffer, headers?: Record<string, string>) =>
-	request.put(url(name), { data, headers: { 'Content-Type': 'application/octet-stream', ...headers } });
+	request.put(url(name), { data: { data: data.toString('base64') }, headers });
 
 test('stores each image type under a safe name, with the extension of its content', async ({ request }, info) => {
 	const { folder, headers } = await ownFolder(info);
@@ -74,6 +74,19 @@ test('takes images only, up to 10 MB', async ({ request }, info) => {
 	expect(tooLarge.status()).toBe(413);
 	expect((await tooLarge.json()).kind).toBe('failed');
 	expect(await readdir(mediaFile('', folder))).toEqual(['large.png']);
+});
+
+test('takes the bytes as base64 in JSON', async ({ request }, info) => {
+	const { folder, headers } = await ownFolder(info);
+	for (const data of [{}, { data: 1 }, { data: 'not base64!' }, 'not json', png]) {
+		const response = await request.put(url('a.png'), { data, headers });
+		expect(response.status(), String(data)).toBe(400);
+		expect((await response.json()).kind).toBe('invalid');
+	}
+	// More than a JSON body of the largest image can be.
+	const response = await request.put(url('a.png'), { data: { data: 'A'.repeat(15 * 1024 * 1024) }, headers });
+	expect(response.status()).toBe(413);
+	expect(await readdir(mediaFile('', folder))).toEqual([]);
 });
 
 test('lists the images, newest first, and no other file', async ({ request }, info) => {

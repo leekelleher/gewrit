@@ -9,8 +9,11 @@ ini_set('display_errors', '0');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
-/** The largest upload, in bytes. */
+/** The largest image, in bytes. */
 const LIMIT = 10 * 1024 * 1024;
+
+/** The largest request: the image as base64, which is a third longer, and the JSON around it. */
+const BODY_LIMIT = (LIMIT + 2) / 3 * 4 + 1024;
 
 /** The types that can be uploaded, each with the extension of its files. */
 const TYPES = [
@@ -123,8 +126,14 @@ switch ($method) {
 
 	case 'PUT':
 		if ($name === null) fail(400, 'invalid', 'The request needs a name.');
-		// One byte more than the limit, to tell an upload that is too large.
-		$bytes = (string) file_get_contents('php://input', false, null, 0, LIMIT + 1);
+		// The image comes as base64 in JSON: the firewall of a web host can refuse a body of another type.
+		// One byte more than the limit, to tell a request that is too large.
+		$body = (string) file_get_contents('php://input', false, null, 0, (int) BODY_LIMIT + 1);
+		if (strlen($body) > BODY_LIMIT) fail(413, 'failed', 'The image is larger than 10 MB.');
+		$json = json_decode($body, true);
+		$data = is_array($json) ? ($json['data'] ?? null) : null;
+		$bytes = is_string($data) ? base64_decode($data, true) : false;
+		if ($bytes === false) fail(400, 'invalid', 'The request needs the image as base64 data.');
 		if (strlen($bytes) > LIMIT) fail(413, 'failed', 'The image is larger than 10 MB.');
 		// The content says what the file is. Its name does not.
 		$info = $bytes === '' ? false : @getimagesizefromstring($bytes);

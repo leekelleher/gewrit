@@ -15,12 +15,13 @@ The images themselves are public files of your site: the login protects the uplo
 
 ## On your own computer
 
-PHP's own server needs no login, and answers only to `localhost`, `127.0.0.1` and `[::1]`. It refuses an upload over its `post_max_size`, often 8 MB: start it with `php -d post_max_size=16M -S …` to reach the limit of 10 MB.
+PHP's own server needs no login, and answers only to `localhost`, `127.0.0.1` and `[::1]`. It refuses a request over its `post_max_size`, often 8 MB, and an upload is a third larger than its image: start it with `php -d post_max_size=16M -S …` to reach the limit of 10 MB.
 
 ## Good to know
 
 - Only JPG, PNG, GIF, WebP and AVIF can be uploaded, up to 10 MB. The content of a file decides its type and its extension. SVG is refused: it can hold scripts.
 - An upload never replaces a file. A taken name gets `-2`.
 - Only the files directly in the folder are listed, and only images.
+- An upload is JSON, because the firewall of a web host can refuse a body of an image type.
 - The server stores a file as it gets it. The editor shrinks a JPG before it sends it.
 - Delete removes the file, also when a page uses it. Keep backups.

@@ -32,11 +32,21 @@ describe('mediaClient', () => {
 		const blob = new Blob(['x']);
 		fetch = server(200, { name: 'my-photo.png', url: '/assets/my-photo.png' });
 		expect(await client.upload('My Photo.png', blob)).toEqual({ name: 'my-photo.png', url: '/assets/my-photo.png' });
-		expect(asked(fetch)).toEqual({ url: at('media/?name=My+Photo.png'), method: 'PUT', body: blob });
+		// JSON, because a firewall of a web host can refuse a body of another type.
+		expect(asked(fetch)).toEqual({ url: at('media/?name=My+Photo.png'), method: 'PUT', body: '{"data":"eA=="}' });
+		expect(fetch.mock.calls.at(-1)![1]!.headers).toEqual({ 'Content-Type': 'application/json' });
 
 		fetch = server(204);
 		await client.remove('a.png');
 		expect(asked(fetch)).toMatchObject({ url: at('media/?name=a.png'), method: 'DELETE' });
+	});
+
+	it('sends every byte of a large image', async () => {
+		const bytes = new Uint8Array(100_000).map((_, index) => index % 256);
+		const fetch = server(200, { name: 'a.png', url: '/a.png' });
+		await mediaClient('media/').upload('a.png', new Blob([bytes]));
+		const { data } = JSON.parse(asked(fetch).body as string) as { data: string };
+		expect(Uint8Array.from(atob(data), (character) => character.charCodeAt(0))).toEqual(bytes);
 	});
 
 	it('says what went wrong', async () => {
