@@ -4,7 +4,7 @@ What changed in each version. The reasons are in [`docs/adr/`](docs/adr/), and w
 
 Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer to them.
 
-## 0.7.0 (not tagged yet)
+## 0.7.0 (29-12-2026)
 
 ### Phase 18: browser storage
 
