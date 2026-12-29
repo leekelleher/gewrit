@@ -6,8 +6,8 @@ An extensible editor shell. The core is an empty workspace, a command palette an
 
 ## Ideas
 
-- **A static client.** HTML, CSS and JavaScript only. A server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. The built-in one keeps documents in the browser, and another keeps them on a server with [a small HTTP API](packages/storage-http/README.md), such as [the PHP one](apps/storage-php/README.md).
-- **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
+- **A static client.** HTML, CSS and JavaScript only. A server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. The built-in one keeps documents in the browser, and another keeps them on a server with [a small HTTP API](packages/storage-http/README.md), such as [the PHP one](apps/storage-php/README.md). Images can go to [a media server](apps/media-php/README.md), with the [`media`](packages/media/README.md) package.
+- **Everything is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, panels, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
 - **Minimal UI.** A full-window editor with a small toolbar at the top right, and a command palette, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
 
 The editor is in `apps/editor`, the core and the built-in extensions are npm workspaces in `packages/`, and `examples/` holds example extensions. Design decisions are in [`docs/adr/`](docs/adr/).

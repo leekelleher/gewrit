@@ -84,6 +84,7 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | `condition`       | True or false, as it changes   | `api: () => import(…)`, default export is a factory   |
 | `icons`           | A set of SVG icons             | `icons: () => import(…)` (name → SVG)                 |
 | `modal`           | An element for `openModal()`   | `elementName`, `element?`                             |
+| `panel`           | An element beside the editor   | `elementName`, `element?`, `meta?: { label? }`        |
 | `editorEngine`    | The editor engine              | `elementName`, `element?`                             |
 | `workspace`       | What the app shows             | `elementName`, `element?`, `conditions?`              |
 | `contentType`     | The properties of a collection | `meta`, below                                         |
@@ -218,6 +219,16 @@ const confirmed = await openModal(this, CONFIRM_MODAL, { question: 'Delete it?' 
 ```
 
 Register a `modal` manifest with the same alias. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred) or `top` (centred across, near the top). Set `lightDismiss: true` next to it and a click outside the modal closes it too. Modals stack, and Escape closes the top one. `isModalOpen(host, alias?)` tells whether a modal (or the one with that alias) is open ([ADR 95](adr/0095-overlay-list-and-is-modal-open.md)). A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
+
+### Panels
+
+```ts
+import { togglePanel } from '@gewrit/core';
+
+await togglePanel(host, 'My.Panel.Notes'); // opens it, or closes it when it is open
+```
+
+Register a `panel` manifest with that alias. The app shows its element beside the workspace, under `meta.label` (or `name`) and a close button. One panel is open at a time, and on a narrow window it covers the workspace. The element gets `.panel.close()`. It takes the focus when it opens: use `delegatesFocus`, or else the close button gets it. It reads shared state from contexts, such as the text input of `GW_TEXT_INPUT_CONTEXT` ([ADR 128](adr/0128-panels-return.md)).
 
 ### Notifications
 

@@ -194,9 +194,9 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 ### Phase 17: media library
 
-- A separate PHP app with a JSON API: list, upload, delete. No code editing and no default login. It uses the Apache login of Phase 15 ([ADR 124](adr/0124-the-web-server-does-the-login.md)).
-- It uses a small library or PHP's own functions. Candidate: [bulletproof](https://github.com/samayo/bulletproof) (MIT). Check that it is maintained first. Considered: [class.upload.php](https://github.com/verot/class.upload.php) (GPL-2.0), [chunkcrate](https://github.com/gaupalawes/chunkcrate) (a full file manager with a code editor).
-- A Gewrit package has the picker modal, paste and drop in the editor, and a media property editor.
+- `apps/media-php` lists, stores and deletes the images of one folder, with the login of the web server ([ADR 126](adr/0126-media-server.md)). It uses PHP's own functions.
+- The `media` package has a panel beside the editor, and paste and drop ([ADR 127](adr/0127-images-in-the-text.md)). Panels are back in the core ([ADR 128](adr/0128-panels-return.md)).
+- Left to do: the check on leekelleher.com.
 
 ### Phase 18: browser storage
 
@@ -215,4 +215,5 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 - A login in the app, if the plain prompt of HTTP Basic is not enough.
 - Repeated groups of fields in a content type.
 - A form for the blog posts of leekelleher.com. Its `pagenode.php` does not read real YAML: it keeps quotes, reads tags only as `a, b`, and 16 posts are not valid YAML.
+- A media property editor, for the image of a content type. It would come with the form for the blog posts.
 - Separate repositories for the PHP apps.
