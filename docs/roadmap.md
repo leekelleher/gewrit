@@ -39,3 +39,6 @@ To assess, in no order.
 - **Grouping of extensions,** for `headerItem`, `footerItem`, `toolbarItem` and `command`. For commands it keeps similar ones together, such as Markdown formatting.
 - **Debug mode.** A toggle that shows the extension slots, to demonstrate where each extension type sits in the layout of the app and workspace.
 - **Kitchen sink example.** It shows the extension points (modal, panel, command palette and so on) and would be the GitHub Pages demo.
+- **Browser data per install.** Two Gewrit folders on one origin share the drafts, the recent documents, the settings and the documents of `storage-local`: put the folder in their names. It needs a choice about the data that is there now.
+- **Clear local data.** A command that removes what the browser holds. Drafts of server documents stay there as plain text, for the next user of a shared computer.
+- **Image metadata.** A PNG, WebP or AVIF is uploaded with what it holds, which can be where it was taken. Remove it without losing animation, or warn before the upload.

@@ -6,6 +6,8 @@ Keeps Gewrit's documents on a server, over the HTTP API below ([ADR 125](../../d
 
 In `gewrit.config.json`, list `packages/storage-http.js` instead of `packages/storage-local.js`. The site setting `storage-http.url` is the URL of the server, relative to the page. The default is `api/`. It must be on the origin of the page.
 
+Unsaved text is kept in the browser as plain text, also after the login has ended. On a shared computer, save or discard it, or clear the data of the site, before you leave.
+
 ## API
 
 `api/` below stands for that URL. Parameters are in the query string, and bodies are JSON.
