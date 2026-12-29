@@ -101,32 +101,31 @@ function lock(string $folder): void
 	if ($handle === false || !flock($handle, LOCK_EX)) fail(500, 'failed', 'The folder could not be locked.');
 }
 
-/** Make a new file. It never replaces one. */
-function create_file(string $path, string $content): void
-{
-	$handle = @fopen($path, 'x');
-	if ($handle === false) {
-		if (file_exists($path)) fail(409, 'exists', 'Document already exists');
-		fail(500, 'failed', 'The document could not be written.');
-	}
-	$written = fwrite($handle, $content) === strlen($content);
-	fclose($handle);
-	if (!$written) {
-		unlink($path);
-		fail(500, 'failed', 'The document could not be written.');
-	}
-}
-
-/** Replace a file in one step, so that a failed write leaves the old one. */
-function replace_file(string $folder, string $path, string $content): void
+/** Write a file in one step, so that nobody reads half of it, and a failed write leaves what was there. */
+function write_file(string $folder, string $path, string $content, ?int $mode = null): void
 {
 	$temporary = $folder . '/.gewrit-' . bin2hex(random_bytes(8));
 	$written = @file_put_contents($temporary, $content) === strlen($content);
-	if ($written) @chmod($temporary, fileperms($path) & 0777);
+	if ($written && $mode !== null) @chmod($temporary, $mode);
 	if (!$written || !@rename($temporary, $path)) {
 		@unlink($temporary);
 		fail(500, 'failed', 'The document could not be written.');
 	}
+}
+
+/** Make a new file. It never replaces one: the caller holds the lock of the folder. */
+function create_file(string $folder, string $path, string $content): void
+{
+	if (file_exists($path)) fail(409, 'exists', 'Document already exists');
+	write_file($folder, $path, $content);
+}
+
+/** Replace the content of a file. A symbolic link stays one: the file that it names is replaced. */
+function replace_file(string $path, string $content): void
+{
+	$target = realpath($path);
+	if ($target === false) fail(500, 'failed', 'The document could not be written.');
+	write_file(dirname($target), $target, $content, fileperms($target) & 0777);
 }
 
 if (!allowed()) fail(403, 'failed', 'The server answers only after a login.');
@@ -177,15 +176,15 @@ switch ($method) {
 			fail(400, 'invalid', 'The request needs a text.');
 		}
 		$content = str_replace("\r\n", "\n", $text);
+		lock($folder);
 		if ($version === null) {
-			create_file($path, $content);
+			create_file($folder, $path, $content);
 		} else {
-			lock($folder);
 			$current = bytes($path);
 			require_version($current, $version);
 			// A file keeps its line ends.
 			if (str_contains($current, "\r\n")) $content = str_replace("\n", "\r\n", $content);
-			replace_file($folder, $path, $content);
+			replace_file($path, $content);
 		}
 		respond(200, ['version' => version_of($content)]);
 

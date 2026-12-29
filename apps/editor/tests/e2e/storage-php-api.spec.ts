@@ -1,7 +1,7 @@
 // The HTTP API of apps/storage-php, against PHP's development server (see serve-php.ts).
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile, writeFile } from 'node:fs/promises';
+import { lstat, readFile, symlink, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -120,6 +120,31 @@ test('waits for another writer before it compares the version', async ({ request
 	await otherWriter(file);
 	expect((await request.delete(url('notes', id, version))).status()).toBe(412);
 	expect(await readFile(file, 'utf8')).toBe('theirs');
+});
+
+test('does not create over a document that another writer makes meanwhile', async ({ request }, info) => {
+	const id = uniqueId(info);
+	const file = documentFile('notes', `${id}.txt`);
+
+	await otherWriter(file);
+	const created = await request.put(url('notes', id), { data: { text: 'mine' } });
+	expect(created.status()).toBe(409);
+	expect(await readFile(file, 'utf8')).toBe('theirs');
+});
+
+test('saves through a symbolic link, and keeps the link', async ({ request }, info) => {
+	// Windows asks for a right of its own to make one.
+	test.skip(process.platform === 'win32');
+	const id = uniqueId(info);
+	const target = documentFile('blog', `${id}.target`);
+	const file = documentFile('blog', `${id}.md`);
+	await writeFile(target, 'one');
+	await symlink(target, file);
+
+	const { version } = await (await request.get(url('blog', id))).json();
+	expect((await request.put(url('blog', id), { data: { text: 'two', version } })).status()).toBe(200);
+	expect((await lstat(file)).isSymbolicLink()).toBe(true);
+	expect(await readFile(target, 'utf8')).toBe('two');
 });
 
 test('sends LF line ends, and keeps the CRLF of a file that has them', async ({ request }, info) => {
