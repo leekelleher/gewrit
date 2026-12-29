@@ -414,6 +414,21 @@ describe('Discard changes', () => {
 	});
 });
 
+describe('a delete that another document overtakes', () => {
+	it('leaves the other document open', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		storage.delay = 200;
+		const done = run('Delete');
+		await answerConfirm('confirm');
+		// The delete is on its way to the storage.
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		storage.delay = 0;
+		await documentsOf(app).open('blog', '2008-03-09-an-old-post');
+		await done;
+		expect(documentsOf(app).state.get().id).toBe('2008-03-09-an-old-post');
+	});
+});
+
 describe('a question about a document that was left meanwhile', () => {
 	it('discards and deletes nothing', async () => {
 		for (const command of ['Discard', 'Delete'] as const) {

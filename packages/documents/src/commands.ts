@@ -142,7 +142,8 @@ export const deleteDocument = documentCommand(async (documents, { host }) => {
 		report(host, error);
 		return;
 	}
-	startNewDocument(documents);
+	// Something else can have been opened or typed while the storage deleted. It stays.
+	if (documents.state.get().id === undefined && !documents.dirty.get()) startNewDocument(documents);
 	peek(host, { message: '#doc_deleted', color: 'positive' });
 });
 
