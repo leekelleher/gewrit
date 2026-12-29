@@ -41,6 +41,16 @@ const details = async () => (await rows()).map((row) => row.detail);
 const recent = (...ids: [string, string][]) =>
 	localStorage.setItem(RECENT_KEY, JSON.stringify(ids.map(([collection, id]) => ({ collection, id }))));
 
+describe('the titles of the unsaved documents', () => {
+	it('are asked for once per collection', async () => {
+		writeDraft(documentKey('blog', '2026-09-02-hello-gewrit'), { text: 'a', time: 2, version: '1' });
+		writeDraft(documentKey('blog', '2008-03-09-an-old-post'), { text: 'b', time: 1, version: '1' });
+		const list = vi.spyOn(documentsOf(app), 'list');
+		expect((await unsaved.rows(ctx())).map((row) => row.label)).toEqual(['Hello, Gewrit', 'An old post']);
+		expect(list).toHaveBeenCalledOnce();
+	});
+});
+
 describe('the documents source', () => {
 	it('lists every document of every collection, with its title and where it is', async () => {
 		const list = await rows();

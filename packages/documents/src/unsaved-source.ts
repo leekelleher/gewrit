@@ -22,11 +22,17 @@ const source: GwPaletteSourceApi = {
 		const group = '#doc_unsaved_group';
 		// A new text that is in the editor has no id to tell it by: it is listed, and choosing it changes nothing.
 		const drafts = listDrafts().filter(({ ref }) => !ref || !sameDocument(ref, open));
-		// Only for the titles. Without them, a row shows the id.
+		// Only for the titles. Without them, a row shows the id. Each collection is listed once, for all its drafts.
+		const lists = new Map<string, ReturnType<typeof documents.list>>();
+		const listOf = (collection: string) => {
+			let list = lists.get(collection);
+			if (!list) lists.set(collection, (list = documents.list(collection).catch(() => [])));
+			return list;
+		};
 		const titles = await Promise.all(
 			drafts.map(async ({ ref }) => {
 				if (!ref) return undefined;
-				const list = await documents.list(ref.collection).catch(() => []);
+				const list = await listOf(ref.collection);
 				return list.find((entry) => entry.id === ref.id)?.title;
 			}),
 		);
