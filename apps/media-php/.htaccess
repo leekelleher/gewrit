@@ -1,0 +1,2 @@
+# Refuse everyone until the web server has a login. See README.md.
+Require valid-user

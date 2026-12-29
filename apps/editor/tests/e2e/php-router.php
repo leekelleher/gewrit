@@ -1,16 +1,27 @@
 <?php
-// The web server of the PHP tests: the built app, and the storage server in api/. Run by serve-php.ts.
+// The web server of the PHP tests: the built app, the storage server in api/ and the media server in media/. Run by serve-php.ts.
 
 $site = getenv('GEWRIT_SITE');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-if ($path === '/api/') {
+// The media server is in media-api/: media/ holds its images.
+$servers = ['/api/' => 'api', '/media/' => 'media-api'];
+if (isset($servers[$path])) {
 	// What a web server sets after it asked for a password.
 	if (isset($_SERVER['HTTP_X_TEST_LOGIN'])) {
 		$_SERVER['AUTH_TYPE'] = 'Basic';
 		$_SERVER['REMOTE_USER'] = $_SERVER['HTTP_X_TEST_LOGIN'];
 	}
-	require $site . 'api/index.php';
+	require $site . $servers[$path] . '/index.php';
+	return true;
+}
+
+// The images, at the URL that the config of the media server names.
+if (str_starts_with($path, '/assets/media/')) {
+	$file = $site . 'media/' . basename(rawurldecode($path));
+	if (!is_file($file)) return false;
+	header('Content-Type: ' . (getimagesize($file)['mime'] ?? 'application/octet-stream'));
+	readfile($file);
 	return true;
 }
 

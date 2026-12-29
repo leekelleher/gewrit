@@ -10,3 +10,4 @@ playwright-report/
 .DS_Store
 .claude/settings.local.json
 apps/storage-php/config.php
+apps/media-php/config.php
