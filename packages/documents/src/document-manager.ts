@@ -426,8 +426,9 @@ export class GwDocumentManager {
 			} else this.#take(after, text);
 			return;
 		}
-		// Typed on another version: taking it over would hide that from the next save.
-		if (message.type === 'changed' && message.version !== state.version) return;
+		// Typed on another version: taking it over would hide that from the next save. And what was typed here and is not
+		// in the draft yet stays: its own message follows.
+		if (message.type === 'changed' && (message.version !== state.version || this.#touched)) return;
 		this.#take(state, message.type === 'changed' ? message.text : state.baseline);
 	}
 

@@ -678,6 +678,15 @@ describe('GwDocumentManager', () => {
 			expect(readDraft(KEY)).toBeUndefined();
 		});
 
+		it('keeps what was typed here and is not in the draft yet', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Mine');
+			await send({ type: 'changed', key: KEY, text: 'Theirs', version: 'v1' });
+			expect(editor.getText()).toBe('Mine');
+			// The other tab gets this text, so that both hold the same.
+			await vi.waitFor(() => expect(heard).toContainEqual({ type: 'changed', key: KEY, text: 'Mine', version: 'v1' }));
+		});
+
 		it('takes no notice of a text that is not open', async () => {
 			await manager.open('blog', 'a');
 			await send({ type: 'changed', key: documentKey('blog', 'b'), text: 'Theirs' });
