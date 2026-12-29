@@ -15,6 +15,7 @@ export default {
 	doc_deleted_elsewhere: 'Deleted in another tab. The text is kept as a new one.',
 	doc_discard_changes: 'Discard changes',
 	doc_saved: 'Saved.',
+	doc_saving: 'Still saving…',
 	doc_no_changes: 'No changes to save.',
 	doc_discard_headline: 'Unsaved changes',
 	doc_discard_message: 'Discard your unsaved changes?',

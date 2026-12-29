@@ -58,7 +58,7 @@ const saving = new WeakSet<GwDocumentManager>();
 export const save = documentCommand(async (documents, { host }) => {
 	// A dialog that is open has its own Save. Do not stack another one.
 	if (isModalOpen(host)) return;
-	if (saving.has(documents)) return;
+	if (saving.has(documents)) return void peek(host, { message: '#doc_saving' });
 	const { id } = documents.state.get();
 
 	saving.add(documents);

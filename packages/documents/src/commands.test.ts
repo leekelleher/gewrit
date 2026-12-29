@@ -140,6 +140,16 @@ describe('New', () => {
 });
 
 describe('Save', () => {
+	it('says that it is still saving when it is asked again meanwhile', async () => {
+		await documentsOf(app).open('notes', 'scratch');
+		editor.setText('Changed');
+		storage.delay = 100;
+		const first = run('Save');
+		await run('Save');
+		expect(statuses().at(-1)).toMatchObject({ message: '#doc_saving' });
+		await first;
+	});
+
 	it('says there is nothing to save when a saved document has not changed', async () => {
 		await documentsOf(app).open('notes', 'scratch');
 		await run('Save');

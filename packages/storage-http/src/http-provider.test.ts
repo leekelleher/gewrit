@@ -69,6 +69,34 @@ describe('storage-http', () => {
 		expect(asked(fetch)).toMatchObject({ url: at('api/?collection=blog&id=a&version=v'), method: 'DELETE' });
 	});
 
+	it('gives up on a server that does not answer', async () => {
+		const timeout = vi
+			.spyOn(AbortSignal, 'timeout')
+			.mockImplementation(() => AbortSignal.abort(new DOMException('Timed out', 'TimeoutError')));
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+			init?.signal?.throwIfAborted();
+			return new Response('{}');
+		});
+		await expect(api.save('blog', 'a', 'x', 'v')).rejects.toMatchObject({
+			kind: 'failed',
+			message: 'The server did not answer in time.',
+		});
+		expect(timeout).toHaveBeenCalledWith(30_000);
+	});
+
+	it('gives up on an answer that stops halfway', async () => {
+		const controller = new AbortController();
+		vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+		// The headers came, and the body does not.
+		const response = new Response('{');
+		vi.spyOn(response, 'json').mockImplementation(async () => {
+			controller.abort();
+			throw new DOMException('Timed out', 'TimeoutError');
+		});
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
+		await expect(api.list('blog')).rejects.toMatchObject({ message: 'The server did not answer in time.' });
+	});
+
 	it('rejects with the kind and the message of the server', async () => {
 		server(412, { kind: 'conflict', message: 'It changed.' });
 		await expect(api.save('blog', 'a', 'x', 'old')).rejects.toMatchObject({

@@ -65,6 +65,33 @@ describe('mediaClient', () => {
 		await expect(client.list()).rejects.toThrow('The server cannot be reached.');
 	});
 
+	it('gives up on a server that does not answer, and gives an upload longer', async () => {
+		const timeout = vi
+			.spyOn(AbortSignal, 'timeout')
+			.mockImplementation(() => AbortSignal.abort(new DOMException('Timed out', 'TimeoutError')));
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+			init?.signal?.throwIfAborted();
+			return new Response('[]');
+		});
+		await expect(mediaClient('media/').list()).rejects.toThrow('The server did not answer in time.');
+		expect(timeout).toHaveBeenLastCalledWith(30_000);
+		await expect(mediaClient('media/').upload('a.png', new Blob(['x']))).rejects.toThrow('did not answer in time');
+		expect(timeout).toHaveBeenLastCalledWith(180_000);
+	});
+
+	it('gives up on an answer that stops halfway', async () => {
+		const controller = new AbortController();
+		vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+		// The headers came, and the body does not.
+		const response = new Response('{');
+		vi.spyOn(response, 'json').mockImplementation(async () => {
+			controller.abort();
+			throw new DOMException('Timed out', 'TimeoutError');
+		});
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
+		await expect(mediaClient('media/').list()).rejects.toThrow('The server did not answer in time.');
+	});
+
 	it('takes a URL of this site only', async () => {
 		const fetch = server(200, []);
 		for (const setting of ['https://example.com/media/', 'http://[']) {

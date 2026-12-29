@@ -22,6 +22,9 @@ const KINDS: readonly unknown[] = [
 	'failed',
 ] satisfies GwStorageErrorKind[];
 
+/** How long a request may take, in milliseconds. Without a limit, a save that hangs blocks every later one. */
+const TIMEOUT = 30_000;
+
 /** The URL of the server. It must be on the origin of the page: the server allows no other, and the login is the page's. */
 function endpoint(setting: string): URL {
 	let url: URL | undefined;
@@ -40,11 +43,13 @@ function endpoint(setting: string): URL {
 async function request<T>(setting: string, params: Record<string, string>, init?: RequestInit): Promise<T> {
 	const url = endpoint(setting);
 	url.search = new URLSearchParams(params).toString();
+	const signal = AbortSignal.timeout(TIMEOUT);
+	const late = 'The server did not answer in time.';
 	let response: Response;
 	try {
-		response = await fetch(url, { cache: 'no-store', ...init });
+		response = await fetch(url, { cache: 'no-store', signal, ...init });
 	} catch (cause) {
-		throw new GwStorageError('failed', 'The server cannot be reached.', { cause });
+		throw new GwStorageError('failed', signal.aborted ? late : 'The server cannot be reached.', { cause });
 	}
 	if (response.status === 204) return undefined as T;
 	let body: unknown;
@@ -52,7 +57,8 @@ async function request<T>(setting: string, params: Record<string, string>, init?
 		body = await response.json();
 	} catch (cause) {
 		// An error page of the web server, or a host that does not run PHP.
-		throw new GwStorageError('failed', `The server answered ${response.status}, and not with JSON.`, { cause });
+		const answer = `The server answered ${response.status}, and not with JSON.`;
+		throw new GwStorageError('failed', signal.aborted ? late : answer, { cause });
 	}
 	if (response.ok) return body as T;
 	const failure = body as { kind?: unknown; message?: unknown } | null;

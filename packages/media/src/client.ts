@@ -15,6 +15,11 @@ export interface MediaClient {
 	remove(name: string): Promise<void>;
 }
 
+/** How long a request may take, in milliseconds. */
+const TIMEOUT = 30_000;
+/** An upload of 10 MB takes longer on a slow line. */
+const UPLOAD_TIMEOUT = 180_000;
+
 /** The URL of the server. It must be on the origin of the page: the server allows no other, and the login is the page's. */
 function endpoint(setting: string): URL {
 	let url: URL | undefined;
@@ -41,14 +46,16 @@ async function base64(blob: Blob): Promise<string> {
 }
 
 /** One call of the API. Whatever goes wrong becomes an `Error` with a message for the user. */
-async function request<T>(setting: string, name?: string, init?: RequestInit): Promise<T> {
+async function request<T>(setting: string, name?: string, init?: RequestInit, timeout = TIMEOUT): Promise<T> {
 	const url = endpoint(setting);
 	if (name !== undefined) url.search = new URLSearchParams({ name }).toString();
+	const signal = AbortSignal.timeout(timeout);
+	const late = 'The server did not answer in time.';
 	let response: Response;
 	try {
-		response = await fetch(url, { cache: 'no-store', ...init });
+		response = await fetch(url, { cache: 'no-store', signal, ...init });
 	} catch (cause) {
-		throw new Error('The server cannot be reached.', { cause });
+		throw new Error(signal.aborted ? late : 'The server cannot be reached.', { cause });
 	}
 	if (response.status === 204) return undefined as T;
 	let body: unknown;
@@ -60,7 +67,7 @@ async function request<T>(setting: string, name?: string, init?: RequestInit): P
 			response.status === 413
 				? 'The file is too large for the server.'
 				: `The server answered ${response.status}, and not with JSON.`;
-		throw new Error(message, { cause });
+		throw new Error(signal.aborted ? late : message, { cause });
 	}
 	if (response.ok) return body as T;
 	const message = (body as { message?: unknown } | null)?.message;
@@ -70,11 +77,10 @@ async function request<T>(setting: string, name?: string, init?: RequestInit): P
 export const mediaClient = (setting: string): MediaClient => ({
 	list: () => request(setting),
 	// JSON, because the firewall of a web host can refuse a body of another type, such as `image/jpeg`.
-	upload: async (name, blob) =>
-		request(setting, name, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ data: await base64(blob) }),
-		}),
+	upload: async (name, blob) => {
+		const body = JSON.stringify({ data: await base64(blob) });
+		const init = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body };
+		return request(setting, name, init, UPLOAD_TIMEOUT);
+	},
 	remove: (name) => request(setting, name, { method: 'DELETE' }),
 });
