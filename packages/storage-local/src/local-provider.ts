@@ -119,13 +119,15 @@ const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 		if (!isDocumentId(id)) {
 			throw new GwStorageError('invalid', 'The id may use letters, digits, dot, underscore and hyphen.');
 		}
+		// The time, not 1: a stale tab must not match a document that was deleted and then made again.
+		const version = Date.now();
 		await withStore('readwrite', async (store) => {
 			if (await readEntry(store, collection, id)) {
 				throw new GwStorageError('exists', `Document already exists: ${id}`);
 			}
-			await result(store.put({ text, version: 1 }, [collection, id]));
+			await result(store.put({ text, version }, [collection, id]));
 		});
-		return { version: '1' };
+		return { version: String(version) };
 	},
 
 	async save(collection, id, text, version) {

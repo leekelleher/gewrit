@@ -16,7 +16,11 @@ const deleteDatabase = () =>
 		request.onerror = () => reject(request.error);
 	});
 
-beforeEach(deleteDatabase);
+beforeEach(async () => {
+	await deleteDatabase();
+	// A new document takes the time as its first version.
+	vi.spyOn(Date, 'now').mockReturnValue(1);
+});
 afterEach(async () => {
 	vi.restoreAllMocks();
 	await deleteDatabase();
@@ -110,6 +114,14 @@ describe('storage-local', () => {
 		await api.create('notes', 'idea', 'v1 text');
 		await api.save('notes', 'idea', 'v2 text', '1');
 		expect(await api.save('notes', 'idea', 'forced', GW_ANY_VERSION)).toEqual({ version: '3' });
+	});
+
+	it('does not give a document that was created again an old version', async () => {
+		const { version } = await api.create('notes', 'idea', 'First');
+		await api.delete('notes', 'idea', version);
+		vi.mocked(Date.now).mockReturnValue(2000);
+		await api.create('notes', 'idea', 'Another');
+		await expect(api.save('notes', 'idea', 'stale', version)).rejects.toMatchObject({ kind: 'conflict' });
 	});
 
 	it('rejects a create of an id that exists, and keeps the document', async () => {
