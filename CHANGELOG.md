@@ -1,0 +1,112 @@
+# Changelog
+
+What changed in each version. The reasons are in [`docs/adr/`](docs/adr/), and what comes next is in the [roadmap](docs/roadmap.md).
+
+Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer to them.
+
+## 0.7.0 (not tagged yet)
+
+### Phase 18: browser storage
+
+- `storage-local` keeps its documents in IndexedDB ([ADR 129](docs/adr/0129-documents-in-indexeddb.md)). There is no migration, so documents from before this change no longer show.
+
+### Phase 17: media library
+
+- A PHP media server, `apps/media-php` ([ADR 126](docs/adr/0126-media-server.md)), and the `media` package with a panel, paste and drop ([ADR 127](docs/adr/0127-images-in-the-text.md)).
+- Panels are back in the core ([ADR 128](docs/adr/0128-panels-return.md)). Version 0.3.0 had removed them.
+
+### Phase 16: Gewrit on leekelleher.com
+
+- The blog posts of the site are edited with Gewrit, on the computer and on the live host.
+- The build uses relative URLs, so that it works from a folder of a site.
+
+## 0.6.0 (29-12-2026)
+
+### Phase 15: PHP storage server
+
+- `apps/storage-php` keeps documents as text files, and the `storage-http` package talks to it ([ADR 123](docs/adr/0123-php-storage-server.md)) over a documented HTTP API ([ADR 125](docs/adr/0125-a-documented-http-api.md)).
+- The web server does the login ([ADR 124](docs/adr/0124-the-web-server-does-the-login.md)).
+
+## 0.5.0 (28-12-2026)
+
+### Naming pass
+
+- One meaning per word: `editorEngine` and text input ([ADR 117](docs/adr/0117-editor-engine-and-text-input.md)), properties ([ADR 120](docs/adr/0120-content-types-have-properties.md)), arguments and handles ([ADR 121](docs/adr/0121-args-and-handles.md)).
+- The workspace is the top level ([ADR 118](docs/adr/0118-workspace-as-the-top-level.md)). `textarea` is now `text` ([ADR 119](docs/adr/0119-text-package-and-empty-workspace.md)).
+
+### Phase 14: workspace
+
+- The `forms` package edits front matter as a form ([ADR 112](docs/adr/0112-content-types-and-property-editors.md), [115](docs/adr/0115-front-matter-edited-in-place.md)).
+- New core type `workspace` ([ADR 114](docs/adr/0114-workspace-type.md)). The document manager holds the text ([ADR 113](docs/adr/0113-the-manager-holds-the-text.md)).
+
+### Phase 13: monorepo
+
+- npm workspaces: the app is in `apps/`, the core and the built-in extensions are in `packages/` ([ADR 111](docs/adr/0111-npm-workspaces.md)).
+
+## 0.4.0 (28-12-2026)
+
+### Phase 12: a pure shell
+
+- The core is an editor shell. Documents and storage are in the `documents` package ([ADR 107](docs/adr/0107-pure-shell.md)), and documents are plain text ([ADR 108](docs/adr/0108-plain-text-documents.md)).
+- Unsaved text is kept as drafts ([ADR 109](docs/adr/0109-drafts.md)), and tabs stay in step ([ADR 110](docs/adr/0110-tabs-in-step.md)).
+- A package can provide a shared API with the `context` type ([ADR 106](docs/adr/0106-context-type.md)). Start-up failures show on the page ([ADR 104](docs/adr/0104-start-up-failures.md)).
+
+## 0.3.0 (21-12-2026)
+
+### Consistency pass
+
+- The command palette is part of the core ([ADR 94](docs/adr/0094-palette-in-core.md)), and the public API holds only what authors use ([ADR 97](docs/adr/0097-host-context-and-public-api.md)).
+- Panels and other unused mechanisms are removed ([ADR 93](docs/adr/0093-remove-unused-mechanisms.md)).
+- A document can be deleted ([ADR 103](docs/adr/0103-delete-a-document.md)). `peek()` shows its message in the footer ([ADR 102](docs/adr/0102-status-in-the-footer.md)).
+- Accessibility of the palette ([ADR 101](docs/adr/0101-palette-accessibility.md)).
+
+## 0.2.0 (21-12-2026)
+
+### Phase 11: command palette
+
+- A command palette lists every command and opens documents ([ADR 83](docs/adr/0083-palette-source-and-palette-package.md)). It is the entry point ([ADR 88](docs/adr/0088-palette-is-the-entry-point.md)).
+- The menu and the document browser are removed ([ADR 89](docs/adr/0089-remove-the-menu.md), [91](docs/adr/0091-remove-the-document-browser.md)).
+
+## 0.1.0 (21-12-2026)
+
+### Phase 10: storage and boot review
+
+- No server contract: a back end is a `storageProvider` package ([ADR 78](docs/adr/0078-storage-without-a-server-contract.md)).
+
+### Phase 9: menu
+
+- A menu of commands ([ADR 76](docs/adr/0076-menu.md)), removed in 0.2.0, and more tools in `utilities` ([ADR 77](docs/adr/0077-more-utilities.md)).
+
+### Phase 8: navigation and editing
+
+- The document is in the URL hash ([ADR 71](docs/adr/0071-url-hash.md)), with header and footer slots ([ADR 72](docs/adr/0072-header-and-footer-slots.md)).
+- Better lists and indent ([ADR 74](docs/adr/0074-lists-and-multi-line-indent.md)), and the `utilities` package ([ADR 75](docs/adr/0075-utilities-package.md)).
+
+### Phase 7: conditions and chords
+
+- Conditions on manifests ([ADR 67](docs/adr/0067-conditions.md)), shortcuts without focus ([ADR 69](docs/adr/0069-keybindings-without-focus.md)) and chords ([ADR 70](docs/adr/0070-chords.md)).
+
+### Phase 6: entry points and settings
+
+- The `entryPoint` and `setting` types ([ADR 60](docs/adr/0060-entry-point.md), [61](docs/adr/0061-setting-type.md)).
+
+### Phase 5: built-in extensions
+
+- Text editor, Markdown, theme, documents and storage packages, loaded like any other package ([ADR 47](docs/adr/0047-built-in-packages.md)).
+
+### Phase 4: extension API
+
+- Packages load from `gewrit.config.json` ([ADR 33](docs/adr/0033-package-loading.md)) and share the core by an import map ([ADR 46](docs/adr/0046-core-import-map.md)).
+- The manifest types and public APIs ([ADR 32](docs/adr/0032-manifest-type-map.md), [37](docs/adr/0037-commands.md)). The author guide is [`extending.md`](docs/extending.md).
+
+### Phase 3: core primitives and shell
+
+- Controllers, observables, contexts and the extension registry ([ADR 24](docs/adr/0024-extension-registry.md)), and the shell regions ([ADR 29](docs/adr/0029-overlay-hosts.md)).
+
+### Phase 2: project setup
+
+- Vite, TypeScript, Lit, Vitest, Playwright and CI.
+
+### Phase 1: name
+
+- Gewrit ([ADR 1](docs/adr/0001-name.md)).

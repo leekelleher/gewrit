@@ -12,4 +12,4 @@ A new document is empty. For its first save the user chooses a collection and ty
 
 ## Consequences
 
-Documents work for any text. The template and the id from front matter are gone until Phase 13 brings them back in a package of their own.
+Documents work for any text. The template and the id from front matter are gone until Phase 13 (later 14) brings them back in a package of their own.

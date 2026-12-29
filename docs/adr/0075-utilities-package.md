@@ -4,7 +4,7 @@ Status: accepted (18-12-2026)
 
 ## Context
 
-Phase 8 adds small commands that put text in the document: the date and time, and a UUID. They do not belong to Markdown, and a toolbar button for each would crowd the toolbar until Phase 9 has a command palette.
+Phase 8 adds small commands that put text in the document: the date and time, and a UUID. They do not belong to Markdown, and a toolbar button for each would crowd the toolbar until Phase 9 (later 11) has a command palette.
 
 ## Decision
 
@@ -14,4 +14,4 @@ The user setting `utilities.dateFormat` picks the date format: `iso` (`2026-12-1
 
 ## Consequences
 
-The commands are reachable by keys only, until Phase 9. A chord on `Mod+K` blocks the browser's own `Mod+K` while the editor has the focus. There is no settings screen yet, so the format is set in `gewrit.config.json` or in the browser's storage.
+The commands are reachable by keys only, until Phase 9 (later 11). A chord on `Mod+K` blocks the browser's own `Mod+K` while the editor has the focus. There is no settings screen yet, so the format is set in `gewrit.config.json` or in the browser's storage.

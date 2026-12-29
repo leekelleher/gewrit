@@ -14,4 +14,4 @@ The storage server writes files on a public host. A login in PHP needs sessions,
 
 ## Consequences
 
-The media library (roadmap Phase 16) gets the same login for free. There is no log out, and nginx is not supported.
+The media library (roadmap Phase 16, later 17) gets the same login for free. There is no log out, and nginx is not supported.

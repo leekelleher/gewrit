@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { runCommand } from './commands.ts';
 import { seedDocuments } from './seed.ts';
 
-// The exit test of Phase 11: a palette runs every command and opens documents, the recent ones first.
+// A palette runs every command and opens documents, the recent ones first.
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
 
 /** The palette closes before its command runs. Wait until the command was remembered as recently used. */

@@ -4,7 +4,7 @@ Status: accepted (28-12-2026). Supersedes ADR 13 and ADR 100, and amends ADR 47.
 
 ## Context
 
-PHP servers will sit beside the editor (roadmap Phases 15 and 16). The repository was one Vite package (ADR 13).
+PHP servers will sit beside the editor (roadmap Phases 15 and 16, later 15 and 17). The repository was one Vite package (ADR 13).
 
 ## Decision
 

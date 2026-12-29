@@ -16,5 +16,5 @@ ADR 11 defined the server API in OpenAPI and mocked it with MSW. ADR 52 made `st
 ## Consequences
 
 - One dev dependency fewer, and no service worker in the build.
-- The first server package (Phase 14) decides its own API.
+- The first server package (Phase 14, later 15) decides its own API.
 - The mock server's `Could not reach the server.` error is gone. Providers choose their own messages for `failed`.
