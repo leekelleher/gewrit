@@ -21,11 +21,13 @@ import { GW_SETTINGS_CONTEXT, GwSettingsManager } from '../settings/settings.ts'
 import { State } from '../state/state.ts';
 import '../modal/modal-host.element.ts';
 import '../notification/notification-host.element.ts';
+import './panel-host.element.ts';
 import '../workspace/workspace-layout.element.ts';
 import { GW_MODAL_MANAGER_CONTEXT, GwModalManager } from '../modal/modal-manager.ts';
 import { GW_NOTIFICATION_MANAGER_CONTEXT, GwNotificationManager } from '../notification/notification-manager.ts';
 import type { GwStatusEntry } from '../notification/notification-manager.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
+import { GW_PANEL_MANAGER_CONTEXT, GwPanelManager } from '../panel/panel-manager.ts';
 
 // A consumer can ask for the context of a package before the package provides it. This keeps such requests until a
 // provider arrives. It sits above the app: on the app it would also keep the requests that the app answers itself.
@@ -33,7 +35,8 @@ new ContextRoot().attach(document.documentElement);
 
 /**
  * The app shell. It owns the registry, the commands and the overlay managers, and provides them as contexts.
- * It shows one workspace, which owns the header, main and footer. The modal and notification hosts sit on top.
+ * It shows one workspace, which owns the header, main and footer, and beside it the open panel. The modal and
+ * notification hosts sit on top.
  */
 export class GwAppElement extends LitElement {
 	static override properties = {
@@ -50,6 +53,7 @@ export class GwAppElement extends LitElement {
 	readonly registry = new GwExtensionRegistry();
 	readonly modals = new GwModalManager();
 	readonly notifications = new GwNotificationManager();
+	readonly panels = new GwPanelManager();
 	readonly commands = new GwCommandsManager(this.registry, () => this.shadowRoot?.querySelector<HTMLElement>('#host'));
 	readonly settings = new GwSettingsManager(this.registry);
 	/** True from the start of boot() until it is done. */
@@ -102,10 +106,19 @@ export class GwAppElement extends LitElement {
 			font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 		}
 
+		/* The workspace and the panel. A panel that covers the workspace is positioned in it. */
+		#main {
+			position: relative;
+			flex: 1;
+			display: flex;
+			min-height: 0;
+		}
+
 		/* It stays when the workspace changes, so it is a safe host for a command. */
 		#host {
 			flex: 1;
 			display: flex;
+			min-width: 0;
 			min-height: 0;
 		}
 
@@ -140,6 +153,7 @@ export class GwAppElement extends LitElement {
 		this.#provide(GW_EXTENSION_REGISTRY_CONTEXT, this.registry),
 		this.#provide(GW_MODAL_MANAGER_CONTEXT, this.modals),
 		this.#provide(GW_NOTIFICATION_MANAGER_CONTEXT, this.notifications),
+		this.#provide(GW_PANEL_MANAGER_CONTEXT, this.panels),
 		this.#provide(GW_COMMANDS_CONTEXT, this.commands),
 		this.#provide(GW_TEXT_INPUT_CONTEXT, this.textInput),
 		this.#provide(GW_SETTINGS_CONTEXT, this.settings),
@@ -299,9 +313,12 @@ export class GwAppElement extends LitElement {
 	override render() {
 		const status = this.#statuses.value?.at(-1)?.data.message;
 		return html`
-			<div id="host">
-				${when(this._failed, () => html`<p role="alert">${this.#localize.term('gw_boot_failed')}</p>`)}
-				${when(!this._failed && this._ready, () => html`<gw-extension-slot type="workspace" single></gw-extension-slot>`)}
+			<div id="main">
+				<div id="host">
+					${when(this._failed, () => html`<p role="alert">${this.#localize.term('gw_boot_failed')}</p>`)}
+					${when(!this._failed && this._ready, () => html`<gw-extension-slot type="workspace" single></gw-extension-slot>`)}
+				</div>
+				<gw-panel-host></gw-panel-host>
 			</div>
 			<!-- It stays when the workspace changes, so that no message is lost. -->
 			<span class="announce" role="status">${status ? this.#localize.string(status) : nothing}</span>

@@ -102,6 +102,13 @@ export interface GwModalManifest extends GwElementManifest {
 	type: 'modal';
 }
 
+/** The element of a panel, docked beside the workspace. Open it with `togglePanel()`. */
+export interface GwPanelManifest extends GwElementManifest {
+	type: 'panel';
+	/** The title of the panel: text, or a term key that starts with `#`. Default: `name`. */
+	meta?: { label?: string };
+}
+
 /** One line of the command palette. */
 export interface GwPaletteRow {
 	/** The text to show and to filter by. With `translate`, it can be a term key (`#key`). */
@@ -243,6 +250,7 @@ export interface GwManifestTypes {
 	localization: GwLocalizationManifest;
 	modal: GwModalManifest;
 	paletteSource: GwPaletteSourceManifest;
+	panel: GwPanelManifest;
 	setting: GwSettingManifest;
 	toolbarItem: GwToolbarItemManifest;
 	workspace: GwWorkspaceManifest;

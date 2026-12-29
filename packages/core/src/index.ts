@@ -38,6 +38,7 @@ export type {
 	GwLocalizationTerm,
 	GwManifestTypes,
 	GwModalManifest,
+	GwPanelManifest,
 	GwPaletteRow,
 	GwPaletteSourceApi,
 	GwPaletteSourceManifest,
@@ -65,6 +66,8 @@ export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
 export type { GwConfirmData } from './modal/confirm.ts';
 export { GwModalToken, isModalOpen, openModal } from './modal/open-modal.ts';
 export type { GwModalHandle } from './modal/open-modal.ts';
+export { togglePanel } from './panel/toggle-panel.ts';
+export type { GwPanelHandle } from './panel/toggle-panel.ts';
 export { openPalette } from './palette/open-palette.ts';
 export { GwNotificationElement } from './notification/notification.element.ts';
 export type { GwNotificationColor } from './notification/notification.element.ts';

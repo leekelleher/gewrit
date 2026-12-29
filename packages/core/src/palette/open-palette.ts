@@ -1,6 +1,7 @@
 import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
 import type { GwCommandApi, GwHostArgs, GwPaletteRow } from '../extension-registry/manifest-types.ts';
 import { findModal, GwModalToken, openModal } from '../modal/open-modal.ts';
+import { GW_PANEL_MANAGER_CONTEXT } from '../panel/panel-manager.ts';
 import type { GwCommandPaletteElement } from './palette.element.ts';
 
 /**
@@ -29,7 +30,11 @@ export async function openPalette(ctx: GwHostArgs, prefix: string): Promise<void
 	const focused = focusedElement();
 	// The palette is gone when the row runs, so the row runs with the host of the command.
 	const row = await openModal(ctx.host, PALETTE_MODAL, { query: prefix });
+	const panels = ctx.consume(GW_PANEL_MANAGER_CONTEXT).current;
+	const panel = panels.get();
 	await row?.run(ctx);
+	// A panel that the row opened takes the focus.
+	if (panels.get() && panels.get() !== panel) return;
 	// Without a text input, such as in a date field, it goes back to where the focus was.
 	(ctx.consume(GW_TEXT_INPUT_CONTEXT).current.get() ?? (focused?.isConnected ? focused : ctx.host)).focus();
 }
