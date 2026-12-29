@@ -81,9 +81,9 @@ describe('the command that opens a document', () => {
 		openPalettes()[0]!.close();
 	});
 
-	it('has the key Mod+P, and keeps the browser from printing', async () => {
+	it('has the key Mod+O, and keeps the browser from opening a file', async () => {
 		const mod = IS_MAC ? { metaKey: true } : { ctrlKey: true };
-		const event = new KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true, ...mod });
+		const event = new KeyboardEvent('keydown', { key: 'o', bubbles: true, cancelable: true, ...mod });
 		document.body.dispatchEvent(event);
 		expect((await palette()).mode).toBe('');
 		expect(event.defaultPrevented).toBe(true);
@@ -98,7 +98,7 @@ describe('the command that opens a document', () => {
 			li.textContent!.includes('Open document'),
 		)!;
 		expect(row.querySelector('gw-icon')?.getAttribute('name')).toBe('search');
-		expect(row.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+P$/);
+		expect(row.querySelector('kbd')?.textContent).toMatch(/^(Ctrl|Cmd)\+O$/);
 		openPalettes()[0]!.close();
 	});
 });

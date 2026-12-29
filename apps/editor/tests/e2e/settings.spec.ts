@@ -35,7 +35,7 @@ test('storage-local reads its collections from the site settings', async ({ page
 	await openApp(page, ['packages/text.js', 'packages/storage-local.js', 'packages/documents.js'], {
 		'storage-local.collections': 'drafts, ideas',
 	});
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(page.getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('option')).toContainText('ideas/first');
 });

@@ -71,8 +71,8 @@ test('the toolbar button opens the palette for the commands', async ({ page }) =
 	await expect(search(page)).toHaveValue('>');
 });
 
-test('Mod+P lists the documents, and opens the one that matches the words that are typed', async ({ page }) => {
-	await page.keyboard.press('ControlOrMeta+P');
+test('Mod+O lists the documents, and opens the one that matches the words that are typed', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(search(page)).toHaveValue('');
 	await expect(options(page)).toHaveCount(4);
 	await expect(options(page).first()).toContainText('blog/2026-09-02-hello-gewrit');
@@ -87,7 +87,7 @@ test('Mod+P lists the documents, and opens the one that matches the words that a
 
 test('the documents that were opened last come first, and the open one is not among them', async ({ page }) => {
 	for (const text of ['scratch', 'old post']) {
-		await page.keyboard.press('ControlOrMeta+P');
+		await page.keyboard.press('ControlOrMeta+O');
 		await search(page).fill(text);
 		await expect(options(page)).toHaveCount(1);
 		await page.keyboard.press('Enter');
@@ -95,7 +95,7 @@ test('the documents that were opened last come first, and the open one is not am
 	}
 	await expect(page).toHaveTitle('2008-03-09-an-old-post — Gewrit');
 
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(options(page)).toHaveCount(4);
 	await expect(options(page).first()).toContainText('notes/scratch');
 
@@ -103,14 +103,14 @@ test('the documents that were opened last come first, and the open one is not am
 	await page.keyboard.press('Escape');
 	await page.reload();
 	await expect(editor(page)).toBeFocused();
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(options(page).first()).toContainText('notes/scratch');
 });
 
 test('the other shortcut switches the mode', async ({ page }) => {
 	await page.keyboard.press('ControlOrMeta+Shift+P');
 	await expect(search(page)).toHaveValue('>');
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(search(page)).toHaveValue('');
 	await expect(options(page).first()).toContainText('blog/');
 	await page.keyboard.press('ControlOrMeta+Shift+P');
@@ -175,7 +175,7 @@ test('the palette sits near the top, and a click outside it closes it', async ({
 
 test('the commands list starts with the recent documents, above the recently used commands', async ({ page }) => {
 	for (const text of ['scratch', 'old post']) {
-		await page.keyboard.press('ControlOrMeta+P');
+		await page.keyboard.press('ControlOrMeta+O');
 		await search(page).fill(text);
 		await expect(options(page)).toHaveCount(1);
 		await page.keyboard.press('Enter');

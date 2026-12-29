@@ -17,7 +17,7 @@ test('the app boots from its config and renders the empty shell', async ({ page 
 	await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
 
 	// The storage package has the collections of the site config, and the palette lists their documents.
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	const details = page.getByRole('option').locator('small');
 	await expect(details).toHaveCount(4);
 	const texts = await details.allTextContents();

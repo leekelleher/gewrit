@@ -88,8 +88,8 @@ export const extensions: GwAnyManifest[] = [
 	{
 		type: 'keybinding',
 		alias: 'Gw.Keybinding.Document.Open',
-		name: 'Mod+P',
-		meta: { key: 'Mod+P', command: 'Gw.Command.Document.Open' },
+		name: 'Mod+O',
+		meta: { key: 'Mod+O', command: 'Gw.Command.Document.Open' },
 	},
 	{
 		type: 'footerItem',

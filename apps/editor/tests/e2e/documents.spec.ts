@@ -18,7 +18,7 @@ const open = openDocument;
 
 test('lists the documents, filters them, opens one, and names it in the page title', async ({ page }) => {
 	const options = page.getByRole('option');
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(options).toHaveCount(4);
 	await page.getByRole('combobox').fill('notes/');
 	await expect(options).toHaveCount(1);
@@ -143,7 +143,7 @@ test('deletes the open document from the palette, after a question, and starts a
 	await expect(editor(page)).toBeFocused();
 
 	// The document is gone from the list too.
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	await expect(page.getByRole('option')).toHaveCount(3);
 	await expect(page.getByRole('option').filter({ hasText: OLD })).toHaveCount(0);
 });

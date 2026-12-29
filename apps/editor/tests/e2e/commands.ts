@@ -14,7 +14,7 @@ export async function runCommand(page: Page, label: string): Promise<void> {
 
 /** Open the document that matches the words, through the documents list of the command palette. */
 export async function openDocument(page: Page, words: string): Promise<void> {
-	await page.keyboard.press('ControlOrMeta+P');
+	await page.keyboard.press('ControlOrMeta+O');
 	// In the dialog: a form has choices that are comboboxes too.
 	const search = page.getByRole('dialog').getByRole('combobox');
 	await search.fill(words);

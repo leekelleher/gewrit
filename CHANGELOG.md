@@ -8,6 +8,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 - A keyboard shortcuts dialog, on `Ctrl+K Ctrl+S`, in a new `shortcuts` package ([ADR 130](docs/adr/0130-keyboard-shortcuts-dialog.md)).
 - The command palette has a thin scrollbar, and its search field has the focus ring of the app.
+- "Open document" is on `Ctrl+O`, not `Ctrl+P` ([ADR 131](docs/adr/0131-open-document-on-mod-o.md)).
 
 ## 0.7.0 (29-12-2026)
 

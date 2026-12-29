@@ -23,7 +23,7 @@ test('the keyboard shortcuts have no accessibility violations', async ({ page })
 
 for (const [name, key] of [
 	['commands', 'ControlOrMeta+Shift+P'],
-	['documents', 'ControlOrMeta+P'],
+	['documents', 'ControlOrMeta+O'],
 ] as const) {
 	test(`the palette with the ${name} has no accessibility violations`, async ({ page }) => {
 		await page.keyboard.press(key);
