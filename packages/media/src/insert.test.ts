@@ -48,6 +48,17 @@ describe('insertImages', () => {
 		expect(insert('---\n|', '/x.png')).toBe('---\n![|](/x.png)');
 	});
 
+	it('never puts an image inside another: it goes on the line after', () => {
+		// Where the caret is left after an insert.
+		expect(insert('![|](/a.png) text', '/x.png')).toBe('![](/a.png)\n![|](/x.png) text');
+		expect(insert('![a cow|](/a.png)', '/x.png')).toBe('![a cow](/a.png)\n![|](/x.png)');
+		expect(insert('![a |cow|](/a.png)', '/x.png')).toBe('![a cow](/a.png)\n![|](/x.png)');
+		expect(insert('![](/a|.png)', '/x.png')).toBe('![](/a.png)\n![|](/x.png)');
+		// Just before and just after an image is not inside it.
+		expect(insert('|![](/a.png)', '/x.png')).toBe('![|](/x.png)![](/a.png)');
+		expect(insert('![](/a.png)|', '/x.png')).toBe('![](/a.png)![|](/x.png)');
+	});
+
 	it('puts several images on lines of their own', () => {
 		expect(insert('a |b| c', '/x.png', '/y.png')).toBe('a ![](/x.png)\n![](/y.png)| c');
 		expect(insert('---\ni: |\n---', '/x.png', '/y.png')).toBe('---\ni: /x.png\n/y.png|\n---');

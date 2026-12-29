@@ -7,7 +7,7 @@ The images of a site: a panel to browse, upload and insert them, and paste and d
 In `gewrit.config.json`, add `packages/media.js`. The site setting `media.url` is the URL of the server, relative to the page. The default is `media/`. It must be on the origin of the page.
 
 - "Media library" in the command palette, or `Ctrl+K I`, opens and closes the panel.
-- A click on an image puts it at the caret: `![](url)`, with the selected text as alt text. In the front matter, it puts the URL only.
+- A click on an image puts it at the caret: `![](url)`, with the selected text as alt text. In the front matter, it puts the URL only. From inside an image, such as its alt text, the new one goes on the line after it.
 - An image that is pasted or dropped on the text is uploaded, and then inserted the same way.
 - A JPG is drawn again before the upload, at most 2000 px on the long side. That also removes where it was taken. Other images go up as they are, with what they hold.
 

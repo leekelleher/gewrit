@@ -125,7 +125,7 @@ describe('the media panel', () => {
 		expect(app.textInput.current.get()!.getSelection().start).toBe(4);
 		expect(panel()).toBeTruthy();
 		insertButton('tipi.png').click();
-		expect(textarea().value).toContain('/assets/tipi.png');
+		expect(textarea().value).toBe('a ![](/assets/cow.png)\n![](/assets/tipi.png)');
 	});
 
 	it('closes after an insert where it covers the text', async () => {
