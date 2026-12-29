@@ -3,7 +3,7 @@ import type { GwTextInputApi, GwTextInputContext } from '@gewrit/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwDocumentManager } from './document-manager.ts';
 import { listDrafts } from './drafts.ts';
-import { TAB_CHANNEL } from './tabs.ts';
+import { tabChannel } from './tabs.ts';
 import type { TabMessage } from './tabs.ts';
 import type { GwStorageProviderApi } from './storage.ts';
 import type { GwDocumentView } from './view.ts';
@@ -159,8 +159,8 @@ describe('the text and the view of the document manager', () => {
 
 	/** Send a message as another tab does, and wait until the manager has had it. */
 	async function send(message: TabMessage): Promise<void> {
-		const other = new BroadcastChannel(TAB_CHANNEL);
-		const mine = new BroadcastChannel(TAB_CHANNEL);
+		const other = new BroadcastChannel(tabChannel());
+		const mine = new BroadcastChannel(tabChannel());
 		const arrived = new Promise((resolve) => mine.addEventListener('message', resolve));
 		other.postMessage(message);
 		await arrived;

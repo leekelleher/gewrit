@@ -2,7 +2,7 @@ import { createGwContext, GW_TEXT_INPUT_CONTEXT, GW_EXTENSION_REGISTRY_CONTEXT, 
 import type { GwTextInputContext, GwExtensionRegistry, GwHostArgs, Observable, Unsubscribe } from '@gewrit/core';
 import { documentKey, listDrafts, newKey, readDraft, removeDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
-import { TAB_CHANNEL } from './tabs.ts';
+import { tabChannel } from './tabs.ts';
 import { textInputView } from './view.ts';
 import type { GwDocumentView } from './view.ts';
 import type { TabMessage } from './tabs.ts';
@@ -155,7 +155,7 @@ export class GwDocumentManager {
 		];
 		window.addEventListener('beforeunload', guard);
 		window.addEventListener('pagehide', flush);
-		this.#channel = new BroadcastChannel(TAB_CHANNEL);
+		this.#channel = new BroadcastChannel(tabChannel());
 		this.#channel.addEventListener('message', (event) => this.#receive(event.data as TabMessage));
 
 		this.#stop = () => {

@@ -5,7 +5,7 @@ import { documentsOf, fakeStorage, mountApp, unmountApps } from '@gewrit/test-ut
 import { extensions as textarea } from '@gewrit/text/extension';
 import { documentKey } from './drafts.ts';
 import { extensions as documents } from './extension.ts';
-import { TAB_CHANNEL } from './tabs.ts';
+import { tabChannel } from './tabs.ts';
 
 const editor = (): GwTextInputApi =>
 	({ text: new State('changed'), getText: () => 'changed' }) as unknown as GwTextInputApi;
@@ -17,7 +17,7 @@ describe('the document context', () => {
 		const app = await mountApp(...textarea, ...fakeStorage().extensions, ...documents);
 		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
 		await documentsOf(app).open('notes', 'scratch');
-		const other = new BroadcastChannel(TAB_CHANNEL);
+		const other = new BroadcastChannel(tabChannel());
 		other.postMessage({ type: 'deleted', key: documentKey('notes', 'scratch') });
 		await vi.waitFor(() =>
 			expect(app.notifications.statuses.get().map((entry) => entry.data.message)).toContain('#doc_deleted_elsewhere'),

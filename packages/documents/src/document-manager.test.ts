@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwDocumentManager } from './document-manager.ts';
 import { documentKey, listDrafts, readDraft, writeDraft } from './drafts.ts';
 import { GW_ANY_VERSION, GwStorageError } from './storage.ts';
-import { TAB_CHANNEL } from './tabs.ts';
+import { tabChannel } from './tabs.ts';
 import type { TabMessage } from './tabs.ts';
 import type { GwStorageProviderApi, GwStorageProviderManifest } from './storage.ts';
 
@@ -641,7 +641,7 @@ describe('GwDocumentManager', () => {
 			manager = new GwDocumentManager(ctx, (key) => key, deletedElsewhere);
 			manager.start();
 			heard = [];
-			other = new BroadcastChannel(TAB_CHANNEL);
+			other = new BroadcastChannel(tabChannel());
 			other.addEventListener('message', (event) => heard.push(event.data as TabMessage));
 		});
 
@@ -649,7 +649,7 @@ describe('GwDocumentManager', () => {
 
 		/** Send a message as another tab does, and wait until the manager has had it. */
 		async function send(message: TabMessage): Promise<void> {
-			const mine = new BroadcastChannel(TAB_CHANNEL);
+			const mine = new BroadcastChannel(tabChannel());
 			const arrived = new Promise((resolve) => mine.addEventListener('message', resolve));
 			other.postMessage(message);
 			await arrived;
@@ -771,6 +771,19 @@ describe('GwDocumentManager', () => {
 			expect(deletedElsewhere).toHaveBeenCalledOnce();
 		});
 
+		it('does not hear a Gewrit in another folder of the site', async () => {
+			await manager.open('blog', 'a');
+			manager.stop();
+			const base = document.createElement('base');
+			base.href = '/other-site/';
+			document.head.append(base);
+			manager.start();
+			// The manager took its name from the folder. The message is sent from this one.
+			base.remove();
+			await send({ type: 'deleted', key: KEY });
+			expect(manager.state.get().id).toBe('a');
+		});
+
 		it('hears nothing after it stops', async () => {
 			await manager.open('blog', 'a');
 			manager.stop();
@@ -793,14 +806,14 @@ describe('GwDocumentManager', () => {
 		}
 
 		let other: BroadcastChannel;
-		beforeEach(() => void (other = new BroadcastChannel(TAB_CHANNEL)));
+		beforeEach(() => void (other = new BroadcastChannel(tabChannel())));
 		afterEach(() => {
 			other.close();
 			vi.restoreAllMocks();
 		});
 
 		async function send(message: TabMessage): Promise<void> {
-			const mine = new BroadcastChannel(TAB_CHANNEL);
+			const mine = new BroadcastChannel(tabChannel());
 			const arrived = new Promise((resolve) => mine.addEventListener('message', resolve));
 			other.postMessage(message);
 			await arrived;
