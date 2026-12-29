@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mediaClient } from './client.ts';
+
+const at = (path: string) => new URL(path, document.baseURI).href;
+
+/** Answer every request with `body`. */
+function server(status: number, body?: unknown) {
+	return vi
+		.spyOn(globalThis, 'fetch')
+		.mockImplementation(
+			async () =>
+				new Response(body === undefined ? null : typeof body === 'string' ? body : JSON.stringify(body), { status }),
+		);
+}
+
+const asked = (fetch: ReturnType<typeof server>) => {
+	const [url, init] = fetch.mock.calls.at(-1)!;
+	return { url: String(url), method: init?.method ?? 'GET', body: init?.body };
+};
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('mediaClient', () => {
+	it('lists, uploads and deletes images at the URL of the setting', async () => {
+		const client = mediaClient('media');
+		const image = { name: 'a.png', url: '/assets/a.png', size: 1 };
+
+		let fetch = server(200, [image]);
+		expect(await client.list()).toEqual([image]);
+		expect(asked(fetch)).toMatchObject({ url: at('media/'), method: 'GET' });
+
+		const blob = new Blob(['x']);
+		fetch = server(200, { name: 'my-photo.png', url: '/assets/my-photo.png' });
+		expect(await client.upload('My Photo.png', blob)).toEqual({ name: 'my-photo.png', url: '/assets/my-photo.png' });
+		expect(asked(fetch)).toEqual({ url: at('media/?name=My+Photo.png'), method: 'PUT', body: blob });
+
+		fetch = server(204);
+		await client.remove('a.png');
+		expect(asked(fetch)).toMatchObject({ url: at('media/?name=a.png'), method: 'DELETE' });
+	});
+
+	it('says what went wrong', async () => {
+		const client = mediaClient('media/');
+		server(415, { kind: 'failed', message: 'Not an image.' });
+		await expect(client.list()).rejects.toThrow('Not an image.');
+		server(413, '<h1>Too large</h1>');
+		await expect(client.list()).rejects.toThrow('The file is too large for the server.');
+		server(500, '<h1>Error</h1>');
+		await expect(client.list()).rejects.toThrow('The server answered 500, and not with JSON.');
+		server(500, {});
+		await expect(client.list()).rejects.toThrow('The server answered 500.');
+		server(500, null);
+		await expect(client.list()).rejects.toThrow('The server answered 500.');
+		vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+		await expect(client.list()).rejects.toThrow('The server cannot be reached.');
+	});
+
+	it('takes a URL of this site only', async () => {
+		const fetch = server(200, []);
+		for (const setting of ['https://example.com/media/', 'http://[']) {
+			await expect(mediaClient(setting).list()).rejects.toThrow('media.url must be a path of this site');
+		}
+		expect(fetch).not.toHaveBeenCalled();
+	});
+});

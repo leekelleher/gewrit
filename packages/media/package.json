@@ -1,0 +1,17 @@
+{
+	"name": "@gewrit/media",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./extension": "./src/extension.ts"
+	},
+	"dependencies": {
+		"@gewrit/core": "*",
+		"@gewrit/documents": "*"
+	},
+	"devDependencies": {
+		"@gewrit/test-utils": "*",
+		"@gewrit/text": "*"
+	}
+}

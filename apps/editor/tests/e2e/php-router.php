@@ -18,18 +18,24 @@ if (isset($servers[$path])) {
 
 // The images, at the URL that the config of the media server names.
 if (str_starts_with($path, '/assets/media/')) {
-	$file = $site . 'media/' . basename(rawurldecode($path));
+	// The folder that a test named: see the config of the media server in serve-php.ts.
+	$folder = preg_replace('/[^A-Za-z0-9_-]/', '', $_SERVER['HTTP_X_TEST_FOLDER'] ?? '') ?: 'media';
+	$file = $site . $folder . '/' . basename(rawurldecode($path));
 	if (!is_file($file)) return false;
 	header('Content-Type: ' . (getimagesize($file)['mime'] ?? 'application/octet-stream'));
 	readfile($file);
 	return true;
 }
 
-// The app of the tests, with its documents on the server.
+// The app of the tests, with its documents and images on the server.
 if ($path === '/gewrit.config.json') {
 	header('Content-Type: application/json');
 	$config = file_get_contents($_SERVER['DOCUMENT_ROOT'] . '/gewrit.config.json');
-	echo str_replace('packages/storage-local.js', 'packages/storage-http.js', $config);
+	echo str_replace(
+		['packages/storage-local.js', '"packages/utilities.js"'],
+		['packages/storage-http.js', '"packages/utilities.js", "packages/media.js"'],
+		$config,
+	);
 	return true;
 }
 

@@ -8,6 +8,7 @@
 		"@gewrit/documents": "*",
 		"@gewrit/forms": "*",
 		"@gewrit/markdown": "*",
+		"@gewrit/media": "*",
 		"@gewrit/storage-http": "*",
 		"@gewrit/storage-local": "*",
 		"@gewrit/text": "*",
