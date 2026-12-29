@@ -4,6 +4,31 @@ What changed in each version. The reasons are in [`docs/adr/`](docs/adr/), and w
 
 Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer to them.
 
+## Unreleased
+
+### Documents
+
+- Front matter after a byte order mark is read, so a form no longer adds a second block above it.
+- Discard and Reload keep your text when the document cannot be read again.
+- Typing is no longer replaced by the text of another tab before it is kept as a draft.
+- A document that you open while another is deleted stays open.
+- When the URL hash returns to the open document, a slower open is cancelled. `GwDocumentManager` has a new `cancelOpen()`.
+- One collection that fails no longer hides the documents of the others.
+- The titles of unsaved documents list each collection once.
+- Two installs on one site no longer send their tab messages to each other. They still share stored data.
+
+### Storage and media
+
+- Requests to the storage and media servers give up after 30 seconds, and uploads after 180. A second Save while saving says so.
+- `storage-local` does not reuse the version of a deleted document for a new one with the same id.
+- `apps/storage-php` locks the folder while it writes or deletes, in a `.gewrit-lock` file.
+- `apps/storage-php` writes each document in one step, and keeps symlinks.
+- The sample `.htaccess` of `apps/storage-php` keeps the editor out of frames.
+
+### CI
+
+- The actions are pinned to commits and updated by Dependabot, and the jobs can only read unless they need more.
+
 ## 0.8.0
 
 - A keyboard shortcuts dialog, on `Ctrl+K Ctrl+S`, in a new `shortcuts` package ([ADR 130](docs/adr/0130-keyboard-shortcuts-dialog.md)).
