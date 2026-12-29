@@ -180,6 +180,14 @@ The app was reviewed as a whole.
 
 **Exit:** a post can be written on the live site, and nothing there answers without a password.
 
+## Phase 17: media library — done
+
+- `apps/media-php` lists, stores and deletes the images of one folder, with the login of the web server ([ADR 126](adr/0126-media-server.md)). It uses PHP's own functions.
+- The `media` package has a panel beside the editor, and paste and drop ([ADR 127](adr/0127-images-in-the-text.md)). Panels are back in the core ([ADR 128](adr/0128-panels-return.md)).
+- The media property editor moved to "Later".
+
+**Exit:** an image can be uploaded on the live site, used in a post and brought back into Git, and nothing there answers without a password.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
@@ -188,15 +196,8 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 | #   | Phase                                                                                                           |
 | --- | --------------------------------------------------------------------------------------------------------------- |
-| 17  | Media library                                                                                                   |
 | 18  | Browser storage: IndexedDB, backup, offline                                                                     |
 | 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
-
-### Phase 17: media library
-
-- `apps/media-php` lists, stores and deletes the images of one folder, with the login of the web server ([ADR 126](adr/0126-media-server.md)). It uses PHP's own functions.
-- The `media` package has a panel beside the editor, and paste and drop ([ADR 127](adr/0127-images-in-the-text.md)). Panels are back in the core ([ADR 128](adr/0128-panels-return.md)).
-- Left to do: the check on leekelleher.com.
 
 ### Phase 18: browser storage
 
