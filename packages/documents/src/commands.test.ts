@@ -392,16 +392,15 @@ describe('Discard changes', () => {
 		expect(listDrafts()).toEqual([]);
 	});
 
-	it('reports a document that cannot be read again, with the saved text in the editor', async () => {
+	it('reports a document that cannot be read again, and keeps the changes', async () => {
 		await documentsOf(app).open('notes', 'scratch');
-		const saved = editor.getText();
 		editor.setText('A change');
 		storage.failing = true;
 		const done = run('Discard');
 		await answerConfirm('confirm');
 		await done;
 		expect(toasts()[0]).toMatchObject({ message: FAKE_STORAGE_FAILURE, color: 'danger' });
-		expect(editor.getText()).toBe(saved);
+		expect(editor.getText()).toBe('A change');
 	});
 });
 

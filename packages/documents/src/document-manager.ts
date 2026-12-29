@@ -273,17 +273,28 @@ export class GwDocumentManager {
 		return true;
 	}
 
-	/** Go back to the saved text, or to an empty new one, and drop the draft. */
+	/**
+	 * Go back to the saved text, or to an empty new one, and drop the draft. A saved document is read again first,
+	 * because the storage may hold a newer text: when that fails, nothing changes. It does nothing when something else
+	 * was chosen while it read.
+	 */
 	async discard(): Promise<void> {
 		this.#requireView();
 		const { collection, id, baseline } = this.#state.get();
 		const key = this.key;
-		this.#show(baseline);
-		this.#store();
-		this.#edited = false;
+		if (id === undefined) {
+			this.#show(baseline);
+			this.#store();
+			this.#edited = false;
+			this.#post({ type: 'discarded', key });
+			return;
+		}
+		const request = ++this.#request;
+		const stored = await (await this.#provider()).read(collection!, id);
+		if (request !== this.#request || key !== this.key) return;
+		removeDraft(key);
 		this.#post({ type: 'discarded', key });
-		// Read it again: the storage may hold a newer text than the one that was read.
-		if (id !== undefined) await this.open(collection!, id);
+		this.#load({ collection, id: stored.id, version: stored.version, baseline: stored.text }, stored.text);
 	}
 
 	/**

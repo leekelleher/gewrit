@@ -527,6 +527,30 @@ describe('GwDocumentManager', () => {
 			expect(listDrafts()).toEqual([]);
 		});
 
+		it('keeps the text and its draft when the document cannot be read again', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			provider.read.mockRejectedValueOnce(new GwStorageError('failed', 'Offline'));
+			await expect(manager.discard()).rejects.toThrow('Offline');
+			expect(editor.getText()).toBe('Changed');
+			expect(manager.dirty.get()).toBe(true);
+			await vi.waitFor(() => expect(listDrafts().map((entry) => entry.draft.text)).toEqual(['Changed']));
+		});
+
+		it('discards nothing when another document was opened while it read', async () => {
+			await manager.open('blog', 'a');
+			editor.setText('Changed');
+			let answer!: (value: unknown) => void;
+			provider.read.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+			const discarding = manager.discard();
+			await vi.waitFor(() => expect(answer).toBeDefined());
+			manager.newDocument('blog', 'Other');
+			answer({ id: 'a', text: 'Text of a', version: 'v1' });
+			await discarding;
+			expect(editor.getText()).toBe('Other');
+			expect(listDrafts().map((entry) => entry.draft.text)).toEqual(['Changed']);
+		});
+
 		it('empties a new text when it is discarded', async () => {
 			manager.newDocument('blog');
 			editor.setText('Fresh');
