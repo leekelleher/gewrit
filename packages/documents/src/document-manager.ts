@@ -243,6 +243,11 @@ export class GwDocumentManager {
 		return draft !== undefined;
 	}
 
+	/** Keep what is open: an `open()` that is still reading does nothing. */
+	cancelOpen(): void {
+		this.#request++;
+	}
+
 	/** Start a new document that is not saved yet, with `text` in the editor. */
 	newDocument(collection?: string, text = ''): void {
 		this.#requireView();

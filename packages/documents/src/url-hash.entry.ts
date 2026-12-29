@@ -51,7 +51,9 @@ const entry: GwEntryPointApi = {
 		const follow = async (): Promise<void> => {
 			const view = documents.view.get();
 			const target = parseHash(location.hash);
-			if (!view || matches(target, documents.state.get())) return;
+			if (!view) return;
+			// Back to the open document: another one that is still being read must not take its place.
+			if (matches(target, documents.state.get())) return documents.cancelOpen();
 			// A message and a question need an element inside the app. The view has one.
 			const host = view.element;
 			if (target.kind === 'invalid') return restore();

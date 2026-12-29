@@ -203,6 +203,18 @@ describe('the URL hash', () => {
 		expect(state().id).toBe(HELLO);
 	});
 
+	it('stays when the hash comes back before the other document was read', async () => {
+		await boot();
+		await documentsOf(app).open('blog', HELLO);
+		storage.delay = 50;
+		location.hash = `#blog/${OLD}`;
+		await settle();
+		location.hash = `#blog/${HELLO}`;
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		expect(state().id).toBe(HELLO);
+		expect(location.hash).toBe(`#blog/${HELLO}`);
+	});
+
 	it('does nothing while there is no engine', async () => {
 		await boot();
 		await documentsOf(app).open('blog', HELLO);
