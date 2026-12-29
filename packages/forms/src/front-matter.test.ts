@@ -201,3 +201,21 @@ describe('text that could be read in another way', () => {
 		}
 	});
 });
+
+describe('a byte order mark', () => {
+	const BOM = '\uFEFF';
+	const text = `${BOM}---\ntitle: Hello\n---\n\nBody\n`;
+
+	it('is not in the way of the front matter', () => {
+		expect(readFrontMatter(text)).toEqual({ values: { title: 'Hello' }, raw: { title: 'Hello' }, body: 'Body\n' });
+		expect(readFrontMatter(`${BOM}Body\n`)?.body).toBe('Body\n');
+	});
+
+	it('stays at the start when a field or the body changes', () => {
+		expect(setField(text, 'title', 'New')).toBe(`${BOM}---\ntitle: New\n---\n\nBody\n`);
+		expect(setField(text, 'title', undefined)).toBe(`${BOM}Body\n`);
+		expect(setBody(text, 'Other\n')).toBe(`${BOM}---\ntitle: Hello\n---\n\nOther\n`);
+		expect(setBody(`${BOM}Body\n`, 'Other\n')).toBe(`${BOM}Other\n`);
+		expect(setField(`${BOM}Body\n`, 'a', 'b')).toBe(`${BOM}---\na: b\n---\n\nBody\n`);
+	});
+});

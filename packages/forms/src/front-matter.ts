@@ -15,6 +15,8 @@ const BLOCK = /^(---[ \t]*\r?\n)([\s\S]*?)^((?:---|\.\.\.)[ \t]*(?:\r?\n|$))(\r?
 const DATE = /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/;
 
 interface Parts {
+	/** A byte order mark, which some editors write before the text. Empty when there is none. */
+	bom: string;
 	/** The opening fence. Empty when there is no block. */
 	open: string;
 	yaml: string;
@@ -25,15 +27,17 @@ interface Parts {
 	eol: string;
 }
 
-function split(text: string): Parts {
+function split(whole: string): Parts {
+	const bom = whole.startsWith('\uFEFF') ? '\uFEFF' : '';
+	const text = whole.slice(bom.length);
 	const match = BLOCK.exec(text);
 	const eol = /\r\n/.test(text) ? '\r\n' : '\n';
-	if (!match || match.index !== 0) return { open: '', yaml: '', close: '', gap: '', body: text, eol };
-	const [whole, open, yaml, close, gap = ''] = match as unknown as string[];
-	return { open: open!, yaml: yaml!, close: close!, gap, body: text.slice(whole!.length), eol };
+	if (!match || match.index !== 0) return { bom, open: '', yaml: '', close: '', gap: '', body: text, eol };
+	const [block, open, yaml, close, gap = ''] = match as unknown as string[];
+	return { bom, open: open!, yaml: yaml!, close: close!, gap, body: text.slice(block!.length), eol };
 }
 
-const join = ({ open, yaml, close, gap, body }: Parts): string => open + yaml + close + gap + body;
+const join = ({ bom, open, yaml, close, gap, body }: Parts): string => bom + open + yaml + close + gap + body;
 
 /** A body without a block that starts like one gets an empty block before it, so that it stays the body. */
 function bare(body: string, eol: string): string {
@@ -154,7 +158,7 @@ function change(text: string, key: string, value: unknown): string {
 		const [start, end] = range(yaml, pair);
 		const next = yaml.indexOf('\n', end);
 		const rest = yaml.slice(0, yaml.lastIndexOf('\n', start) + 1) + yaml.slice(next + 1);
-		return rest.trim() ? join({ ...parts, yaml: rest }) : bare(parts.body, eol);
+		return rest.trim() ? join({ ...parts, yaml: rest }) : parts.bom + bare(parts.body, eol);
 	}
 
 	let rendered = render(key, value, yaml, pair);
@@ -180,7 +184,7 @@ function change(text: string, key: string, value: unknown): string {
 export function setBody(text: string, body: string): string {
 	const parts = split(text);
 	const next = { ...parts, body: body.replace(/\r?\n/g, parts.eol) };
-	if (!parts.open) return bare(next.body, parts.eol);
+	if (!parts.open) return parts.bom + bare(next.body, parts.eol);
 	if (!parts.body && body) {
 		if (!parts.close.endsWith('\n')) next.close += parts.eol;
 		next.gap = parts.eol;
