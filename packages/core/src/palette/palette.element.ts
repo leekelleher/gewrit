@@ -58,6 +58,11 @@ export class GwCommandPaletteElement extends LitElement {
 			font: inherit;
 		}
 
+		/* With the border of the field, it reads as a ring of 2px. */
+		input:focus-visible {
+			outline: 1px solid var(--gw-border, currentColor);
+		}
+
 		ul {
 			margin: 0;
 			padding: 0;
@@ -68,6 +73,7 @@ export class GwCommandPaletteElement extends LitElement {
 			max-height: min(27rem, 70vh);
 			margin-block-start: 0.5rem;
 			overflow-y: auto;
+			scrollbar-width: thin;
 		}
 
 		.heading {

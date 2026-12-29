@@ -55,7 +55,7 @@ export { applyEdit } from './text-input/apply-edit.ts';
 export type { GwTextEdit } from './text-input/apply-edit.ts';
 export { rankByRecent, recentList } from './recent/recent-list.ts';
 export type { GwRecentList } from './recent/recent-list.ts';
-export { GW_KEYBINDINGS_CONTEXT } from './commands/keybindings.controller.ts';
+export { describeKey, GW_KEYBINDINGS_CONTEXT } from './commands/keybindings.controller.ts';
 export type { GwKeybindingsApi } from './commands/keybindings.controller.ts';
 export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
 export { GW_TEXT_INPUT_CONTEXT } from './text-input/text-input-context.ts';

@@ -5,7 +5,13 @@ import { GwExtensionRegistry } from '../extension-registry/registry.ts';
 import { State } from '../state/state.ts';
 import { mount, settle, uniqueTag, unmountAll } from '../test-utils.ts';
 import { GwCommandsManager } from './commands.ts';
-import { describeStep, GwKeybindingsController, matchesKey, shortcutOf } from './keybindings.controller.ts';
+import {
+	describeKey,
+	describeStep,
+	GwKeybindingsController,
+	matchesKey,
+	shortcutOf,
+} from './keybindings.controller.ts';
 
 const key = (init: KeyboardEventInit & { key: string }) => new KeyboardEvent('keydown', init);
 
@@ -61,6 +67,14 @@ const binding = (alias: string, keySpec: string, command: string, weight?: numbe
 	name: alias,
 	weight,
 	meta: { key: keySpec, command },
+});
+
+describe('describeKey', () => {
+	it('names Mod after the platform in each step', () => {
+		expect(describeKey('Mod+K Mod+S', false)).toBe('Ctrl+K Ctrl+S');
+		expect(describeKey('Mod+K U', true)).toBe('Cmd+K U');
+		expect(describeKey('F2')).toBe('F2');
+	});
 });
 
 describe('shortcutOf', () => {

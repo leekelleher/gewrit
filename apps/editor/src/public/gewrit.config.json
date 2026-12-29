@@ -6,7 +6,8 @@
 		"packages/storage-local.js",
 		"packages/documents.js",
 		"packages/forms.js",
-		"packages/utilities.js"
+		"packages/utilities.js",
+		"packages/shortcuts.js"
 	],
 	"settings": {
 		"storage-local.collections": "blog, notes"

@@ -39,5 +39,3 @@ To assess, in no order.
 - **Grouping of extensions,** for `headerItem`, `footerItem`, `toolbarItem` and `command`. For commands it keeps similar ones together, such as Markdown formatting.
 - **Debug mode.** A toggle that shows the extension slots, to demonstrate where each extension type sits in the layout of the app and workspace.
 - **Kitchen sink example.** It shows the extension points (modal, panel, command palette and so on) and would be the GitHub Pages demo.
-- **Command palette styling.** A thin scrollbar, and a review of the focus ring.
-- **Keyboard shortcuts dialog,** on `Ctrl+K, Ctrl+S`. It lists the `keybinding` extensions.

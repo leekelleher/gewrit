@@ -13,6 +13,14 @@ test.beforeEach(async ({ page }) => {
 	await expect(editor(page)).toBeFocused();
 });
 
+test('the keyboard shortcuts have no accessibility violations', async ({ page }) => {
+	await page.keyboard.press('ControlOrMeta+K');
+	await page.keyboard.press('ControlOrMeta+S');
+	await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+});
+
 for (const [name, key] of [
 	['commands', 'ControlOrMeta+Shift+P'],
 	['documents', 'ControlOrMeta+P'],

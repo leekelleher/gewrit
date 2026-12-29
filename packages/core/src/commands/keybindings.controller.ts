@@ -42,15 +42,18 @@ export function describeStep(step: string, isMac = IS_MAC): string {
 	return step.replace(/\bmod\b/i, isMac ? 'Cmd' : 'Ctrl');
 }
 
+/** The key of a keybinding, one or two steps, as the user knows it: `Mod+K U` becomes `Ctrl+K U`. */
+export function describeKey(key: string, isMac = IS_MAC): string {
+	return key
+		.split(' ')
+		.map((step) => describeStep(step, isMac))
+		.join(' ');
+}
+
 /** The first keybinding of a command, as the user knows it (`Ctrl+K U`). Empty when the command has none. */
 export function shortcutOf(bindings: readonly GwKeybindingManifest[], command: string, isMac = IS_MAC): string {
 	const binding = bindings.find((candidate) => candidate.meta.command === command);
-	return binding
-		? binding.meta.key
-				.split(' ')
-				.map((step) => describeStep(step, isMac))
-				.join(' ')
-		: '';
+	return binding ? describeKey(binding.meta.key, isMac) : '';
 }
 
 /** What the app tells about the keybindings. */

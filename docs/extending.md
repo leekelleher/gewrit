@@ -175,6 +175,8 @@ To build your own button that runs a command, use `GwCommandController` in an el
 
 Two steps with a space between them make a chord: `Mod+K Mod+S`. The first step waits for the second, and the footer says so. Any key that does not finish the chord, Escape too, ends it. A chord wins over a single binding on its first key. More than two steps are ignored ([ADR 70](adr/0070-chords.md)).
 
+`describeKey(key)` gives a `key` as the user knows it: `Mod+K U` becomes `Ctrl+K U`, or `Cmd+K U` on macOS. The `shortcuts` package lists every keybinding with it ([ADR 130](adr/0130-keyboard-shortcuts-dialog.md)).
+
 Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFocused` for keys that the editor needs, such as `Tab` and `Enter`. Without it, a binding would take the key from the toolbar and the modals ([ADR 68](adr/0068-keybinding-conditions.md)).
 
 ### Conditions

@@ -4,6 +4,11 @@ What changed in each version. The reasons are in [`docs/adr/`](docs/adr/), and w
 
 Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer to them.
 
+## 0.8.0
+
+- A keyboard shortcuts dialog, on `Ctrl+K Ctrl+S`, in a new `shortcuts` package ([ADR 130](docs/adr/0130-keyboard-shortcuts-dialog.md)).
+- The command palette has a thin scrollbar, and its search field has the focus ring of the app.
+
 ## 0.7.0 (29-12-2026)
 
 ### Phase 18: browser storage

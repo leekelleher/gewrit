@@ -9,6 +9,7 @@
 		"@gewrit/forms": "*",
 		"@gewrit/markdown": "*",
 		"@gewrit/media": "*",
+		"@gewrit/shortcuts": "*",
 		"@gewrit/storage-http": "*",
 		"@gewrit/storage-local": "*",
 		"@gewrit/text": "*",
