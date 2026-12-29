@@ -1,4 +1,4 @@
-import { GW_TEXT_INPUT_CONTEXT, stay } from '@gewrit/core';
+import { GW_TEXT_INPUT_CONTEXT, isModalOpen, stay } from '@gewrit/core';
 import type { GwEntryPointApi, GwHostArgs, GwTextInputApi } from '@gewrit/core';
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
 import { insertImages } from './insert.ts';
@@ -24,15 +24,18 @@ const entry: GwEntryPointApi = {
 			return input && event.composedPath().includes(input.element) ? input : undefined;
 		};
 
-		const add = async (input: GwTextInputApi, files: File[], pasted: boolean): Promise<void> => {
+		const add = async (files: File[], pasted: boolean): Promise<void> => {
 			const text = loaded(consume);
-			const images = await consume(GW_MEDIA_CONTEXT).upload(files, { pasted });
+			const media = consume(GW_MEDIA_CONTEXT);
+			const images = await media.upload(files, { pasted });
 			if (!images.length) return;
 			const urls = images.map((image) => image.url);
 			// The input is read again: the upload took a moment.
 			const now = holder.current.get();
-			if (!now || loaded(consume) !== text) {
-				stay(input.element, { headline: '#media_not_inserted', message: urls.join(', '), color: 'warning' });
+			// Behind a dialog the text cannot take the focus, and what is inserted would be typed into the dialog.
+			if (!now || loaded(consume) !== text || isModalOpen(media.host)) {
+				// Not from the input: it can be gone.
+				stay(media.host, { headline: '#media_not_inserted', message: urls.join(', '), color: 'warning' });
 				return;
 			}
 			insertImages(now, urls);
@@ -45,7 +48,7 @@ const entry: GwEntryPointApi = {
 			// A paste that has text too, such as from a word processor, stays a text paste.
 			if (!input || !files.length || event.clipboardData!.getData('text/plain')) return;
 			event.preventDefault();
-			void add(input, files, true);
+			void add(files, true);
 		};
 
 		// Everywhere in the app, so that a file that misses the text does not replace the page.
@@ -62,7 +65,7 @@ const entry: GwEntryPointApi = {
 			const input = target(event);
 			if (!input) return;
 			input.focus();
-			void add(input, files, false);
+			void add(files, false);
 		};
 
 		document.addEventListener('paste', paste, true);

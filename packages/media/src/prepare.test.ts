@@ -28,6 +28,14 @@ describe('prepare', () => {
 		}
 	});
 
+	it('draws a JPG again also when its name says otherwise', async () => {
+		const jpg = await file('photo.jpg', 'image/jpeg', 40, 20);
+		const renamed = new File([jpg], 'photo.png', { type: 'image/png' });
+		const { blob } = await prepare(renamed);
+		expect(blob).not.toBe(renamed);
+		expect(blob.type).toBe('image/jpeg');
+	});
+
 	it('leaves any other file as it is', async () => {
 		const original = await file('logo.png', 'image/png', 3000, 10);
 		expect(await prepare(original)).toEqual({ name: 'logo.png', blob: original });

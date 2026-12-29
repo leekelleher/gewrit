@@ -19,6 +19,7 @@ const create: GwContextFactory = ({ host, consume }) => {
 	const changed = () => revision.set(revision.get() + 1);
 
 	const media: MediaContext = {
+		host: anchor,
 		revision,
 		list: () => client().list(),
 		async remove(name) {

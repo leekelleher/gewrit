@@ -16,6 +16,12 @@ async function redraw(file: File): Promise<Blob> {
 	return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
 }
 
+/** By its first bytes too: the type of a file only comes from its name. */
+async function isJpeg(file: File): Promise<boolean> {
+	const [first, second, third] = new Uint8Array(await file.slice(0, 3).arrayBuffer());
+	return file.type === 'image/jpeg' || (first === 0xff && second === 0xd8 && third === 0xff);
+}
+
 /** A date and time as a filename, such as `2026-12-29-143205`. */
 function stamp(date: Date): string {
 	const two = (value: number) => String(value).padStart(2, '0');
@@ -34,5 +40,5 @@ export async function prepare(
 ): Promise<{ name: string; blob: Blob }> {
 	// Every picture that is pasted, such as a screenshot, arrives with the name `image.png`.
 	const name = pasted && file.name === 'image.png' ? `${stamp(now)}.png` : file.name;
-	return { name, blob: file.type === 'image/jpeg' ? await redraw(file) : file };
+	return { name, blob: (await isJpeg(file)) ? await redraw(file) : file };
 }

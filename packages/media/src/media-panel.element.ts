@@ -121,6 +121,8 @@ export class GwMediaPanelElement extends LitElement {
 	#holder?: GwTextInputContext;
 	#media?: MediaContext;
 	#listed?: number;
+	/** Counts the lists that were asked for, so that a late answer does not replace a newer one. */
+	#request = 0;
 
 	constructor() {
 		super();
@@ -150,11 +152,14 @@ export class GwMediaPanelElement extends LitElement {
 	}
 
 	async #list(): Promise<void> {
+		const request = ++this.#request;
 		try {
-			this._images = await this.#media!.list();
+			const images = await this.#media!.list();
+			if (request !== this.#request) return;
+			this._images = images;
 			this._error = undefined;
 		} catch (error) {
-			this._error = (error as Error).message;
+			if (request === this.#request) this._error = (error as Error).message;
 		}
 	}
 

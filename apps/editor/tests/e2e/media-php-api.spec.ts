@@ -98,6 +98,20 @@ test('lists the images, newest first, and no other file', async ({ request }, in
 	expect(response.headers()['access-control-allow-origin']).toBeUndefined();
 });
 
+test('leaves out a file whose name is not UTF-8', async ({ request }, info) => {
+	// Windows cannot make such a name.
+	test.skip(process.platform === 'win32');
+	const { folder, headers } = await ownFolder(info);
+	await writeFile(mediaFile('a.png', folder), 'x');
+	await writeFile(
+		Buffer.concat([Buffer.from(mediaFile('caf', folder)), Buffer.from([0xe9]), Buffer.from('.png')]),
+		'x',
+	);
+	const response = await request.get(url(), { headers });
+	expect(response.status()).toBe(200);
+	expect((await response.json()).map((image: { name: string }) => image.name)).toEqual(['a.png']);
+});
+
 test('deletes an image, and nothing else', async ({ request }, info) => {
 	const { folder, headers } = await ownFolder(info);
 	await writeFile(mediaFile('a.png', folder), 'x');

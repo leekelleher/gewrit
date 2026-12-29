@@ -7,6 +7,8 @@ export const MEDIA_PANEL = 'Gw.Panel.Media';
 
 /** What the panel and the paste and drop share: the server, with the messages of an upload. */
 export interface MediaContext {
+	/** An element inside the app that stays, to show a message from. */
+	readonly host: HTMLElement;
 	/** Goes up each time the images on the server changed here. */
 	readonly revision: State<number>;
 	list(): Promise<MediaImage[]>;

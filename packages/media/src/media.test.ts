@@ -1,4 +1,4 @@
-import { isModalOpen } from '@gewrit/core';
+import { consumeOnce, isModalOpen } from '@gewrit/core';
 import { extensions as documents } from '@gewrit/documents/extension';
 import { appHost, deepQuery, documentsOf, fakeStorage, mountApp, settle } from '@gewrit/test-utils';
 import { extensions as text } from '@gewrit/text/extension';
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { extensions } from './extension.ts';
 import type { MediaImage } from './client.ts';
+import { GW_MEDIA_CONTEXT } from './token.ts';
 
 type App = Awaited<ReturnType<typeof mountApp>>;
 
@@ -185,6 +186,32 @@ describe('the media panel', () => {
 		expect(names()).toEqual(['tipi.png']);
 	});
 
+	it('keeps the newest list when an older answer comes late', async () => {
+		await start();
+		await openPanel();
+		const fetch = vi.mocked(globalThis.fetch);
+		const server = fetch.getMockImplementation()!;
+		let release!: () => void;
+		const late = new Promise<void>((resolve) => (release = resolve));
+		// The list after the first delete answers only after the list after the second one.
+		let lists = 0;
+		fetch.mockImplementation(async (input, init) => {
+			const answer = await server(input, init);
+			if (!init?.method && ++lists === 1) await late;
+			return answer;
+		});
+		for (const name of ['cow.png', 'tipi.png']) {
+			await fetch(new URL(`media/?name=${name}`, document.baseURI), { method: 'DELETE' });
+			const revision = (await vi.waitFor(() => consumeOnce(appHost(app), GW_MEDIA_CONTEXT))).revision;
+			revision.set(revision.get() + 1);
+			await settle();
+		}
+		await vi.waitFor(() => expect(names()).toEqual([]));
+		release();
+		await settle();
+		expect(names()).toEqual([]);
+	});
+
 	it('says when the images cannot be listed', async () => {
 		await start();
 		refusal = 'The media folder is missing.';
@@ -296,6 +323,40 @@ describe('paste and drop', () => {
 		release();
 		await vi.waitFor(() => expect(notices()).toContain('/assets/cow.png'));
 		expect(textarea().value).not.toContain('/assets/cow.png');
+	});
+
+	it('does not type into a dialog that is open when the upload is done', async () => {
+		await start();
+		await write('text');
+		let release!: () => void;
+		gate = new Promise((resolve) => (release = resolve));
+		transfer('paste', textarea(), [png('cow.png')]);
+		void app.commands.execute('Gw.Command.Palette.Commands', appHost(app));
+		const search = () => deepQuery(app.shadowRoot!, 'gw-command-palette')?.shadowRoot?.querySelector('input');
+		await vi.waitFor(() => expect(search()).toBeTruthy());
+		await settle();
+		release();
+		await vi.waitFor(() => expect(notices()).toContain('/assets/cow.png'));
+		expect(search()!.value).toBe('>');
+		expect(textarea().value).toBe('text');
+	});
+
+	it('says where the image is when the text is gone', async () => {
+		await start();
+		let release!: () => void;
+		gate = new Promise((resolve) => (release = resolve));
+		transfer('paste', textarea(), [png('cow.png')]);
+		customElements.define('gw-test-no-editor', class extends HTMLElement {});
+		app.registry.register({
+			type: 'workspace',
+			alias: 'Test.Workspace.NoEditor',
+			name: 'No editor',
+			weight: 1000,
+			elementName: 'gw-test-no-editor',
+		});
+		await vi.waitFor(() => expect(textarea()).toBeNull());
+		release();
+		await vi.waitFor(() => expect(notices()).toContain('/assets/cow.png'));
 	});
 
 	it('works without the documents package', async () => {

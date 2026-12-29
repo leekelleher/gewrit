@@ -21,8 +21,8 @@ const TYPES = [
 	IMAGETYPE_AVIF => 'avif',
 ];
 
-/** A plain name of an image: no folder, and no leading dot. */
-const IMAGE_NAME = '/^[^.\/\\\\\x00-\x1f][^\/\\\\\x00-\x1f]*\.(jpe?g|png|gif|webp|avif)\z/i';
+/** A plain name of an image: no folder, no leading dot, and UTF-8, which the list needs. */
+const IMAGE_NAME = '/^[^.\/\\\\\x00-\x1f][^\/\\\\\x00-\x1f]*\.(jpe?g|png|gif|webp|avif)\z/iu';
 
 function respond(int $status, mixed $data = null): never
 {

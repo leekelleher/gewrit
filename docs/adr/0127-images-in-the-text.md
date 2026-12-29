@@ -11,7 +11,7 @@ An image comes from the media panel, a paste or a drop. A photo of a phone is la
 - A JPG is drawn again in the browser, at most 2000 px on the long side, which also removes the data of the camera. Other types go up as they are.
 - The user is never asked for a name. A pasted `image.png` gets the date and time.
 - In the front matter the URL is inserted, and elsewhere `![alt](url)`, never inside another image.
-- A paste or drop inserts when the upload is done, at the caret of then. It inserts nothing when another document was opened in between.
+- A paste or drop inserts when the upload is done, at the caret of then. It inserts nothing when another document was opened in between, or while a dialog is open: it then shows the URL.
 
 ## Consequences
 
