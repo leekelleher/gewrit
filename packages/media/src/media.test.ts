@@ -212,6 +212,29 @@ describe('the media panel', () => {
 		expect(names()).toEqual([]);
 	});
 
+	it('does not report an older list that fails late', async () => {
+		await start();
+		await openPanel();
+		const fetch = vi.mocked(globalThis.fetch);
+		const server = fetch.getMockImplementation()!;
+		let release!: () => void;
+		const late = new Promise<void>((resolve) => (release = resolve));
+		let lists = 0;
+		fetch.mockImplementation(async (input, init) => {
+			if (init?.method || ++lists > 1) return server(input, init);
+			await late;
+			return json(500, { message: 'Too late.' });
+		});
+		const { revision } = consumeOnce(appHost(app), GW_MEDIA_CONTEXT);
+		for (let i = 0; i < 2; i++) {
+			revision.set(revision.get() + 1);
+			await settle();
+		}
+		release();
+		await settle();
+		expect(inPanel('[role=alert]')).toBeNull();
+	});
+
 	it('says when the images cannot be listed', async () => {
 		await start();
 		refusal = 'The media folder is missing.';
