@@ -2,7 +2,7 @@
 
 An extensible editor shell. The core is an empty workspace, a command palette and an extension system. It is an editor shell: everything else is an extension, such as plain text, Markdown, utilities, documents and storage.
 
-> **Status: early.** Phase 15 (PHP storage server) is done (version 0.6.0): a Markdown editor that keeps plain text documents and drafts of unsaved text in the browser, shows the front matter of a content type as a form, and runs every command from a palette. The architecture is not yet stable. See the [roadmap](docs/roadmap.md).
+> **Status: early.** Gewrit works, but the architecture is not yet stable, and the API can change before 1.0. See the [roadmap](docs/roadmap.md).
 
 ## Ideas
 
