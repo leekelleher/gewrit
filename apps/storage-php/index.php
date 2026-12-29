@@ -90,6 +90,17 @@ function require_version(string $bytes, ?string $version): void
 	if ($version !== '*' && $version !== version_of($bytes)) fail(412, 'conflict', 'It changed since it was read. Reload it.');
 }
 
+/**
+ * One write at a time in a folder, so that nothing changes between the check of a version and the write. The lock is
+ * held until the request ends.
+ */
+function lock(string $folder): void
+{
+	static $handle;
+	$handle = @fopen("$folder/.gewrit-lock", 'c');
+	if ($handle === false || !flock($handle, LOCK_EX)) fail(500, 'failed', 'The folder could not be locked.');
+}
+
 /** Make a new file. It never replaces one. */
 function create_file(string $path, string $content): void
 {
@@ -169,6 +180,7 @@ switch ($method) {
 		if ($version === null) {
 			create_file($path, $content);
 		} else {
+			lock($folder);
 			$current = bytes($path);
 			require_version($current, $version);
 			// A file keeps its line ends.
@@ -178,6 +190,7 @@ switch ($method) {
 		respond(200, ['version' => version_of($content)]);
 
 	case 'DELETE':
+		lock($folder);
 		require_version(bytes($path), parameter('version'));
 		if (!@unlink($path)) fail(500, 'failed', 'The document could not be deleted.');
 		respond(204);

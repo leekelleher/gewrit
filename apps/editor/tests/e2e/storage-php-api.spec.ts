@@ -1,6 +1,9 @@
 // The HTTP API of apps/storage-php, against PHP's development server (see serve-php.ts).
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
+import { dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { documentFile, phpPort, phpUrl, uniqueId } from './php-site.ts';
 
@@ -89,6 +92,34 @@ test('does not overwrite or delete what it did not read', async ({ request }, in
 	const missing = await request.put(url('notes', id), { data: { text: 'x', version: '*' } });
 	expect(missing.status()).toBe(404);
 	expect((await request.delete(url('notes', id, '*'))).status()).toBe(404);
+});
+
+/**
+ * Another writer: it holds the lock of the collection, changes the document after a moment, and lets go. It resolves
+ * once it holds the lock.
+ */
+async function otherWriter(file: string): Promise<void> {
+	const code = `$lock = fopen($argv[1], "c"); flock($lock, LOCK_EX); echo "locked"; usleep(500000);
+		file_put_contents($argv[2], "theirs");`;
+	const php = spawn('php', ['-r', code, join(dirname(file), '.gewrit-lock'), file]);
+	await once(php.stdout, 'data');
+}
+
+test('waits for another writer before it compares the version', async ({ request }, info) => {
+	const id = uniqueId(info);
+	const file = documentFile('notes', `${id}.txt`);
+	const { version } = await (await request.put(url('notes', id), { data: { text: 'mine' } })).json();
+
+	await otherWriter(file);
+	const save = await request.put(url('notes', id), { data: { text: 'mine again', version } });
+	expect(save.status()).toBe(412);
+	expect(await readFile(file, 'utf8')).toBe('theirs');
+
+	// The version is that of the content, so the first one counts again.
+	await writeFile(file, 'mine');
+	await otherWriter(file);
+	expect((await request.delete(url('notes', id, version))).status()).toBe(412);
+	expect(await readFile(file, 'utf8')).toBe('theirs');
 });
 
 test('sends LF line ends, and keeps the CRLF of a file that has them', async ({ request }, info) => {

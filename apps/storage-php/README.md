@@ -97,6 +97,6 @@ A server outside the Gewrit folder needs the login in its own folder too. Anothe
 
 - The server sends line ends as LF, and a file that has CRLF keeps it.
 - Delete removes the file. Keep backups.
-- Two saves of one document in the same few milliseconds can both succeed: there is no lock.
+- Saves and deletes in one folder wait for each other, through the file `.gewrit-lock`. Another program that writes the files does not take part.
 - HTTP Basic has no log out.
 - Saving and deleting use `PUT` and `DELETE`. A host that blocks them cannot run the server.
