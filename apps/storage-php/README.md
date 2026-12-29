@@ -56,6 +56,8 @@ ExpiresActive Off
 </IfModule>
 <IfModule mod_headers.c>
 Header setifempty Cache-Control "no-cache"
+# No other page may show the editor in a frame.
+Header always set Content-Security-Policy "frame-ancestors 'none'"
 </IfModule>
 ```
 
