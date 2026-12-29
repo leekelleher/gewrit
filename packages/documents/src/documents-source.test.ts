@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeStorage } from '@gewrit/test-utils';
 import { documentsOf, FAKE_STORAGE_FAILURE, fakeStorage, mountApp, unmountApps } from '@gewrit/test-utils';
 import { extensions as textarea } from '@gewrit/text/extension';
+import { GwStorageError } from './storage.ts';
 import source from './documents-source.ts';
 import unsaved from './unsaved-source.ts';
 import { documentKey, listDrafts, writeDraft } from './drafts.ts';
@@ -50,6 +51,24 @@ describe('the documents source', () => {
 			['scratch', 'notes/scratch'],
 		]);
 		expect(list.every((row) => row.icon === 'file')).toBe(true);
+	});
+
+	it('lists the other collections when one fails, and says which failed', async () => {
+		const manager = documentsOf(app);
+		const list = manager.list.bind(manager);
+		vi.spyOn(manager, 'list').mockImplementation(async (collection) => {
+			if (collection === 'blog') throw new GwStorageError('failed', 'The folder is missing.');
+			return list(collection);
+		});
+		expect((await source.rows(ctx())).map((row) => row.detail)).toEqual(['notes/scratch']);
+		expect(app.notifications.entries.get().map((entry) => entry.element)).toMatchObject([
+			{ message: 'blog: The folder is missing.', color: 'danger' },
+		]);
+	});
+
+	it('fails when no collection can be listed', async () => {
+		vi.spyOn(documentsOf(app), 'list').mockRejectedValue(new GwStorageError('failed', 'Offline'));
+		await expect(source.rows(ctx())).rejects.toThrow('Offline');
 	});
 
 	it('puts the recent documents first, newest first', async () => {
