@@ -9,10 +9,17 @@ const providerWith = (value?: string) =>
 	create(settingsContext(extensions, value === undefined ? {} : { [COLLECTIONS]: value }));
 const api = providerWith('blog, notes');
 
-beforeEach(() => localStorage.clear());
-afterEach(() => {
-	localStorage.clear();
+const deleteDatabase = () =>
+	new Promise((resolve, reject) => {
+		const request = indexedDB.deleteDatabase('gewrit');
+		request.onsuccess = resolve;
+		request.onerror = () => reject(request.error);
+	});
+
+beforeEach(deleteDatabase);
+afterEach(async () => {
 	vi.restoreAllMocks();
+	await deleteDatabase();
 });
 
 describe('storage-local', () => {
@@ -70,30 +77,20 @@ describe('storage-local', () => {
 		expect(await api.read('notes', 'idea')).toEqual({ id: 'idea', text: 'An idea', version: '1' });
 	});
 
-	it('keeps each document under its own key', async () => {
-		await api.create('notes', 'idea', 'An idea');
-		expect(localStorage.getItem('gewrit:local:notes/idea')).toBe('{"text":"An idea","version":1}');
-	});
-
 	it('lists the ids of the documents of a collection, newest first', async () => {
 		await api.create('blog', '2025-01-15-b', '---\ntitle: "Second"\n---\n');
 		await api.create('blog', '2026-09-02-a', 'Some text');
 		await api.create('blog', 'plain', '');
 		await api.create('notes', 'other-collection', 'Not in blog');
-		localStorage.setItem('unrelated', 'x');
 		expect(await api.list('blog')).toEqual([{ id: 'plain' }, { id: '2026-09-02-a' }, { id: '2025-01-15-b' }]);
 	});
 
-	it('skips damaged entries in a list, and rejects a read of one', async () => {
-		await api.create('notes', 'fine', 'Fine');
-		localStorage.setItem('gewrit:local:notes/bad-json', 'not json');
-		localStorage.setItem('gewrit:local:notes/bad-shape', '{"text":1,"version":"x"}');
-		localStorage.setItem('gewrit:local:notes/null', 'null');
-		expect(await api.list('notes')).toEqual([{ id: 'fine' }]);
-		for (const id of ['bad-json', 'bad-shape', 'null']) {
-			await expect(api.read('notes', id)).rejects.toMatchObject({ kind: 'failed' });
-		}
-		await expect(api.save('notes', 'bad-json', 'x', '1')).rejects.toMatchObject({ kind: 'failed' });
+	it('lists only the collection, not one whose name starts with the same letters', async () => {
+		const both = providerWith('blog, blog2, blo');
+		await both.create('blog', 'mine', '');
+		await both.create('blog2', 'after', '');
+		await both.create('blo', 'before', '');
+		expect(await both.list('blog')).toEqual([{ id: 'mine' }]);
 	});
 
 	it('saves a document with its version, and the version moves on', async () => {
@@ -144,7 +141,6 @@ describe('storage-local', () => {
 		await api.delete('notes', 'idea', version);
 		await expect(api.read('notes', 'idea')).rejects.toMatchObject({ kind: 'not-found' });
 		expect((await api.list('notes')).map(({ id }) => id)).toEqual(['other']);
-		expect(localStorage.getItem('gewrit:local:notes/idea')).toBeNull();
 	});
 
 	it('rejects a delete of a stale version with a conflict, and keeps the document', async () => {
@@ -161,13 +157,55 @@ describe('storage-local', () => {
 		await expect(api.read('notes', 'idea')).rejects.toMatchObject({ kind: 'not-found' });
 	});
 
+	it('lets only one of two saves of the same version through', async () => {
+		await api.create('notes', 'idea', 'First');
+		const results = await Promise.allSettled([
+			api.save('notes', 'idea', 'A', '1'),
+			providerWith('notes').save('notes', 'idea', 'B', '1'),
+		]);
+		expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+		expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: { kind: 'conflict' } });
+		expect((await api.read('notes', 'idea')).version).toBe('2');
+	});
+
+	it('lets only one of two creates of the same id through', async () => {
+		const results = await Promise.allSettled([api.create('notes', 'idea', 'A'), api.create('notes', 'idea', 'B')]);
+		expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+		expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: { kind: 'exists' } });
+	});
+
 	it('rejects when the browser storage is full', async () => {
-		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+		vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
 			throw new DOMException('Full', 'QuotaExceededError');
 		});
 		await expect(api.create('notes', 'idea', 'x')).rejects.toMatchObject({
 			kind: 'failed',
 			message: 'The browser storage is full.',
+		});
+	});
+
+	it('rejects a write that does not commit', async () => {
+		const put = IDBObjectStore.prototype.put;
+		vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+			const request = put.call(this, value, key);
+			request.addEventListener('success', () => this.transaction.abort());
+			return request;
+		});
+		await expect(api.create('notes', 'idea', 'x')).rejects.toMatchObject({ kind: 'failed' });
+	});
+
+	it('rejects when the database cannot be opened', async () => {
+		// A database of a later version: an open of an earlier one fails.
+		await new Promise<void>((resolve) => {
+			const request = indexedDB.open('gewrit', 99);
+			request.onsuccess = () => {
+				request.result.close();
+				resolve();
+			};
+		});
+		await expect(api.list('notes')).rejects.toMatchObject({
+			kind: 'failed',
+			message: 'The browser storage does not work.',
 		});
 	});
 });

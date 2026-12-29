@@ -1,4 +1,4 @@
-/** Documents that tests start with: the unit tests (a fake storage provider) and the end-to-end tests (localStorage). */
+/** Documents that tests start with: the unit tests (a fake storage provider) and the end-to-end tests (IndexedDB). */
 export const documents: Record<string, Record<string, string>> = {
 	blog: {
 		'2026-09-02-hello-gewrit':

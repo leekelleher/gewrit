@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { GREETER_PACKAGE, openApp, SHELL_PACKAGE } from './packages.ts';
+import { seedDocuments } from './seed.ts';
 
 // The exit test of package settings and entry points: a package loaded from a URL declares a setting and an
 // entry point. The entry point adds a command and a toolbar button, and the command reads the setting.
@@ -30,10 +31,7 @@ test('the value of the user wins over the value of the site', async ({ page }) =
 
 test('storage-local reads its collections from the site settings', async ({ page }) => {
 	// A document in a collection of the site, and one in a collection that is not.
-	await page.addInitScript(() => {
-		localStorage.setItem('gewrit:local:ideas/first', JSON.stringify({ text: 'A first idea', version: 1 }));
-		localStorage.setItem('gewrit:local:blog/other', JSON.stringify({ text: 'Not listed', version: 1 }));
-	});
+	await seedDocuments(page, { ideas: { first: 'A first idea' }, blog: { other: 'Not listed' } });
 	await openApp(page, ['packages/text.js', 'packages/storage-local.js', 'packages/documents.js'], {
 		'storage-local.collections': 'drafts, ideas',
 	});

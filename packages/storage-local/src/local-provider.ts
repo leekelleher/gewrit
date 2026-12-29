@@ -8,19 +8,18 @@ import type {
 } from '@gewrit/documents';
 
 /**
- * Documents in `localStorage`, one entry per document: `gewrit:local:<collection>/<id>` holds `{ text, version }`.
- * The site names the collections with the `storage-local.collections` setting.
+ * Documents in IndexedDB: the database `gewrit` has one object store, where `[collection, id]` holds
+ * `{ text, version }`. The site names the collections with the `storage-local.collections` setting.
  */
 
-const PREFIX = 'gewrit:local:';
+const DATABASE = 'gewrit';
+const STORE = 'documents';
 const DEFAULT_COLLECTION = 'notes';
 
 interface Entry {
 	text: string;
 	version: number;
 }
-
-const key = (collection: string, id: string): string => `${PREFIX}${collection}/${id}`;
 
 /** The collections of the setting: ids separated by commas. An id that cannot be in a URL is dropped. */
 function parseCollections(value: string): GwCollection[] {
@@ -40,28 +39,59 @@ function requireCollection(collections: GwCollection[], collection: string): voi
 	if (!collections.some((c) => c.id === collection)) throw new GwStorageError('not-found', 'Collection not found');
 }
 
-/** The entry of a document. Whatever is in the browser storage may not be ours: it is checked. */
-function readEntry(collection: string, id: string): Entry | undefined {
-	const raw = localStorage.getItem(key(collection, id));
-	if (raw === null) return undefined;
-	let entry: Partial<Entry> | null;
-	try {
-		entry = JSON.parse(raw) as Partial<Entry> | null;
-	} catch {
-		entry = null;
-	}
-	if (typeof entry?.text !== 'string' || typeof entry.version !== 'number') {
-		throw new GwStorageError('failed', `The stored document is damaged: ${id}`);
-	}
-	return entry as Entry;
+const result = <T>(request: IDBRequest<T>): Promise<T> =>
+	new Promise((resolve, reject) => {
+		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => reject(request.error);
+	});
+
+function openDatabase(): Promise<IDBDatabase> {
+	const request = indexedDB.open(DATABASE, 1);
+	request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+	return result(request);
 }
 
-function writeEntry(collection: string, id: string, entry: Entry): void {
+/**
+ * Run `work` in one transaction, and resolve when it is committed. In a `readwrite` one, no other tab can write between
+ * what `work` reads and what it writes. It may only await requests of the store: anything else ends the transaction.
+ * Each call has its own connection, so none is left behind when the user clears the site data.
+ */
+async function withStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => Promise<T>): Promise<T> {
 	try {
-		localStorage.setItem(key(collection, id), JSON.stringify(entry));
+		const database = await openDatabase();
+		try {
+			const transaction = database.transaction(STORE, mode);
+			const committed = new Promise<void>((resolve, reject) => {
+				transaction.oncomplete = () => resolve();
+				transaction.onabort = () => reject(transaction.error);
+			});
+			// When `work` fails, nobody waits for the commit.
+			committed.catch(() => {});
+			const value = await work(transaction.objectStore(STORE));
+			await committed;
+			return value;
+		} finally {
+			database.close();
+		}
 	} catch (cause) {
-		throw new GwStorageError('failed', 'The browser storage is full.', { cause });
+		if (cause instanceof GwStorageError) throw cause;
+		const full = (cause as DOMException | null)?.name === 'QuotaExceededError';
+		const message = full ? 'The browser storage is full.' : 'The browser storage does not work.';
+		throw new GwStorageError('failed', message, { cause });
 	}
+}
+
+const readEntry = (store: IDBObjectStore, collection: string, id: string): Promise<Entry | undefined> =>
+	result(store.get([collection, id]) as IDBRequest<Entry | undefined>);
+
+/** The entry of a document that must be there, at the version that the caller read. */
+async function requireEntry(store: IDBObjectStore, collection: string, id: string, version: string): Promise<Entry> {
+	const entry = await readEntry(store, collection, id);
+	if (!entry) throw new GwStorageError('not-found', 'Document not found');
+	if (version !== GW_ANY_VERSION && version !== String(entry.version)) {
+		throw new GwStorageError('conflict', 'It changed since it was read. Reload it.');
+	}
+	return entry;
 }
 
 const api = (collections: GwCollection[]): GwStorageProviderApi => ({
@@ -71,26 +101,16 @@ const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 
 	async list(collection) {
 		requireCollection(collections, collection);
-		const prefix = key(collection, '');
-		const summaries: GwDocumentSummary[] = [];
-		for (let index = 0; index < localStorage.length; index++) {
-			const name = localStorage.key(index);
-			if (!name?.startsWith(prefix)) continue;
-			const id = name.slice(prefix.length);
-			try {
-				readEntry(collection, id);
-				summaries.push({ id });
-			} catch {
-				// A damaged entry is not a document. The others are still there.
-			}
-		}
+		// Strings sort before arrays, so these are all the keys that start with the collection.
+		const range = IDBKeyRange.bound([collection], [collection, []]);
+		const keys = await withStore('readonly', (store) => result(store.getAllKeys(range)));
+		const summaries: GwDocumentSummary[] = (keys as [string, string][]).map(([, id]) => ({ id }));
 		return summaries.sort((a, b) => b.id.localeCompare(a.id));
 	},
 
 	async read(collection, id) {
 		requireCollection(collections, collection);
-		const entry = readEntry(collection, id);
-		if (!entry) throw new GwStorageError('not-found', 'Document not found');
+		const entry = await withStore('readonly', (store) => requireEntry(store, collection, id, GW_ANY_VERSION));
 		return { id, text: entry.text, version: String(entry.version) };
 	},
 
@@ -99,30 +119,30 @@ const api = (collections: GwCollection[]): GwStorageProviderApi => ({
 		if (!isDocumentId(id)) {
 			throw new GwStorageError('invalid', 'The id may use letters, digits, dot, underscore and hyphen.');
 		}
-		if (readEntry(collection, id)) throw new GwStorageError('exists', `Document already exists: ${id}`);
-		writeEntry(collection, id, { text, version: 1 });
+		await withStore('readwrite', async (store) => {
+			if (await readEntry(store, collection, id)) {
+				throw new GwStorageError('exists', `Document already exists: ${id}`);
+			}
+			await result(store.put({ text, version: 1 }, [collection, id]));
+		});
 		return { version: '1' };
 	},
 
 	async save(collection, id, text, version) {
 		requireCollection(collections, collection);
-		const entry = readEntry(collection, id);
-		if (!entry) throw new GwStorageError('not-found', 'Document not found');
-		if (version !== GW_ANY_VERSION && version !== String(entry.version)) {
-			throw new GwStorageError('conflict', 'It changed since it was read. Reload it.');
-		}
-		writeEntry(collection, id, { text, version: entry.version + 1 });
-		return { version: String(entry.version + 1) };
+		return withStore('readwrite', async (store) => {
+			const next = (await requireEntry(store, collection, id, version)).version + 1;
+			await result(store.put({ text, version: next }, [collection, id]));
+			return { version: String(next) };
+		});
 	},
 
 	async delete(collection, id, version) {
 		requireCollection(collections, collection);
-		const entry = readEntry(collection, id);
-		if (!entry) throw new GwStorageError('not-found', 'Document not found');
-		if (version !== GW_ANY_VERSION && version !== String(entry.version)) {
-			throw new GwStorageError('conflict', 'It changed since it was read. Reload it.');
-		}
-		localStorage.removeItem(key(collection, id));
+		await withStore('readwrite', async (store) => {
+			await requireEntry(store, collection, id, version);
+			await result(store.delete([collection, id]));
+		});
 	},
 });
 

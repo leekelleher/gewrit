@@ -188,6 +188,13 @@ The app was reviewed as a whole.
 
 **Exit:** an image can be uploaded on the live site, used in a post and brought back into Git, and nothing there answers without a password.
 
+## Phase 18: browser storage — done
+
+- `storage-local` keeps its documents in IndexedDB, with no migration of the old ones ([ADR 129](adr/0129-documents-in-indexeddb.md)). Drafts stay in `localStorage`, because they are written while the page closes.
+- Backup, offline use and install moved to "Later".
+
+**Exit:** the app behaves as before, with its documents in IndexedDB.
+
 ## Next phases
 
 Each phase gets its own planning session when it starts.
@@ -196,14 +203,7 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 
 | #   | Phase                                                                                                           |
 | --- | --------------------------------------------------------------------------------------------------------------- |
-| 18  | Browser storage: IndexedDB, backup, offline                                                                     |
 | 19  | A CodeMirror 6 `editorEngine` with Markdown highlighting (behind the editor contract), a Markdown preview panel |
-
-### Phase 18: browser storage
-
-- `storage-local` moves its documents to IndexedDB, and copies the old ones over once. Drafts stay in `localStorage`, because they are written while the page closes.
-- Backup and import of all documents, from the palette.
-- Offline use and install: a service worker, a web app manifest and `navigator.storage.persist()`.
 
 ## Later (to assess)
 
@@ -218,3 +218,5 @@ The numbers changed on 28-12-2026: ADR 78 means Phase 15, and ADR 108 means Phas
 - A form for the blog posts of leekelleher.com. Its `pagenode.php` does not read real YAML: it keeps quotes, reads tags only as `a, b`, and 16 posts are not valid YAML.
 - A media property editor, for the image of a content type. It would come with the form for the blog posts.
 - Separate repositories for the PHP apps.
+- Backup and import of all documents in the browser, from the palette.
+- Offline use and install: a service worker, a web app manifest and `navigator.storage.persist()`.

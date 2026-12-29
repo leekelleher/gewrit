@@ -1,6 +1,6 @@
 import type { GwAnyManifest } from '@gewrit/core';
 
-/** Documents in the browser (localStorage), for a Gewrit with no server. */
+/** Documents in the browser (IndexedDB), for a Gewrit with no server. */
 export const name = 'Storage (browser)';
 
 export const extensions: GwAnyManifest[] = [

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { openDocument, runCommand } from './commands.ts';
 import { CONTENT_TYPES_PACKAGE, openApp } from './packages.ts';
-import { seedDocuments } from './seed.ts';
+import { seedDocuments, storedText } from './seed.ts';
 
 const PACKAGES = [
 	'packages/text.js',
@@ -22,13 +22,6 @@ const filename = (page: Page) => page.getByRole('dialog').getByLabel('Filename')
 
 const open = (page: Page) => openApp(page, PACKAGES, SETTINGS);
 
-/** The stored text of a document. */
-const stored = (page: Page, key: string) =>
-	page.evaluate((key) => {
-		const item = localStorage.getItem(`gewrit:local:${key}`);
-		return item === null ? undefined : (JSON.parse(item) as { text: string }).text;
-	}, key);
-
 /** Save a new document with the filename that is suggested, after checking it. */
 async function saveNew(page: Page, suggested: string): Promise<void> {
 	await page.keyboard.press('ControlOrMeta+s');
@@ -40,12 +33,8 @@ async function saveNew(page: Page, suggested: string): Promise<void> {
 
 /** Put a text in the storage, then open the app on it. */
 async function openStored(page: Page, key: string, text: string): Promise<void> {
-	await page.addInitScript(
-		([key, text]) => {
-			if (localStorage.getItem(key!) === null) localStorage.setItem(key!, JSON.stringify({ text, version: 1 }));
-		},
-		[`gewrit:local:${key}`, text],
-	);
+	const [collection, id] = key.split('/') as [string, string];
+	await seedDocuments(page, { [collection]: { [id]: text } });
 	await open(page);
 	await page.goto(`/#${key}`);
 }
@@ -65,7 +54,7 @@ test('writes a blog post', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	await bodyOf(page).fill('The first snow fell today.\n');
 	await saveNew(page, '2026-12-28-winter-in-the-garden');
-	expect(await stored(page, 'blog/2026-12-28-winter-in-the-garden')).toBe(
+	expect(await storedText(page, 'blog/2026-12-28-winter-in-the-garden')).toBe(
 		'---\ndate: 2026-12-28\ntitle: Winter in the Garden\ntags:\n  - garden\n---\n\nThe first snow fell today.\n',
 	);
 });
@@ -80,7 +69,7 @@ test('notes a jigsaw puzzle, which has no body', async ({ page }) => {
 	await page.getByRole('radio', { name: '4 / 5' }).check({ force: true });
 	await expect(bodyOf(page)).toHaveCount(0);
 	await saveNew(page, 'blaabaer');
-	expect(await stored(page, 'puzzles/blaabaer')).toBe(
+	expect(await storedText(page, 'puzzles/blaabaer')).toBe(
 		'---\ntitle: Blåbær\npieces: 1000\ncondition: good\nrating: 4\n---\n',
 	);
 });
@@ -92,7 +81,7 @@ test('reviews a movie', async ({ page }) => {
 	await page.getByRole('spinbutton', { name: 'Year' }).fill('2021');
 	await textbox(page, 'Summary').fill('Sand.\nMore sand.');
 	await saveNew(page, 'dune-2021');
-	expect(await stored(page, 'reviews/dune-2021')).toBe(
+	expect(await storedText(page, 'reviews/dune-2021')).toBe(
 		'---\nseen: 2026-12-28\ntitle: Dune\nyear: 2021\nsummary: |-\n  Sand.\n  More sand.\n---\n',
 	);
 });
@@ -103,7 +92,7 @@ test('keeps the keys and comments that have no field', async ({ page }) => {
 	await textbox(page, 'Title').fill('New title');
 	await page.keyboard.press('ControlOrMeta+s');
 	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
-	expect(await stored(page, 'blog/kept')).toBe(text.replace('Old', 'New title'));
+	expect(await storedText(page, 'blog/kept')).toBe(text.replace('Old', 'New title'));
 });
 
 test('shows broken front matter as text', async ({ page }) => {

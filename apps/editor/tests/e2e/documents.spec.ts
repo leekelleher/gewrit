@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { seedDocuments, storedIds } from './seed.ts';
+import { seedDocuments, storedIds, storedText, storeDocument } from './seed.ts';
 import { openDocument, runCommand } from './commands.ts';
 
 test.beforeEach(async ({ page }) => {
@@ -101,12 +101,7 @@ test('keeps unsaved text, and asks only before it is discarded', async ({ page }
 
 test('asks what to do when the document changed in the storage', async ({ page }) => {
 	await open(page, '2008-03-09-an-old-post');
-	await page.evaluate(() =>
-		localStorage.setItem(
-			'gewrit:local:blog/2008-03-09-an-old-post',
-			JSON.stringify({ text: 'Someone else was here.', version: 2 }),
-		),
-	);
+	await storeDocument(page, 'blog/2008-03-09-an-old-post', 'Someone else was here.', 2);
 	await editor(page).click();
 	await page.keyboard.type('My text. ');
 	await page.keyboard.press('ControlOrMeta+S');
@@ -115,10 +110,7 @@ test('asks what to do when the document changed in the storage', async ({ page }
 	await expect(dialog.getByText('The document changed')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Overwrite' }).click();
 	await expect(page.locator('gw-status').getByText('Saved.')).toBeVisible();
-	const text = await page.evaluate(
-		() => JSON.parse(localStorage.getItem('gewrit:local:blog/2008-03-09-an-old-post')!).text as string,
-	);
-	expect(text).toContain('My text. ');
+	expect(await storedText(page, 'blog/2008-03-09-an-old-post')).toContain('My text. ');
 });
 
 test('deletes the open document from the palette, after a question, and starts a new one', async ({ page }) => {
