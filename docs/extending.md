@@ -39,7 +39,7 @@ A complete example is in [`examples/hello/`](../examples/hello/index.js). [`exam
 
 `settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped, and a notification names it ([ADR 33](adr/0033-package-loading.md), [104](adr/0104-start-up-failures.md)).
 
-To try the examples in the browser, run `npm run dev:examples`. The dev server then adds them to the `gewrit.config.json` it serves. The file on disk does not change.
+To try the examples in the browser, run `npm run dev:examples`. The dev server then adds them to the `gewrit.config.json` it serves. The file on disk does not change. [`examples/demo`](../examples/demo/index.js) is the package of the GitHub Pages demo.
 
 ## Words
 

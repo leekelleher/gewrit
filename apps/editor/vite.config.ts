@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, normalizePath } from 'vite';
 import type { Plugin } from 'vite';
@@ -73,10 +74,24 @@ function builtInPackageUrls(): Plugin {
 	};
 }
 
+/** The entry file of an example package, relative to the root of the repository. */
+const exampleEntry = (name: string) => `examples/${name}/index.js`;
+
 /** The example packages: every folder in examples/ that has an index.js. */
 const examplePackages = readdirSync(path('../../examples'), { withFileTypes: true })
-	.filter((entry) => entry.isDirectory() && existsSync(path(`../../examples/${entry.name}/index.js`)))
-	.map((entry) => `examples/${entry.name}/index.js`);
+	.filter((entry) => entry.isDirectory() && existsSync(path(`../../${exampleEntry(entry.name)}`)))
+	.map((entry) => exampleEntry(entry.name));
+
+/** The `gewrit.config.json` of the app, with these example packages and the collections of the example content types. */
+function configWith(packages: string[]): string {
+	const config = JSON.parse(readFileSync(path('./src/public/gewrit.config.json'), 'utf8')) as {
+		packages: string[];
+		settings: Record<string, string>;
+	};
+	config.packages.push(...packages);
+	config.settings['storage-local.collections'] += ', puzzles, reviews';
+	return JSON.stringify(config);
+}
 
 /**
  * `npm run dev:examples` (mode `examples`): the dev server adds the example packages to the `gewrit.config.json` that it
@@ -94,16 +109,40 @@ function exampleUrls(): Plugin {
 					return next();
 				}
 				if (request.url?.split('?')[0] !== '/gewrit.config.json') return next();
-				const config = JSON.parse(readFileSync(path('./src/public/gewrit.config.json'), 'utf8')) as {
-					packages: string[];
-					settings: Record<string, string>;
-				};
-				config.packages.push(...examplePackages);
-				// The collections of the example content types.
-				config.settings['storage-local.collections'] += ', puzzles, reviews';
 				response.setHeader('Content-Type', 'application/json');
-				response.end(JSON.stringify(config));
+				response.end(configWith(examplePackages));
 			});
+		},
+	};
+}
+
+/** The example packages of the GitHub Pages demo. */
+const demoPackages = ['demo', 'content-types'];
+
+/**
+ * `vite build --mode demo`: the build of the GitHub Pages demo. It copies the demo packages to the build and lists them
+ * in its `gewrit.config.json`, and it lets search engines index the page. Any other build is for a site of its own.
+ */
+function demoBuild(): Plugin {
+	let demo = false;
+	let outDir = '';
+	return {
+		name: 'gewrit-demo',
+		apply: 'build',
+		configResolved(config) {
+			demo = config.mode === 'demo';
+			outDir = resolve(config.root, config.build.outDir);
+		},
+		transformIndexHtml(html) {
+			return demo ? html.replace(/\s*<meta name="robots" content="noindex" \/>/, '') : html;
+		},
+		// After the public folder was copied, so that this `gewrit.config.json` is the one that stays.
+		writeBundle() {
+			if (!demo) return;
+			for (const name of demoPackages) {
+				cpSync(path(`../../examples/${name}`), resolve(outDir, `examples/${name}`), { recursive: true });
+			}
+			writeFileSync(resolve(outDir, 'gewrit.config.json'), configWith(demoPackages.map(exampleEntry)));
 		},
 	};
 }
@@ -113,7 +152,7 @@ export default defineConfig({
 	root: path('./src'),
 	// The build has relative URLs, so that it works from any folder of a site.
 	base: './',
-	plugins: [coreImportMap(), builtInPackageUrls(), exampleUrls()],
+	plugins: [coreImportMap(), builtInPackageUrls(), exampleUrls(), demoBuild()],
 	build: {
 		outDir: '../dist',
 		emptyOutDir: true,

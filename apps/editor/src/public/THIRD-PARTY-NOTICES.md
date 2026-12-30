@@ -49,6 +49,10 @@ SOFTWARE.
 
 ```
 
+## Font Awesome GitHub icon
+
+The demo package (`examples/demo`) uses the "github" brand icon of [Font Awesome Free](https://fontawesome.com) 7.3.1, copyright 2026 Fonticons, Inc., under the [Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0). The path is unchanged. The GitHub mark is a trademark of GitHub, and it is used here to link to the repository.
+
 ## Scratchpad
 
 Some text transforms are ported from [Scratchpad](https://github.com/sesh/scratchpad), copyright 2017 Brenton Cleeland, under the ISC licence. The notice is in `packages/markdown/src/transforms.ts`.
