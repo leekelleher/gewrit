@@ -1,4 +1,4 @@
-import { textInputCommand, stay } from '@gewrit/core';
+import { applyEdit, textInputCommand, stay } from '@gewrit/core';
 import type { GwCommandApi, GwHostArgs } from '@gewrit/core';
 import * as transform from './text.ts';
 
@@ -16,8 +16,23 @@ const changeCommand = (change: (text: string, ctx: GwHostArgs) => string | undef
 		editor.replaceSelection(changed);
 	});
 
-/** The language of the page: the culture for sorting. */
+/**
+ * A command that changes the case of the selected text, and keeps it selected. With only a caret it does nothing: it has
+ * a shortcut, and a whole document is easy to change by accident.
+ */
+const caseCommand = (change: (text: string, culture: string) => string): GwCommandApi =>
+	textInputCommand((editor) => {
+		const { start: from, end: to } = editor.getSelection();
+		if (from === to) return;
+		applyEdit(editor, { from, to, insert: change(editor.getText().slice(from, to), culture()) });
+	});
+
+/** The language of the page: the culture for sorting and for case. */
 const culture = (): string => document.documentElement.lang || 'en';
+
+export const upperCase = caseCommand((text, culture) => text.toLocaleUpperCase(culture));
+
+export const lowerCase = caseCommand((text, culture) => text.toLocaleLowerCase(culture));
 
 export const encodeBase64 = changeCommand(transform.encodeBase64);
 

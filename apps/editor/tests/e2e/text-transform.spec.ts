@@ -29,3 +29,15 @@ test('text that is not Base64 stays as it is, and the user is told', async ({ pa
 	);
 	await expect(editor(page)).toHaveValue('not base64!');
 });
+
+test('the shortcuts change the case of the selection, and one undo takes a change back', async ({ page }) => {
+	await editor(page).fill('Fig');
+	await page.keyboard.press('ControlOrMeta+a');
+	await page.keyboard.press('ControlOrMeta+Shift+U');
+	await expect(editor(page)).toHaveValue('FIG');
+	// The text stays selected, so the next command takes it.
+	await page.keyboard.press('ControlOrMeta+u');
+	await expect(editor(page)).toHaveValue('fig');
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect(editor(page)).toHaveValue('FIG');
+});

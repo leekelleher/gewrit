@@ -1,4 +1,4 @@
-import type { GwAnyManifest, GwCommandManifest } from '@gewrit/core';
+import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
 /** Commands that change the text of the document. */
@@ -12,9 +12,27 @@ interface Tool {
 	term: string;
 	command: keyof typeof commands;
 	icon: string;
+	/** A shortcut. It works in the editor only. */
+	key?: string;
 }
 
 const tools: Tool[] = [
+	{
+		alias: 'UpperCase',
+		title: 'Convert to UPPER CASE',
+		term: '#text_transform_upper_case',
+		command: 'upperCase',
+		icon: 'case-upper',
+		key: 'Mod+Shift+U',
+	},
+	{
+		alias: 'LowerCase',
+		title: 'Convert to lower case',
+		term: '#text_transform_lower_case',
+		command: 'lowerCase',
+		icon: 'case-lower',
+		key: 'Mod+U',
+	},
 	{
 		alias: 'EncodeBase64',
 		title: 'Encode to Base64',
@@ -55,9 +73,19 @@ const command = ({ alias, title, term, command, icon }: Tool): GwCommandManifest
 	api: async () => ({ default: commands[command] }),
 });
 
+/** Shortcuts, in the editor only. */
+const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
+	type: 'keybinding',
+	alias: `Gw.Keybinding.TextTransform.${alias}`,
+	name: key!,
+	conditions: [{ alias: 'Gw.Condition.TextInputFocused' }],
+	meta: { key: key!, command: `Gw.Command.TextTransform.${alias}` },
+});
+
 export const extensions: GwAnyManifest[] = [
 	{ type: 'group', alias: 'Gw.Group.TextTransform', name: 'Transform', meta: { label: '#text_transform_group' } },
 	...tools.map(command),
+	...tools.filter((tool) => tool.key).map(keybinding),
 	{
 		type: 'icons',
 		alias: 'Gw.Icons.TextTransform',

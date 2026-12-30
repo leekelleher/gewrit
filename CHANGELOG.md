@@ -10,6 +10,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 - `conditions` are the only gate on a command: `isEnabled()`, `GwPaletteRow.enabled` and `GwCommandController.enabled` are gone, and a command that cannot run is hidden, not dimmed. `textInputCommand()` now needs the condition `Gw.Condition.TextInputAvailable` ([ADR 133](docs/adr/0133-conditions-are-the-only-gate.md)).
 - A new extension type, `group`, keeps commands, toolbar items, header items and footer items together, under a heading in the command palette and the keyboard shortcuts dialog. The built-in commands are in groups for Markdown, Documents, Insert and Transform ([ADR 134](docs/adr/0134-group-type.md)).
 - The `utilities` package is now two: `text-insert`, and `text-transform` (Base64, sort and shuffle lines), which the default app does not load. The commands, settings and some labels have new names, and saved values of `utilities.*` settings are lost. The core exports `randomInt()` ([ADR 135](docs/adr/0135-text-packages.md)).
+- `text-transform` converts the selection to UPPER CASE (`Ctrl+Shift+U`) or lower case (`Ctrl+U`) ([ADR 136](docs/adr/0136-case-commands.md)).
 
 ## 0.8.0 (29-12-2026)
 

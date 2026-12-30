@@ -95,3 +95,40 @@ describe('the commands', () => {
 		expect(editor.getText()).toBe('b\na');
 	});
 });
+
+describe('the case commands', () => {
+	const convert = async (alias: string, text: string, start = 0, end = text.length) => {
+		editor.setText(text);
+		editor.setSelection(start, end);
+		await run(alias);
+		return { text: editor.getText(), selection: editor.getSelection() };
+	};
+
+	it('change the selection alone, and keep it selected', async () => {
+		expect(await convert('UpperCase', 'one two three', 4, 7)).toEqual({
+			text: 'one TWO three',
+			selection: { start: 4, end: 7 },
+		});
+		expect(await convert('LowerCase', 'ONE TWO THREE', 4, 7)).toEqual({
+			text: 'ONE two THREE',
+			selection: { start: 4, end: 7 },
+		});
+	});
+
+	it('change nothing when there is only a caret', async () => {
+		expect(await convert('UpperCase', 'one', 1, 1)).toEqual({ text: 'one', selection: { start: 1, end: 1 } });
+		expect(await convert('LowerCase', 'ONE', 1, 1)).toEqual({ text: 'ONE', selection: { start: 1, end: 1 } });
+	});
+
+	it('keep all of a text that grows selected', async () => {
+		expect(await convert('UpperCase', 'ß!', 0, 1)).toEqual({ text: 'SS!', selection: { start: 0, end: 2 } });
+	});
+
+	it('follow the language of the page', async () => {
+		document.documentElement.lang = 'tr';
+		const upper = await convert('UpperCase', 'i');
+		const lower = await convert('LowerCase', 'I');
+		document.documentElement.lang = '';
+		expect([upper.text, lower.text]).toEqual(['İ', 'ı']);
+	});
+});
