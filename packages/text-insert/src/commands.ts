@@ -7,7 +7,7 @@ import { generatePassphrase, generatePassword } from './generate.ts';
 const insertCommand = (write: (ctx: GwHostArgs) => string | Promise<string>): GwCommandApi =>
 	textInputCommand(async (editor, ctx) => editor.replaceSelection(await write(ctx)));
 
-/** The language of the page: the culture for dates and for sorting. */
+/** The language of the page: the culture for dates. */
 const culture = (): string => document.documentElement.lang || 'en';
 
 const setting = ({ consume }: GwHostArgs, key: string): number => Number(consume(GW_SETTINGS_CONTEXT).get(key));

@@ -16,7 +16,7 @@ const changeCommand = (change: (text: string, ctx: GwHostArgs) => string | undef
 		editor.replaceSelection(changed);
 	});
 
-/** The language of the page: the culture for dates and for sorting. */
+/** The language of the page: the culture for sorting. */
 const culture = (): string => document.documentElement.lang || 'en';
 
 export const encodeBase64 = changeCommand(transform.encodeBase64);
