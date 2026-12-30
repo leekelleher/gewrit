@@ -5,7 +5,8 @@ import { extensions as documents } from '@gewrit/documents/extension';
 import { extensions as textarea } from '@gewrit/text/extension';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { extensions as forms } from './extension.ts';
-import { defaultsText } from './new-document.ts';
+import { defaultsText, newDocumentOf } from './new-document.ts';
+import type { GwContentTypeManifest } from './types.ts';
 
 const puzzle: GwAnyManifest = {
 	type: 'contentType',
@@ -106,6 +107,13 @@ describe('the commands for new documents', () => {
 		app.textInput.current.set(undefined);
 		await app.commands.execute(COMMAND, main());
 		expect(documentsOf(app).state.get().collection).toBeUndefined();
+	});
+
+	it('checks for a view itself too, for a view that goes after the condition answered', async () => {
+		const documents = { view: { get: () => undefined }, newDocument: vi.fn() };
+		const command = newDocumentOf(puzzle as unknown as GwContentTypeManifest);
+		await command.execute({ host: main(), consume: () => documents as never });
+		expect(documents.newDocument).not.toHaveBeenCalled();
 	});
 
 	it('goes away with its content type', () => {
