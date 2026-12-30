@@ -481,6 +481,10 @@ declare module '@gewrit/core' {
 registry.byType('my-type'); // Observable<readonly MyManifest[]>
 ```
 
+### Random numbers
+
+`randomInt(max)` gives a random whole number from 0 up to, but not including, `max` (1 to 2^32). Every number has the same odds, and it reads `crypto.getRandomValues()`, so it is safe for a secret ([ADR 135](adr/0135-text-packages.md)).
+
 ### Recent lists, and icons
 
 `recentList(key, limit, isEntry, same?)` keeps the entries that were used last in `localStorage`, and gives `{ read(), remember(entry) }`. `rankByRecent(items, recent, matches)` puts the recent items first. `lucide(body)` wraps the inside of a [Lucide](https://lucide.dev) icon in an `<svg>`. Keep the Lucide notice with the icons ([ADR 98](adr/0098-shared-helpers.md)).

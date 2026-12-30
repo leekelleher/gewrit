@@ -1,4 +1,4 @@
-import { randomInt } from './random.ts';
+import { randomInt } from '@gewrit/core';
 
 /** The characters of a password. It leaves out the ones that many sites and shells treat in a special way. */
 const PASSWORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890%+-./:=@_';

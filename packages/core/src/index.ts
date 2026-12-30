@@ -65,6 +65,7 @@ export { GW_SETTINGS_CONTEXT, GwSettingsManager } from './settings/settings.ts';
 export { GW_TEXT_INPUT_CONTEXT } from './text-input/text-input-context.ts';
 export type { GwTextInputApi, GwTextInputContext, GwTextInputSelection } from './text-input/text-input-context.ts';
 export { lucide } from './icons/lucide.ts';
+export { randomInt } from './random/random.ts';
 export { GwLocalizeController } from './localization/localize.controller.ts';
 export { confirm, GW_CONFIRM_MODAL } from './modal/confirm.ts';
 export type { GwConfirmData } from './modal/confirm.ts';

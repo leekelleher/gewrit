@@ -1,4 +1,4 @@
-import { randomInt } from './random.ts';
+import { randomInt } from '@gewrit/core';
 
 /**
  * Apply `change` to the lines of `text`. A newline at the end stays at the end: it ends the last line, it does not
