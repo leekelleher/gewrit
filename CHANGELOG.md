@@ -8,6 +8,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 - Gewrit is now described as "A minimalist, local-first place to write. Everything else is an extension." ([ADR 137](docs/adr/0137-identity-wording.md)).
 - The GitHub Pages demo opens with a short tour, and has sample content types and a button to the repository (`examples/demo`). `vite build --mode demo` builds it.
+- A version tag makes a draft release with `gewrit-<version>.zip`: the built editor and the two PHP servers. The install needs no build.
 - The example packages `hello` and `greeter` are now `examples/basic` and `examples/advanced`.
 
 - `headerItem`, `toolbarItem` and `footerItem` keep their names, and the guide says what belongs in each ([ADR 132](docs/adr/0132-region-names-stay.md)).

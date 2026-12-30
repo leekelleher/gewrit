@@ -6,7 +6,7 @@ Keeps the images of a site in one folder, for the [`media`](../../packages/media
 
 ## Install
 
-1. Copy `index.php`, `.htaccess` and `config.example.php` into `media/` in your Gewrit folder, for example `editor/media/`.
+1. Copy the files of the `media-php/` folder of the [release zip](https://github.com/leekelleher/gewrit/releases/latest) into `media/` in your Gewrit folder, for example `editor/media/`. `.htaccess` is a hidden file on some computers.
 2. Rename `config.example.php` to `config.php`, and set `folder` and `url`.
 3. In `editor/gewrit.config.json`, add `packages/media.js`.
 4. Protect the Gewrit folder with a login, as [the storage server](../storage-php/README.md#login) describes. Without a login the server refuses every request. Check it there too, with `editor/media/` in place of `editor/api/`.

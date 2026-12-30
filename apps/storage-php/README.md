@@ -6,8 +6,8 @@ Keeps Gewrit's documents as text files on a server. It is two PHP files and need
 
 ## Install
 
-1. Run `npm run build` in the repository, and copy `apps/editor/dist/` to your site, for example as `editor/`.
-2. Copy `index.php`, `.htaccess` and `config.example.php` into `editor/api/`.
+1. Download `gewrit-<version>.zip` from the [latest release](https://github.com/leekelleher/gewrit/releases/latest), unzip it, and copy its `gewrit/` folder to your site, for example as `editor/`.
+2. Copy the files of its `storage-php/` folder into `editor/api/`. `.htaccess` is a hidden file on some computers.
 3. Rename `config.example.php` to `config.php`, and set your collections.
 4. In `editor/gewrit.config.json`, replace `packages/storage-local.js` with `packages/storage-http.js`.
 5. Set up the login, below.
@@ -82,8 +82,6 @@ PHP's own server needs no login. It answers only to `localhost`, `127.0.0.1` and
 ```sh
 php -S 127.0.0.1:8787 -t path/to/editor
 ```
-
-`npm run build` empties `apps/editor/dist/`, so serve a copy of it.
 
 ## A URL other than `api/`
 
