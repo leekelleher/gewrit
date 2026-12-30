@@ -29,7 +29,7 @@ To assess, in no order.
 - **Markdown preview.** It can use a panel ([ADR 128](adr/0128-panels-return.md)).
 - **SQL store for the PHP server.** SQLite or MySQL/MariaDB, behind a store interface.
 - **Copies.** After a save or delete on the main storage provider, the document manager repeats it on the others, one way. A failed copy shows a message and does not block.
-- **Login in the app.** If the plain prompt of HTTP Basic is not enough.
+- **Login in the app.** A sign-in page and a log out, for server storage. Today the web server asks for the password with HTTP Basic ([ADR 124](adr/0124-the-web-server-does-the-login.md)), which has no log out.
 - **Repeated groups of fields** in a content type.
 - **Media property editor,** for the image of a content type.
 - **Separate repositories for the PHP apps.**

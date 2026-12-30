@@ -2,34 +2,68 @@
 
 A minimalist, local-first place to write. Everything else is an extension.
 
-The core is an empty workspace, a command palette and an extension system. Plain text, Markdown, text tools, documents and storage are all extensions.
+<picture>
+	<source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+	<img src="docs/images/screenshot-light.png" alt="Gewrit with a document open, and the command palette over it">
+</picture>
 
-> **Status: early.** Gewrit works, but the architecture is not yet stable, and the API can change before 1.0. See the [roadmap](docs/roadmap.md) and the [changelog](CHANGELOG.md).
+**[Try the demo](https://leekelleher.github.io/gewrit/)**. Your text stays in your browser.
 
-## Ideas
+## What it is
 
-- **A static client.** HTML, CSS and JavaScript only. A server is optional and can be written in any language: a back end is a package that registers a `storageProvider`. The built-in one keeps documents in the browser, and another keeps them on a server with [a small HTTP API](packages/storage-http/README.md), such as [the PHP one](apps/storage-php/README.md). Images can go to [a media server](apps/media-php/README.md), with the [`media`](packages/media/README.md) package.
-- **Everything else is an extension.** Extensions are described by manifests (commands, toolbar items, keybindings, icons, modals, panels, localization). Packages are listed in a static `gewrit.config.json`, and can be hosted anywhere. See [Writing an extension package](docs/extending.md).
-- **Minimal UI.** A full-window editor with a small toolbar at the top right, and a command palette, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
+- **Minimalist.** A full-window editor, a small toolbar and a command palette, in the style of [Scratchpad](https://github.com/sesh/scratchpad).
+- **Local-first.** Documents stay in your browser, with no account and no server. Gewrit does not yet work offline: that is on the [roadmap](docs/roadmap.md).
+- **For writing.** Plain text and Markdown, with forms for documents that have fields, such as a blog post.
 
-The editor is in `apps/editor`, the core and the built-in extensions are npm workspaces in `packages/`, and `examples/` holds example extensions. Design decisions are in [`docs/adr/`](docs/adr/).
+![Writing a list, opening a document, filling in a movie review and turning on dark mode](docs/images/tour.webp)
+
+## Install
+
+Gewrit is HTML, CSS and JavaScript only, so any web server can host it. You do not need to build it.
+
+1. Download `gewrit-<version>.zip` from the [latest release](https://github.com/leekelleher/gewrit/releases/latest) and unzip it.
+2. Copy its `gewrit/` folder to your site.
+3. Open that URL.
+
+The [user guide](docs/using.md) covers shortcuts, documents, content types and your data.
+
+## Everything else is an extension
+
+The core is an empty workspace, a command palette and an extension system. Plain text, Markdown, documents, forms, dark mode and storage are all extensions, listed in a static `gewrit.config.json`. You can remove them, or add your own from any URL, without a build step. See [Writing an extension package](docs/extending.md).
+
+## Optional servers
+
+A server is optional, and can be written in any language. Two small PHP servers come with Gewrit:
+
+- [Storage server](apps/storage-php/README.md): keeps documents as text files on your server ([its HTTP API](packages/storage-http/README.md)).
+- [Media server](apps/media-php/README.md): keeps images, with the [`media`](packages/media/README.md) package.
+
+Gewrit has [no built-in authentication](docs/using.md#login): your web server does the login.
+
+## Status
+
+A public preview. Gewrit works, but the architecture is not yet stable, and the API can change before 1.0. See the [roadmap](docs/roadmap.md) and the [changelog](CHANGELOG.md). [Issues are welcome](CONTRIBUTING.md), and security problems go [in private](SECURITY.md).
+
+## Inspiration
+
+Gewrit began with two small tools that I admire: [Minimalist Web Notepad](https://github.com/pereorga/minimalist-web-notepad) and [Scratchpad](https://github.com/sesh/scratchpad).
+
+The extension system owes its ideas to the backoffice of [Umbraco CMS](https://github.com/umbraco/Umbraco-CMS): a registry, manifests and conditions. The code is Gewrit's own.
+
+I work at Umbraco, and Gewrit is a personal project, made in my own time. The two do different jobs. Gewrit is a place to write text. For a website with content, editors and workflows, use Umbraco.
 
 ## Development
 
-Requires Node 26 (see `.nvmrc`). The end-to-end tests also need PHP 8.6 on the path.
+The editor is in `apps/editor`, the core and the built-in extensions are npm workspaces in `packages/`, and `examples/` holds example extensions. Design decisions are in [`docs/adr/`](docs/adr/).
+
+Requires Node 26 (see `.nvmrc`).
 
 ```sh
 npm install
-npx playwright install chromium   # once, for the tests
-
-npm run dev          # Vite
-npm test             # unit tests (Vitest browser mode)
-npm run test:coverage # the same, with the 100% coverage gate on packages/*/src
-npm run test:e2e     # end-to-end tests against the built app
-npm run lint
-npm run typecheck
-npm run build
+npm run dev
 ```
+
+The other scripts are in [`package.json`](package.json).
 
 ## Licence
 

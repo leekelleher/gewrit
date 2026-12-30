@@ -2,6 +2,14 @@
 
 A package is an ES module. It exports a `name` and a list of manifests. Nothing runs when it loads: code runs when an extension is used, or in an `entryPoint` ([ADR 60](adr/0060-entry-point.md)).
 
+## Your first extension
+
+No build step is needed.
+
+1. In your Gewrit folder, save the code below as `basic/index.js`.
+2. Add `"basic/index.js"` to `packages` in `gewrit.config.json`.
+3. Reload. A "Say hello" button is in the toolbar, the palette (Ctrl+Shift+P) lists the command as "Greet", and Ctrl+Shift+H runs it.
+
 ```js
 // basic/index.js
 import { peek } from '@gewrit/core';
