@@ -5,7 +5,7 @@ import * as commands from './commands.ts';
 export const name = 'Text transform';
 
 interface Tool {
-	/** The end of the aliases: `Gw.Command.Utilities.<alias>`. */
+	/** The end of the aliases: `Gw.Command.TextTransform.<alias>`. */
 	alias: string;
 	title: string;
 	/** The term for the label of the command, and the export of `commands.ts` to run. */
