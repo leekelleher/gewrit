@@ -12,6 +12,7 @@ Gewrit: "A minimalist, local-first place to write. Everything else is an extensi
 - `npm run test:coverage`: the same tests, with a 100% coverage gate on `packages/*/src` (not `test-utils`, the manifest-only `extension.ts` files or the core barrels). The report goes to `coverage/`. Keep new code fully covered.
 - `npm test`: Vitest. It runs `packages/*/src/**/*.test.ts` in Chromium.
 - `npm run test:e2e`: Playwright, against the built app. A spec that needs documents calls `seedDocuments(page)` (`apps/editor/tests/e2e/seed.ts`). Its output goes to `apps/editor/tests/results/`. It needs `php` (8.6) on the path, for the specs of `apps/storage-php` and `apps/media-php`.
+- `npm run screenshots`: the pictures of the README (`docs/images/`), made from the demo build. The animation needs `ffmpeg`: on the path, or named by `FFMPEG`.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`. All scripts run from the root.
 
 ## Structure

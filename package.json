@@ -20,6 +20,7 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test --config apps/editor/playwright.config.ts",
+		"screenshots": "playwright test --config apps/editor/tests/screenshots/playwright.config.ts",
 		"test:coverage": "vitest run --coverage"
 	},
 	"devDependencies": {
