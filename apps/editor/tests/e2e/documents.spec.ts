@@ -16,6 +16,14 @@ const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
 /** Open a document from the palette. */
 const open = openDocument;
 
+// The condition of Save comes with the package: after a new deployment, or offline, its file could not load any more.
+test('Mod+S needs no download of its condition', async ({ page }) => {
+	await page.route(/open\.condition/, (route) => route.abort());
+	await page.keyboard.type('Hello');
+	await page.keyboard.press('ControlOrMeta+S');
+	await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 test('lists the documents, filters them, opens one, and names it in the page title', async ({ page }) => {
 	const options = page.getByRole('option');
 	await page.keyboard.press('ControlOrMeta+O');

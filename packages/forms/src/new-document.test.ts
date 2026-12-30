@@ -56,6 +56,14 @@ const input = (label: string) =>
 	});
 
 describe('the commands for new documents', () => {
+	it('need something that shows the document', async () => {
+		const available = app.commands.isAvailable(COMMAND, main());
+		const stop = available.subscribe(() => {});
+		await vi.waitFor(() => expect(available.get()).toBe(true));
+		expect(app.registry.get(COMMAND)).toMatchObject({ conditions: [{ alias: 'Gw.Condition.Document.Open' }] });
+		stop();
+	});
+
 	it('starts a document of the content type with its defaults, clean, in the first field', async () => {
 		expect(
 			app.registry

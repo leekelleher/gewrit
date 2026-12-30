@@ -131,7 +131,7 @@ For a command that works on the focused text input, use `textInputCommand(run)`,
 export default textInputCommand((input) => input.replaceSelection('Hello'));
 ```
 
-Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, not available or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
+Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, not available or fails gives `false`. An unknown one and a failure are logged. It never throws ([ADR 37](adr/0037-commands.md)).
 
 ### Groups
 
@@ -205,7 +205,7 @@ Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFo
 }
 ```
 
-Core has three conditions. `Gw.Condition.TextInputAvailable` is true while there is a text input: use it for commands. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input and it is in edit mode: use it for keybindings. The `documents` package adds `Gw.Condition.Document.Open`, true while something shows the document. `Gw.Condition.Setting` is true while the setting `key` has the `value`. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
+Core has three conditions. `Gw.Condition.TextInputAvailable` is true while there is a text input: use it for commands. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input and it is in edit mode: use it for keybindings. `Gw.Condition.Setting` is true while the setting `key` has the `value`. The `documents` package adds `Gw.Condition.Document.Open`, true while something shows the document. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
 
 ```js
 {

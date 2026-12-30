@@ -140,6 +140,18 @@ describe('observeConditions', () => {
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('"Test.Broken"'), expect.any(Error));
 	});
 
+	it('takes any other value of a condition as true or false, so that it always answers', async () => {
+		const registry = new GwExtensionRegistry();
+		for (const [alias, value, expected] of [
+			['Test.Undefined', undefined, false],
+			['Test.Null', null, false],
+			['Test.Object', {}, true],
+		] as const) {
+			condition(registry, alias, () => new State(value as unknown as boolean));
+			expect(await evaluateConditions(registry, [{ alias }], ctx), alias).toBe(expected);
+		}
+	});
+
 	it('ignores the failure of a module that was replaced while it loaded', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const registry = new GwExtensionRegistry();

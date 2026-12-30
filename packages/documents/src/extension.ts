@@ -1,5 +1,6 @@
 import type { GwAnyManifest, GwCommandManifest, GwPaletteSourceManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
+import open from './open.condition.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 
 /** Open, create and save documents, through the storage provider of the app. The command palette lists them. */
@@ -81,7 +82,8 @@ export const extensions: GwAnyManifest[] = [
 		type: 'condition',
 		alias: OPEN_CONDITION,
 		name: 'Document open',
-		api: () => import('./open.condition.ts'),
+		// Imported with the package: Mod+S must not depend on a later download.
+		api: async () => ({ default: open }),
 	},
 	{
 		type: 'condition',

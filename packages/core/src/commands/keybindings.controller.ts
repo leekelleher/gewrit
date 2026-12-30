@@ -188,7 +188,7 @@ export class GwKeybindingsController implements ReactiveController, GwKeybinding
 
 		const single = this.#bindings.find(({ steps }) => steps.length === 1 && matchesKey(event, steps[0]!));
 		if (!single) return;
-		// Stop the browser's own shortcut. A disabled command is skipped by `execute()`.
+		// Stop the browser's own shortcut. A command that is not available is skipped by `execute()`.
 		event.preventDefault();
 		void this.#commands.execute(single.command, host);
 	};

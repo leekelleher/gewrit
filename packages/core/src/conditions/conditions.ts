@@ -42,7 +42,7 @@ function observeCondition(
 			void next
 				.api()
 				.then(({ default: factory }) => {
-					if (id === generation) stopInner = factory({ ...ctx, config }).subscribe((value) => state.set(value));
+					if (id === generation) stopInner = factory({ ...ctx, config }).subscribe((value) => state.set(!!value));
 				})
 				.catch((error: unknown) => {
 					if (id === generation) state.set(false);
