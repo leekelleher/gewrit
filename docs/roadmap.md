@@ -8,7 +8,9 @@ What is done is in the [changelog](../CHANGELOG.md), and decisions are recorded 
 
 Work in progress.
 
-Nothing is planned yet.
+- **Fewer concepts.** `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
+- **Naming of `headerItem` and `toolbarItem`.** Should they be `headerApps`, as in Umbraco?
+- **Grouping of extensions,** for `headerItem`, `footerItem`, `toolbarItem` and `command`. For commands it keeps similar ones together, such as Markdown formatting.
 
 ## Next
 
@@ -20,7 +22,6 @@ Nothing is planned yet.
 
 To assess, in no order.
 
-- **Fewer concepts.** `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
 - **The size of the documentation.**
 - **Settings screen.** It renders the `setting` manifests.
 - **Screen reader pass.** Check the `gw-command-palette` element and the footer by hand with NVDA or Narrator. The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).
@@ -35,8 +36,6 @@ To assess, in no order.
 - **Form for the blog posts of leekelleher.com.** Its `pagenode.php` does not read real YAML: it keeps quotes, reads tags only as `a, b`, and 16 posts are not valid YAML.
 - **Media property editor,** for the image of a content type. It would come with the form for the blog posts.
 - **Separate repositories for the PHP apps.**
-- **Naming of `headerItem` and `toolbarItem`.** Should they be `headerApps`, as in Umbraco?
-- **Grouping of extensions,** for `headerItem`, `footerItem`, `toolbarItem` and `command`. For commands it keeps similar ones together, such as Markdown formatting.
 - **Debug mode.** A toggle that shows the extension slots, to demonstrate where each extension type sits in the layout of the app and workspace.
 - **Kitchen sink example.** It shows the extension points (modal, panel, command palette and so on) and would be the GitHub Pages demo.
 - **Browser data per install.** Two Gewrit folders on one origin share the drafts, the recent documents, the settings and the documents of `storage-local`: put the folder in their names. It needs a choice about the data that is there now.
