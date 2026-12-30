@@ -12,7 +12,7 @@ import { GW_COMMANDS_CONTEXT, GwCommandsManager } from './commands.ts';
 class GwTestButton extends LitElement {
 	readonly command = new GwCommandController(this);
 	protected override render() {
-		return html`${this.command.label ?? ''}|${this.command.icon ?? ''}|${this.command.shortcut}|${this.command.enabled}`;
+		return html`${this.command.label ?? ''}|${this.command.icon ?? ''}|${this.command.shortcut}|${this.command.available}`;
 	}
 }
 const tag = uniqueTag();
@@ -87,24 +87,6 @@ describe('GwCommandController', () => {
 		expect((await mountButton()).command.shortcut).toBe('');
 	});
 
-	it('is enabled until the command says it is not, and follows it', async () => {
-		const enabled = new State(false);
-		command({ execute: () => {}, isEnabled: () => enabled });
-		const button = await mountButton('Cmd');
-		expect(button.command.enabled).toBe(false);
-		enabled.set(true);
-		await button.updateComplete;
-		expect(button.command.enabled).toBe(true);
-		expect(text(button)).toMatch(/true$/);
-	});
-
-	it('is not enabled without a command, or for an unknown one', async () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-		expect((await mountButton()).command.enabled).toBe(false);
-		expect((await mountButton('Missing')).command.enabled).toBe(false);
-		error.mockRestore();
-	});
-
 	it('follows another command when it is set again, and ignores the same one', async () => {
 		command({ execute: () => {} }, { label: 'First' });
 		registry.register({
@@ -145,9 +127,10 @@ describe('GwCommandController', () => {
 });
 
 describe('GwCommandController, availability', () => {
-	it('is available without a command, and without conditions', async () => {
+	it('is available for a command without conditions, and not without a command or for an unknown one', async () => {
 		command({ execute: () => {} });
-		expect((await mountButton(undefined)).command.available).toBe(true);
+		expect((await mountButton(undefined)).command.available).toBe(false);
+		expect((await mountButton('Missing')).command.available).toBe(false);
 		expect((await mountButton('Cmd')).command.available).toBe(true);
 	});
 

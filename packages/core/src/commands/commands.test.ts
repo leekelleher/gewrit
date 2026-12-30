@@ -86,13 +86,6 @@ describe('GwCommandsManager', () => {
 			expect(done).toBe(true);
 		});
 
-		it('skips a disabled command', async () => {
-			const execute = vi.fn();
-			registry.register(command('Cmd', async () => ({ default: { execute, isEnabled: () => new State(false) } })));
-			expect(await commands.execute('Cmd', host)).toBe(false);
-			expect(execute).not.toHaveBeenCalled();
-		});
-
 		it('logs an unknown command, or one that is not a command', async () => {
 			registry.register({ type: 'toolbarItem', alias: 'Item', name: 'Item' });
 			expect(await commands.execute('Missing', host)).toBe(false);
@@ -127,116 +120,53 @@ describe('GwCommandsManager', () => {
 		});
 	});
 
-	describe('isEnabled', () => {
+	describe('isAvailable', () => {
 		const flush = () => new Promise((resolve) => setTimeout(resolve));
 
-		it('is enabled when the command has no isEnabled', async () => {
+		it('is true for a command without conditions', () => {
 			registry.register(command('Cmd', async () => ({ default: { execute: () => {} } })));
-			const seen: boolean[] = [];
-			const stop = commands.isEnabled('Cmd', host).subscribe((value) => seen.push(value));
-			await flush();
-			stop();
-			expect(seen).toEqual([true]);
+			expect(commands.isAvailable('Cmd', host).get()).toBe(true);
 		});
 
-		it('follows the isEnabled of the command', async () => {
-			const enabled = new State(false);
-			registry.register(command('Cmd', async () => ({ default: { execute: () => {}, isEnabled: () => enabled } })));
-			const source = commands.isEnabled('Cmd', host);
+		it('is false for an unknown command, and turns true when the command registers', () => {
+			const source = commands.isAvailable('Cmd', host);
 			const seen: boolean[] = [];
 			const stop = source.subscribe((value) => seen.push(value));
-			expect(source.get()).toBe(true);
-			await flush();
-			expect(source.get()).toBe(false);
-			enabled.set(true);
-			stop();
-			enabled.set(false);
-			expect(seen).toEqual([true, false, true]);
-		});
-
-		it('can skip the first value', async () => {
 			registry.register(command('Cmd', async () => ({ default: { execute: () => {} } })));
-			const observer = vi.fn();
-			const stop = commands.isEnabled('Cmd', host).subscribe(observer, { immediate: false });
-			await flush();
+			registry.unregister('Cmd');
 			stop();
-			expect(observer).not.toHaveBeenCalled();
+			expect(seen).toEqual([false, true, false]);
 		});
 
-		it('is disabled for an unknown command', async () => {
-			const source = commands.isEnabled('Missing', host);
-			const stop = source.subscribe(() => {});
-			await flush();
-			stop();
-			expect(source.get()).toBe(false);
-		});
-
-		it('does nothing when the subscriber leaves before the API loads', async () => {
-			const isEnabled = vi.fn(() => new State(false));
-			registry.register(command('Cmd', async () => ({ default: { execute: () => {}, isEnabled } })));
-			const source = commands.isEnabled('Cmd', host);
-			source.subscribe(() => {})();
-			await flush();
-			expect(isEnabled).not.toHaveBeenCalled();
-			expect(source.get()).toBe(true);
-		});
-
-		it('is disabled, and logs, when isEnabled throws', async () => {
-			registry.register(
-				command('Cmd', async () => ({
-					default: {
-						execute: () => {},
-						isEnabled: () => {
-							throw new Error('boom');
-						},
-					},
-				})),
-			);
-			const source = commands.isEnabled('Cmd', host);
-			const stop = source.subscribe(() => {});
-			await flush();
-			stop();
-			expect(source.get()).toBe(false);
-			expect(error).toHaveBeenCalledWith(expect.stringContaining('enabled'), expect.any(Error));
-		});
-	});
-});
-
-describe('the conditions of a command', () => {
-	const gate = new State(false);
-
-	beforeEach(() => {
-		gate.set(false);
-		registry.registerMany([
-			{ type: 'condition', alias: 'Test.Gate', name: 'Gate', api: async () => ({ default: () => gate }) },
-			{
-				...command('Gated', async () => ({ default: { execute: ran } })),
+		it('follows the conditions, also of a command that registers late', async () => {
+			const gate = new State(false);
+			registry.register({
+				type: 'condition',
+				alias: 'Test.Gate',
+				name: 'Gate',
+				api: async () => ({ default: () => gate }),
+			});
+			const source = commands.isAvailable('Cmd', host);
+			const seen: boolean[] = [];
+			const stop = source.subscribe((value) => seen.push(value));
+			registry.register({
+				...command('Cmd', async () => ({ default: { execute: () => {} } })),
 				conditions: [{ alias: 'Test.Gate' }],
-			},
-			command('Free', async () => ({ default: { execute: ran } })),
-		]);
-	});
+			});
+			await flush();
+			gate.set(true);
+			stop();
+			gate.set(false);
+			expect(seen).toEqual([false, true]);
+		});
 
-	const ran = vi.fn();
-	beforeEach(() => ran.mockClear());
-
-	it('does not run the command while they are false, and runs it when they are true', async () => {
-		expect(await commands.execute('Gated', host)).toBe(false);
-		expect(ran).not.toHaveBeenCalled();
-		gate.set(true);
-		expect(await commands.execute('Gated', host)).toBe(true);
-		expect(ran).toHaveBeenCalledOnce();
-	});
-
-	it('makes a command without conditions available, and follows the conditions of another', async () => {
-		expect(commands.isAvailable('Free', host).get()).toBe(true);
-		expect(commands.isAvailable('Missing', host).get()).toBe(true);
-		const available = commands.isAvailable('Gated', host);
-		const seen: boolean[] = [];
-		const stop = available.subscribe((value) => seen.push(value));
-		await vi.waitFor(() => expect(seen).toEqual([false]));
-		gate.set(true);
-		expect(seen).toEqual([false, true]);
-		stop();
+		it('does not load the module of the command', async () => {
+			const api = vi.fn(async () => ({ default: { execute: () => {} } }));
+			registry.register(command('Cmd', api));
+			const stop = commands.isAvailable('Cmd', host).subscribe(() => {});
+			await flush();
+			stop();
+			expect(api).not.toHaveBeenCalled();
+		});
 	});
 });

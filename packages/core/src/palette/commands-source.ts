@@ -10,15 +10,13 @@ import { readRecent, remember } from './recent.ts';
 /**
  * Every command, with its label, its icon and its shortcut. The ones that were chosen last come first, newest first,
  * under "Recently used", and the others under "Other commands" ("All commands" when none was chosen). They keep the
- * order of the manifests: highest weight first, so a package can keep its commands together. A command that cannot
- * run now is not enabled. A command whose conditions are false is not listed. Neither is the command that opens the
- * palette.
+ * order of the manifests: highest weight first, so a package can keep its commands together. A command whose conditions
+ * are false is not listed. Neither is the command that opens the palette.
  */
 const source: GwPaletteSourceApi = {
 	async rows(ctx) {
-		const { host, consume } = ctx;
+		const { consume } = ctx;
 		const registry = consume(GW_EXTENSION_REGISTRY_CONTEXT);
-		const commands = consume(GW_COMMANDS_CONTEXT);
 		const bindings = registry.byType('keybinding').get();
 		// The command that opens the palette is not listed: the palette is open already. Its keys still close it.
 		const all = registry
@@ -40,7 +38,6 @@ const source: GwPaletteSourceApi = {
 							? '#gw_palette_all'
 							: '#gw_palette_other',
 					translate: true,
-					enabled: commands.isEnabled(alias, host),
 					run: async (ctx) => {
 						if (await ctx.consume(GW_COMMANDS_CONTEXT).execute(alias, ctx.host)) remember(alias);
 					},

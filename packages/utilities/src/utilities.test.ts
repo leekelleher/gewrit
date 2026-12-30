@@ -151,12 +151,12 @@ describe('the commands that change text', () => {
 });
 
 describe('the commands', () => {
-	it('are enabled while there is an editor, and not before', async () => {
+	it('are available while there is an editor, and not before', async () => {
 		const states: boolean[] = [];
 		const stop = app.commands
-			.isEnabled('Gw.Command.Utilities.InsertUuid', editor.element)
+			.isAvailable('Gw.Command.Utilities.InsertUuid', editor.element)
 			.subscribe((enabled) => states.push(enabled));
-		// The command loads lazily.
+		// The condition answers a moment later.
 		await vi.waitFor(() => expect(states.at(-1)).toBe(true));
 		app.textInput.current.set(undefined);
 		await vi.waitFor(() => expect(states.at(-1)).toBe(false));

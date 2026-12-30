@@ -5,6 +5,8 @@ import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
 /** Open, create and save documents, through the storage provider of the app. The command palette lists them. */
 export const name = 'Documents';
 
+/** True while something shows the document. */
+const OPEN_CONDITION = 'Gw.Condition.Document.Open';
 /** True while the document that is open is a saved one. */
 const SAVED_CONDITION = 'Gw.Condition.Document.Saved';
 /** True while the text has changes that are not saved. */
@@ -60,13 +62,25 @@ export const extensions: GwAnyManifest[] = [
 		name: 'Documents',
 		api: () => import('./document-context.ts'),
 	},
-	command('New', 'New document', 'newDocument', '#doc_new', 'plus'),
-	command('Save', 'Save document', 'save', '#doc_save', 'save'),
+	command('New', 'New document', 'newDocument', '#doc_new', 'plus', [{ alias: OPEN_CONDITION }]),
+	command('Save', 'Save document', 'save', '#doc_save', 'save', [{ alias: OPEN_CONDITION }]),
 	command('Open', 'Open document', 'openDocument', '#doc_open', 'search'),
 	// Only while a saved document is open: there is nothing to delete in a new one.
-	command('Delete', 'Delete document', 'deleteDocument', '#doc_delete', 'trash', [{ alias: SAVED_CONDITION }]),
+	command('Delete', 'Delete document', 'deleteDocument', '#doc_delete', 'trash', [
+		{ alias: OPEN_CONDITION },
+		{ alias: SAVED_CONDITION },
+	]),
 	// Only while there is something to discard.
-	command('Discard', 'Discard changes', 'discard', '#doc_discard_changes', 'undo', [{ alias: DIRTY_CONDITION }]),
+	command('Discard', 'Discard changes', 'discard', '#doc_discard_changes', 'undo', [
+		{ alias: OPEN_CONDITION },
+		{ alias: DIRTY_CONDITION },
+	]),
+	{
+		type: 'condition',
+		alias: OPEN_CONDITION,
+		name: 'Document open',
+		api: () => import('./open.condition.ts'),
+	},
 	{
 		type: 'condition',
 		alias: DIRTY_CONDITION,

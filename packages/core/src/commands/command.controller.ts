@@ -9,16 +9,15 @@ import type { GwCommandDescription } from './describe-command.ts';
 import type { GwCommandsManager } from './commands.ts';
 
 /**
- * What a button that runs a command needs: whether the command can run, its label and icon, its shortcut, and a way to
+ * What a button that runs a command needs: whether the command is available, its label and icon, its shortcut, and a way to
  * run it. Set `command` to an alias. The controller asks the host to re-render when any of it changes.
  * It reaches the commands and the registry through the contexts of the host, so the host must sit inside the app.
  *
  *     readonly #command = new GwCommandController(this);
- *     render() { return html`<button ?disabled=${!this.#command.enabled} @click=${() => this.#command.run()}>…`; }
+ *     render() { return html`<button ?hidden=${!this.#command.available} @click=${() => this.#command.run()}>…`; }
  */
 export class GwCommandController {
 	readonly #host: ReactiveControllerHost & HTMLElement;
-	readonly #enabled: GwObserveController<boolean>;
 	readonly #available: GwObserveController<boolean>;
 	readonly #commandManifests: GwObserveController<readonly GwCommandManifest[]>;
 	readonly #keybindings: GwObserveController<readonly GwKeybindingManifest[]>;
@@ -27,7 +26,6 @@ export class GwCommandController {
 
 	constructor(host: ReactiveControllerHost & HTMLElement) {
 		this.#host = host;
-		this.#enabled = new GwObserveController<boolean>(host);
 		this.#available = new GwObserveController<boolean>(host);
 		this.#commandManifests = new GwObserveController<readonly GwCommandManifest[]>(host);
 		this.#keybindings = new GwObserveController<readonly GwKeybindingManifest[]>(host);
@@ -59,14 +57,9 @@ export class GwCommandController {
 		this.#follow();
 	}
 
-	/** Can the command run? False without a command, and for an unknown one. It is true until the command has loaded. */
-	get enabled(): boolean {
-		return !!this.#command && this.#enabled.value !== false;
-	}
-
-	/** Are the conditions of the command true? A button for a command that is not available is not shown. */
+	/** Is the command registered, with true conditions? A button for a command that is not available is not shown. */
 	get available(): boolean {
-		return this.#available.value !== false;
+		return this.#available.value === true;
 	}
 
 	/** The label of the command: text, or a term key (`#key`). `undefined` for an unknown command. */
@@ -99,9 +92,6 @@ export class GwCommandController {
 	#follow(): void {
 		this.#available.observe(
 			this.#commands && this.#command ? this.#commands.isAvailable(this.#command, this.#host) : undefined,
-		);
-		this.#enabled.observe(
-			this.#commands && this.#command ? this.#commands.isEnabled(this.#command, this.#host) : undefined,
 		);
 	}
 }

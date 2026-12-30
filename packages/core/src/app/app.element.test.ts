@@ -522,7 +522,7 @@ describe('gw-app, the contexts of a command', () => {
 
 	const LOCAL = createGwContext<string>('Test.Local');
 
-	it('are those around the element that invoked it, also for whether it is enabled', async () => {
+	it('are those around the element that invoked it, also for its conditions', async () => {
 		const app = await mount(new GwAppElement());
 		await app.startContexts();
 		const local = provider([LOCAL, 'near']);
@@ -531,12 +531,18 @@ describe('gw-app, the contexts of a command', () => {
 		appHost(app).append(local);
 		const seen: unknown[] = [];
 		app.registry.register({
+			type: 'condition',
+			alias: 'Test.Near',
+			name: 'Near',
+			api: async () => ({ default: ({ consume }) => new State(consume(LOCAL) === 'near') }),
+		});
+		app.registry.register({
 			type: 'command',
 			alias: 'Cmd',
 			name: 'Cmd',
+			conditions: [{ alias: 'Test.Near' }],
 			api: async () => ({
 				default: {
-					isEnabled: ({ consume }) => new State(consume(LOCAL) === 'near'),
 					execute: ({ consume }) => {
 						seen.push(consume(LOCAL));
 					},

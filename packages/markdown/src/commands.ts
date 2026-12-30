@@ -3,7 +3,7 @@ import type { GwCommandApi, GwTextInputSelection } from '@gewrit/core';
 import { indentLine, insertTab, newLine, toggleWrap, unindentLine } from './transforms.ts';
 import type { TextEdit } from './transforms.ts';
 
-/** A command that edits the text of the active editor. It is enabled while there is an editor. */
+/** A command that edits the text of the active editor. It runs only while there is an editor. */
 function textCommand(transform: (text: string, selection: GwTextInputSelection) => TextEdit | undefined): GwCommandApi {
 	return textInputCommand((editor) => {
 		const edit = transform(editor.getText(), editor.getSelection());

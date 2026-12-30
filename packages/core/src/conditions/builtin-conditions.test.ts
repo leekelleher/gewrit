@@ -6,6 +6,7 @@ import { GwSettingsManager } from '../settings/settings.ts';
 import { State } from '../state/state.ts';
 import editorFocused from './text-input-focused.condition.ts';
 import settingCondition from './setting.condition.ts';
+import textInputAvailable from './text-input-available.condition.ts';
 
 function context(provided: unknown, config: Record<string, unknown> = {}): GwConditionArgs {
 	return {
@@ -14,6 +15,18 @@ function context(provided: unknown, config: Record<string, unknown> = {}): GwCon
 		config: { alias: 'Test', ...config },
 	};
 }
+
+describe('Gw.Condition.TextInputAvailable', () => {
+	it('is true while there is a text input', () => {
+		const holder = { current: new State<GwTextInputApi | undefined>(undefined) };
+		const seen: boolean[] = [];
+		const stop = textInputAvailable(context(holder)).subscribe((value) => seen.push(value));
+		holder.current.set({} as GwTextInputApi);
+		holder.current.set(undefined);
+		stop();
+		expect(seen).toEqual([false, true, false]);
+	});
+});
 
 describe('Gw.Condition.TextInputFocused', () => {
 	let holder: GwTextInputContext;

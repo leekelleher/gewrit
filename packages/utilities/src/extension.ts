@@ -75,6 +75,7 @@ const command = ({ alias, title, term, command, icon }: Tool): GwCommandManifest
 	type: 'command',
 	alias: `Gw.Command.Utilities.${alias}`,
 	name: title,
+	conditions: [{ alias: 'Gw.Condition.TextInputAvailable' }],
 	meta: { label: term, icon },
 	api: async () => ({ default: commands[command] }),
 });

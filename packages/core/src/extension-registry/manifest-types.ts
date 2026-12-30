@@ -20,8 +20,6 @@ export interface GwHostArgs {
 /** The module a `command` manifest loads. The module's default export is the API. */
 export interface GwCommandApi {
 	execute(ctx: GwHostArgs): void | Promise<void>;
-	/** Say when the command can run. Without it, the command is always enabled. */
-	isEnabled?(ctx: GwHostArgs): Observable<boolean>;
 }
 
 /**
@@ -126,8 +124,6 @@ export interface GwPaletteRow {
 	icon?: string;
 	/** The keys that do the same, as the user knows them: `Ctrl+K U`. */
 	shortcut?: string;
-	/** Say when the row can be chosen. Without it, the row is always enabled. */
-	enabled?: Observable<boolean>;
 	/** Do what the row says. It runs after the palette closed, with the host of the command that opened it. */
 	run(ctx: GwHostArgs): void | Promise<void>;
 }

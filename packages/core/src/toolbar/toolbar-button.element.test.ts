@@ -45,7 +45,6 @@ describe('GwToolbarButtonElement', () => {
 		expect(button.textContent?.trim()).toBe('Bold');
 		expect(button.title).toBe('Bold');
 		expect(button.getAttribute('aria-label')).toBe('Bold');
-		expect(button.disabled).toBe(false);
 	});
 
 	it('shows an icon instead of the label', async () => {
@@ -93,44 +92,22 @@ describe('GwToolbarButtonElement', () => {
 		expect(execute.mock.calls[0]![0].host).toBe(element);
 	});
 
-	it('is disabled while its command is not enabled', async () => {
-		const enabled = new State(false);
-		command({ execute: () => {}, isEnabled: () => enabled });
-		const element = await mountButton(item({ command: 'Cmd', label: 'Go' }));
-		expect(inner(element).disabled).toBe(true);
-		enabled.set(true);
-		await element.updateComplete;
-		expect(inner(element).disabled).toBe(false);
-	});
-
-	it('is disabled when it has no command, or when the command is unknown', async () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-		expect(inner(await mountButton(item({ label: 'Nothing' }))).disabled).toBe(true);
-		expect(inner(await mountButton(item({ command: 'Missing', label: 'Missing' }))).disabled).toBe(true);
-		error.mockRestore();
-	});
-
-	it('renders an empty, disabled button without a manifest, or without its meta', async () => {
-		expect(inner(await mountButton()).disabled).toBe(true);
+	it('shows no button without a command, for an unknown one, or without a manifest', async () => {
 		const bare = { type: 'toolbarItem', alias: 'Bare', name: 'Bare' } as GwToolbarItemManifest;
-		expect(inner(await mountButton(bare)).disabled).toBe(true);
-	});
-
-	it('does nothing when clicked without a command', async () => {
-		const element = await mountButton(item({ label: 'Nothing' }));
-		inner(element).removeAttribute('disabled');
-		expect(() => inner(element).click()).not.toThrow();
+		for (const manifest of [item({ label: 'Nothing' }), item({ command: 'Missing' }), bare, undefined]) {
+			expect((await mountButton(manifest)).renderRoot.querySelector('button')).toBeNull();
+		}
 	});
 
 	it('follows a new manifest', async () => {
 		command({ execute: () => {} });
 		const element = await mountButton(item({ label: 'Nothing' }));
-		expect(inner(element).disabled).toBe(true);
+		expect(element.renderRoot.querySelector('button')).toBeNull();
 		element.manifest = item({ command: 'Cmd', label: 'Go' });
 		await element.updateComplete;
 		await settle();
 		await element.updateComplete;
-		expect(inner(element).disabled).toBe(false);
+		expect(inner(element).textContent?.trim()).toBe('Go');
 	});
 });
 

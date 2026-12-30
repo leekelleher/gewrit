@@ -1,4 +1,4 @@
-import { confirm, isModalOpen, openModal, openPalette, peek, select } from '@gewrit/core';
+import { confirm, isModalOpen, openModal, openPalette, peek } from '@gewrit/core';
 import type { GwCommandApi, GwHostArgs } from '@gewrit/core';
 import { report, startNewDocument } from './actions.ts';
 import { DOCUMENT_CONFLICT_MODAL, DOCUMENT_SAVE_AS_MODAL } from './tokens.ts';
@@ -7,8 +7,8 @@ import { GW_DOCUMENT_CONTEXT, GwStorageError } from '@gewrit/documents';
 import type { GwDocumentManager } from '@gewrit/documents';
 
 /**
- * A command that works on the open document. It is enabled while something shows the document: an editor, or a view
- * without a focused input. `textInputCommand` would not do: it needs the input.
+ * A command that works on the open document, which something must show: an editor, or a view without a focused input.
+ * `textInputCommand` would not do: it needs the input. Its manifest has the condition `Gw.Condition.Document.Open`.
  */
 function documentCommand(run: (documents: GwDocumentManager, ctx: GwHostArgs) => void | Promise<void>): GwCommandApi {
 	return {
@@ -16,7 +16,6 @@ function documentCommand(run: (documents: GwDocumentManager, ctx: GwHostArgs) =>
 			const documents = ctx.consume(GW_DOCUMENT_CONTEXT);
 			return documents.view.get() ? run(documents, ctx) : undefined;
 		},
-		isEnabled: ({ consume }) => select(consume(GW_DOCUMENT_CONTEXT).view, (view) => view !== undefined),
 	};
 }
 

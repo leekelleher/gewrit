@@ -99,11 +99,6 @@ export class GwCommandPaletteElement extends LitElement {
 			border-color: var(--gw-border, currentColor);
 		}
 
-		li[aria-disabled='true'] {
-			opacity: 0.4;
-			cursor: default;
-		}
-
 		.label {
 			display: inline-flex;
 			align-items: center;
@@ -169,7 +164,6 @@ export class GwCommandPaletteElement extends LitElement {
 	readonly #sources = new GwObserveController<readonly GwPaletteSourceManifest[]>(this, undefined, () => this.#reset());
 	readonly #requested = new Set<string>();
 	#registry?: GwExtensionRegistry;
-	#stops: (() => void)[] = [];
 	#generation = 0;
 
 	constructor() {
@@ -194,7 +188,7 @@ export class GwCommandPaletteElement extends LitElement {
 
 	override disconnectedCallback(): void {
 		super.disconnectedCallback();
-		// No new rows: the rows that are on their way are for nobody, and the rows that were followed can go.
+		// No new rows: the rows that are on their way are for nobody.
 		this.#release();
 	}
 
@@ -208,12 +202,10 @@ export class GwCommandPaletteElement extends LitElement {
 		this.renderRoot.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
 	}
 
-	/** Let go of the rows: stop following them, and ignore the rows that are on their way. */
+	/** Let go of the rows, and ignore the rows that are on their way. */
 	#release(): void {
 		this.#generation++;
 		this.#requested.clear();
-		for (const stop of this.#stops) stop();
-		this.#stops = [];
 	}
 
 	/** The sources changed: ask for the rows again. */
@@ -250,13 +242,6 @@ export class GwCommandPaletteElement extends LitElement {
 		};
 		// The sources changed while the rows loaded: these rows are for the old sources.
 		if (generation !== this.#generation) return;
-		// A row can say it is not enabled now. Follow it, so the list shows when that changes.
-		for (const rows of loaded.groups) {
-			for (const row of rows) {
-				const stop = row.enabled?.subscribe(() => this.requestUpdate(), { immediate: false });
-				if (stop) this.#stops.push(stop);
-			}
-		}
 		this._loaded = new Map(this._loaded).set(mode, loaded);
 	}
 
@@ -297,17 +282,13 @@ export class GwCommandPaletteElement extends LitElement {
 		return loaded.groups.flat().filter((row) => matches([this.#text(row), row.detail ?? ''], filter));
 	}
 
-	readonly #isEnabled = (row: GwPaletteRow): boolean => row.enabled?.get() !== false;
-
-	/** The row that is active: the one the user moved to, as long as it can be chosen, or else the first that can. */
+	/** The row that is active: the one the user moved to, or else the first. */
 	#current(visible: readonly GwPaletteRow[]): GwPaletteRow | undefined {
-		return this._active && visible.includes(this._active) && this.#isEnabled(this._active)
-			? this._active
-			: visible.find(this.#isEnabled);
+		return this._active && visible.includes(this._active) ? this._active : visible[0];
 	}
 
 	#choose(row: GwPaletteRow): void {
-		if (this.#isEnabled(row)) this.modal?.close(row);
+		this.modal?.close(row);
 	}
 
 	#onInput(event: Event): void {
@@ -327,14 +308,13 @@ export class GwCommandPaletteElement extends LitElement {
 		}
 		if (!MOVING_KEYS.includes(event.key)) return;
 		event.preventDefault();
-		const choices = visible.filter(this.#isEnabled);
-		if (choices.length === 0) return;
-		const index = choices.indexOf(current!);
+		if (visible.length === 0) return;
+		const index = visible.indexOf(current!);
 		const direction = event.key.endsWith('Down') ? 1 : -1;
 		// The arrow keys go round the rows. A page goes up or down by the rows in view, and stops at the ends.
 		this._active = event.key.startsWith('Arrow')
-			? choices[(index + direction + choices.length) % choices.length]
-			: choices[Math.min(Math.max(index + direction * this.#pageSize(), 0), choices.length - 1)];
+			? visible[(index + direction + visible.length) % visible.length]
+			: visible[Math.min(Math.max(index + direction * this.#pageSize(), 0), visible.length - 1)];
 	}
 
 	/** How many rows are in view. */
@@ -390,12 +370,10 @@ export class GwCommandPaletteElement extends LitElement {
 							${heading ? html`<div class="heading" id="group-${section}">${heading}</div>` : nothing}
 							<ul role=${heading ? 'group' : 'presentation'} aria-labelledby=${heading ? `group-${section}` : nothing}>
 								${rows.map(({ row, index }) => {
-									const enabled = this.#isEnabled(row);
 									return html`<li
 										id="row-${index}"
 										role="option"
 										aria-selected=${row === current ? 'true' : 'false'}
-										aria-disabled=${enabled ? 'false' : 'true'}
 										@click=${() => this.#choose(row)}
 									>
 										<span class="label">

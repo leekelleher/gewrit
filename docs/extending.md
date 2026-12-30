@@ -107,10 +107,6 @@ export default {
 		const { current } = consume(GW_TEXT_INPUT_CONTEXT);
 		current.get()?.replaceSelection('Hello');
 	},
-	// Optional. Return an Observable<boolean>. Without it, the command is always enabled.
-	isEnabled({ consume }) {
-		return consume(GW_TEXT_INPUT_CONTEXT).current; // a State of the editor, or undefined
-	},
 };
 ```
 
@@ -126,19 +122,21 @@ export default {
 }
 ```
 
-For a command that works on the focused text input, use `textInputCommand(run)`. It is enabled while there is one, and `run(input, args)` gets it:
+To say when a command can run, give its manifest `conditions` (see Conditions). A command that cannot run is not listed.
+
+For a command that works on the focused text input, use `textInputCommand(run)`, with the condition `{ alias: 'Gw.Condition.TextInputAvailable' }`. `run(input, args)` gets the input:
 
 ```js
 export default textInputCommand((input) => input.replaceSelection('Hello'));
 ```
 
-Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, disabled or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
+Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, not available or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
 
 ### Toolbar items and icons
 
 The toolbar is for actions. What says who or where the user is goes in the header, and what reports state goes in the footer ([ADR 132](adr/0132-region-names-stay.md)).
 
-A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows the icon `meta.icon` (or the label as text), uses `meta.label` as the tooltip and the accessible name, and is disabled while its command is not enabled. Without a `label` or an `icon` of its own, it uses those of its command. A label that starts with `#` is a localization key (`label: '#my_label'`). Set `elementName` to use your own element. It gets the manifest as `.manifest`.
+A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows the icon `meta.icon` (or the label as text), uses `meta.label` as the tooltip and the accessible name, and is not shown while its command is not available. Without a `label` or an `icon` of its own, it uses those of its command. A label that starts with `#` is a localization key (`label: '#my_label'`). Set `elementName` to use your own element. It gets the manifest as `.manifest`.
 
 ### Header and footer items
 
@@ -167,9 +165,9 @@ export default {
 };
 ```
 
-A row has a `label` and may have a `group` (a heading that rows next to each other share, shown when the mode has two or more groups, [ADR 86](adr/0086-palette-groups.md), [94](adr/0094-palette-in-core.md)), a `detail`, an `icon`, a `shortcut` (text) and `enabled` (an `Observable<boolean>`; a row that is not enabled is dimmed and skipped). Set `translate: true` when the label comes from a manifest, so that a `#key` is a term. `run(ctx)` runs after the palette closed, with the host of the command that opened it, and then the focus goes to the editor. A source that rejects is logged, and the palette says that some results are missing.
+A row has a `label` and may have a `group` (a heading that rows next to each other share, shown when the mode has two or more groups, [ADR 86](adr/0086-palette-groups.md), [94](adr/0094-palette-in-core.md)), a `detail`, an `icon` and a `shortcut` (text). Set `translate: true` when the label comes from a manifest, so that a `#key` is a term. `run(ctx)` runs after the palette closed, with the host of the command that opened it, and then the focus goes to the editor. A source that rejects is logged, and the palette says that some results are missing.
 
-To build your own button that runs a command, use `GwCommandController` in an element. Set `command`, and read `enabled`, `label`, `icon` and `shortcut`. `run()` runs it ([ADR 82](adr/0082-command-controller.md)).
+To build your own button that runs a command, use `GwCommandController` in an element. Set `command`, and read `available`, `label`, `icon` and `shortcut`. `run()` runs it ([ADR 82](adr/0082-command-controller.md)).
 
 ### Keybindings
 
@@ -183,7 +181,7 @@ Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFo
 
 ### Conditions
 
-`conditions` is a list of `{ alias, ...config }`, and all of them must be true. Slot items (`toolbarItem`, `headerItem`, `footerItem`, `editorEngine`, `workspace`) are shown only while they are, a `keybinding` only matches while they are, a `command` is available only while they are (it is left out of the palette and the toolbar, and it does not run), a `paletteSource` gives no rows otherwise, and an `entryPoint` runs only while they are true. The other types cannot have `conditions`. `isEnabled()` is different: it dims a command that is still listed ([ADR 67](adr/0067-conditions.md), [96](adr/0096-conditions-on-more-types.md)).
+`conditions` is a list of `{ alias, ...config }`, and all of them must be true. Slot items (`toolbarItem`, `headerItem`, `footerItem`, `editorEngine`, `workspace`) are shown only while they are, a `keybinding` only matches while they are, a `command` is available only while they are (it is left out of the palette and the toolbar, and it does not run), a `paletteSource` gives no rows otherwise, and an `entryPoint` runs only while they are true. The other types cannot have `conditions` ([ADR 67](adr/0067-conditions.md), [96](adr/0096-conditions-on-more-types.md), [133](adr/0133-conditions-are-the-only-gate.md)).
 
 ```js
 {
@@ -195,7 +193,7 @@ Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFo
 }
 ```
 
-Core has two conditions. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input and it is in edit mode. `Gw.Condition.Setting` is true while the setting `key` has the `value`. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
+Core has three conditions. `Gw.Condition.TextInputAvailable` is true while there is a text input: use it for commands. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input and it is in edit mode: use it for keybindings. The `documents` package adds `Gw.Condition.Document.Open`, true while something shows the document. `Gw.Condition.Setting` is true while the setting `key` has the `value`. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
 
 ```js
 {

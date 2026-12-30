@@ -26,7 +26,7 @@ describe('observeConditions', () => {
 		const registry = new GwExtensionRegistry();
 		for (const conditions of [undefined, []]) {
 			const observable = observeConditions(registry, conditions, ctx);
-			const seen: boolean[] = [];
+			const seen: (boolean | undefined)[] = [];
 			const stop = observable.subscribe((value) => seen.push(value));
 			observable.subscribe((value) => seen.push(value), { immediate: false })();
 			expect(observable.get()).toBe(true);
@@ -35,19 +35,19 @@ describe('observeConditions', () => {
 		}
 	});
 
-	it('is false until the module loads, then follows the condition', async () => {
+	it('has no answer until the module loads, then follows the condition', async () => {
 		const registry = new GwExtensionRegistry();
 		const state = new State(true);
 		condition(registry, 'Test.A', () => state);
 		const observable = observeConditions(registry, [{ alias: 'Test.A' }], ctx);
-		const seen: boolean[] = [];
+		const seen: (boolean | undefined)[] = [];
 		const stop = observable.subscribe((value) => seen.push(value));
-		expect(observable.get()).toBe(false);
+		expect(observable.get()).toBeUndefined();
 		await tick();
 		expect(observable.get()).toBe(true);
 		state.set(false);
 		expect(observable.get()).toBe(false);
-		expect(seen).toEqual([false, true, false]);
+		expect(seen).toEqual([undefined, true, false]);
 		stop();
 	});
 
@@ -140,6 +140,23 @@ describe('observeConditions', () => {
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('"Test.Broken"'), expect.any(Error));
 	});
 
+	it('ignores the failure of a module that was replaced while it loaded', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const registry = new GwExtensionRegistry();
+		let fail!: (error: Error) => void;
+		const api = () => new Promise<never>((_, reject) => (fail = reject));
+		registry.register({ type: 'condition', alias: 'Test.A', name: 'A', api });
+		const observable = observeConditions(registry, [{ alias: 'Test.A' }], ctx);
+		const stop = observable.subscribe(() => {});
+		registry.unregister('Test.A');
+		condition(registry, 'Test.A', () => new State(true));
+		await tick();
+		fail(new Error('Too late'));
+		await tick();
+		expect(observable.get()).toBe(true);
+		stop();
+	});
+
 	it('stays false, and logs, when the factory throws', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const registry = new GwExtensionRegistry();
@@ -162,12 +179,23 @@ describe('observeConditions', () => {
 		await tick();
 		expect(factory).not.toHaveBeenCalled();
 
-		const seen: boolean[] = [];
+		const seen: (boolean | undefined)[] = [];
 		const stop = observeConditions(registry, [{ alias: 'Test.A' }], ctx).subscribe((value) => seen.push(value));
 		await tick();
 		stop();
 		state.set(false);
-		expect(seen).toEqual([false, true]);
+		expect(seen).toEqual([undefined, true]);
+	});
+
+	it('is false as soon as one condition is, while another still loads', async () => {
+		const registry = new GwExtensionRegistry();
+		condition(registry, 'Test.No', () => new State(false));
+		registry.register({ type: 'condition', alias: 'Test.Slow', name: 'Slow', api: () => new Promise(() => {}) });
+		const observable = observeConditions(registry, [{ alias: 'Test.Slow' }, { alias: 'Test.No' }], ctx);
+		const stop = observable.subscribe(() => {});
+		await tick();
+		expect(observable.get()).toBe(false);
+		stop();
 	});
 });
 
@@ -269,6 +297,24 @@ describe('evaluateConditions', () => {
 		const registry = new GwExtensionRegistry();
 		expect(await evaluateConditions(registry, undefined, ctx)).toBe(true);
 		expect(await evaluateConditions(registry, [], ctx)).toBe(true);
+	});
+
+	it('waits for a module that loads slowly, and lets go of the condition after the answer', async () => {
+		const registry = new GwExtensionRegistry();
+		const stop = vi.fn();
+		registry.register({
+			type: 'condition',
+			alias: 'Test.Slow',
+			name: 'Slow',
+			api: async () => {
+				await new Promise((resolve) => setTimeout(resolve, 10));
+				return {
+					default: () => ({ get: () => true, subscribe: (observer: (v: boolean) => void) => (observer(true), stop) }),
+				};
+			},
+		});
+		expect(await evaluateConditions(registry, [{ alias: 'Test.Slow' }], ctx)).toBe(true);
+		expect(stop).toHaveBeenCalledOnce();
 	});
 
 	it('is true when all the conditions are true, and false when one is not', async () => {

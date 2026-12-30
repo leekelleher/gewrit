@@ -20,6 +20,7 @@ const command = (
 	type: 'command',
 	alias: `Gw.Command.Markdown.${alias}`,
 	name: title,
+	conditions: [{ alias: 'Gw.Condition.TextInputAvailable' }],
 	meta: { label, icon },
 	api: async () => ({ default: commands[exportName] }),
 });

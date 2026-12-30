@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GwAppElement } from '../app/app.element.ts';
-import { GW_TEXT_INPUT_CONTEXT } from '../text-input/text-input-context.ts';
 import type { GwTextInputApi } from '../text-input/text-input-context.ts';
 import type {
 	GwAnyManifest,
@@ -9,7 +8,6 @@ import type {
 	GwPaletteSourceApi,
 } from '../extension-registry/manifest-types.ts';
 import type { GwManifest } from '../extension-registry/manifest.ts';
-import { select } from '../state/observable.ts';
 import { State } from '../state/state.ts';
 import { appHost, mount, settle, unmountAll } from '../test-utils.ts';
 import { openPalette } from './open-palette.ts';
@@ -30,25 +28,20 @@ const ALL_COMMANDS = [
 	'Open file',
 ];
 
-/** The commands that need an editor. */
-const NEED_AN_EDITOR = ALL_COMMANDS.slice(0, 5);
-
 let app: GwAppElement;
 let host: HTMLElement;
 let editor: GwTextInputApi;
 let focus: ReturnType<typeof vi.fn>;
 let ran: string[];
 
-/** A command that needs an editor, as most of the commands of a package do. */
-const needsEditor = (ctx: GwHostArgs) =>
-	select(ctx.consume(GW_TEXT_INPUT_CONTEXT).current, (current) => current !== undefined);
-
+/** Most commands need an editor. */
 const command = (label: string, icon?: string): GwAnyManifest => ({
 	type: 'command',
 	alias: `Test.Command.${label.replace(/\W/g, '')}`,
 	name: label,
 	meta: { label, icon },
-	api: async () => ({ default: { execute: () => void ran.push(label), isEnabled: needsEditor } }),
+	conditions: [{ alias: 'Gw.Condition.TextInputAvailable' }],
+	api: async () => ({ default: { execute: () => void ran.push(label) } }),
 });
 
 beforeEach(async () => {
@@ -400,60 +393,15 @@ describe('the commands', () => {
 		expect(focus).toHaveBeenCalled();
 	});
 
-	it('shows a command that cannot run now as dimmed, skips it, and does not run it', async () => {
-		// A second command that needs no editor, so that there is a row to go to.
-		app.registry.register({
-			type: 'command',
-			alias: 'Test.Command.Ping',
-			name: 'Ping tool',
-			meta: { label: 'Ping tool' },
-			api: async () => ({ default: { execute() {} } }),
-		});
-		const done = run(COMMANDS);
-		const element = await palette_();
-		await listed(element, [...ALL_COMMANDS, 'Ping tool']);
-		const disabled = () =>
-			items(element)
-				.filter((li) => li.ariaDisabled === 'true')
-				.map(labelOf);
-		expect(disabled()).toEqual([]);
-
+	it('leaves out a command that cannot run now, and loads no command module to list them', async () => {
+		const api = vi.fn(async () => ({ default: { execute() {} } }));
+		app.registry.register({ type: 'command', alias: 'Test.Ping', name: 'Ping tool', api });
 		app.textInput.current.set(undefined);
-		await vi.waitFor(() => expect(disabled()).toEqual(NEED_AN_EDITOR));
-
-		// The first row that can be chosen is active, and the arrow keys go round the rows that can be chosen.
-		type(element, '>o');
-		await element.updateComplete;
-		expect(selected(element)).toEqual(['Open file']);
-		items(element)
-			.find((li) => labelOf(li) === 'Sort lines')!
-			.click();
-		press(element, 'ArrowDown');
-		await element.updateComplete;
-		expect(selected(element)).toEqual(['Ping tool']);
-		press(element, 'ArrowDown');
-		await element.updateComplete;
-		expect(selected(element)).toEqual(['Open file']);
-		expect(openPalettes()).toHaveLength(1);
-		expect(ran).toEqual([]);
-
-		app.textInput.current.set(editor);
-		await vi.waitFor(() => expect(disabled()).toEqual([]));
-		openPalettes()[0]!.close();
-		await done;
-	});
-
-	it('moves the active row when its command stops being enabled', async () => {
-		const enabled = new State(true);
-		app.registry.registerMany([source('Test.Source', async () => [row('A', { enabled }), row('B')], { prefix: '?' })]);
-		void run(COMMANDS);
+		void openCommands();
 		const element = await palette_();
-		type(element, '?');
-		await listed(element, ['A', 'B']);
-		expect(selected(element)).toEqual(['A']);
-		enabled.set(false);
-		await element.updateComplete;
-		expect(selected(element)).toEqual(['B']);
+		await listed(element, ['Open file', 'Ping tool']);
+		expect(api).not.toHaveBeenCalled();
+		openPalettes()[0]!.close();
 	});
 
 	it('runs a row that opens the palette again, also when there is no editor', async () => {
@@ -725,11 +673,9 @@ describe('the modes', () => {
 
 	it('asks again when the sources change, and drops the rows that came too late', async () => {
 		const slow = deferred<GwPaletteRow[]>();
-		const stop = vi.fn();
-		const enabled = { get: () => true, subscribe: () => stop };
 		let calls = 0;
 		app.registry.registerMany([
-			source('Test.Old', async () => [row('Old', { enabled })]),
+			source('Test.Old', async () => [row('Old')]),
 			source('Test.Late', () => (++calls === 1 ? slow.promise : Promise.resolve([row('Fresh')])), { prefix: '?' }),
 		]);
 		void run(OPEN_FILE);
@@ -740,7 +686,6 @@ describe('the modes', () => {
 		// A source arrives while the rows of the first ask are on their way.
 		app.registry.register(source('Test.New', async () => [row('New')], { prefix: '?' }));
 		await listed(element, ['Fresh', 'New']);
-		expect(stop).toHaveBeenCalled();
 		slow.resolve([row('Stale')]);
 		await settle();
 		expect(labels(element)).toEqual(['Fresh', 'New']);
@@ -763,19 +708,6 @@ describe('the modes', () => {
 		loaded.resolve({ default: { rows } });
 		await settle();
 		expect(rows).not.toHaveBeenCalled();
-	});
-
-	it('follows the rows that say whether they are enabled, and lets go of them when it goes away', async () => {
-		const stop = vi.fn();
-		const enabled = { get: () => true, subscribe: () => stop };
-		app.registry.registerMany([source('Test.Follow', async () => [row('Follow', { enabled })], { prefix: '?' })]);
-		void run(OPEN_FILE);
-		const element = await palette_();
-		type(element, '?');
-		await listed(element, ['Follow']);
-		expect(stop).not.toHaveBeenCalled();
-		openPalettes()[0]!.close();
-		await vi.waitFor(() => expect(stop).toHaveBeenCalled());
 	});
 });
 

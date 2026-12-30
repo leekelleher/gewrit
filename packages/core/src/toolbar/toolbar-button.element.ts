@@ -7,8 +7,8 @@ import { GwLocalizeController } from '../localization/localize.controller.ts';
 /**
  * The default element of a `toolbarItem`: a button that runs `meta.command`.
  * It shows `meta.icon` if there is one, or else the label. The label is also the tooltip and the accessible name.
- * Without a label or an icon of its own, it uses those of the command. The button is disabled while the command is not enabled,
- * and not shown while the command is not available (its conditions are false).
+ * Without a label or an icon of its own, it uses those of the command. There is no button while the
+ * command is not available: it is not registered, or its conditions are false.
  */
 export class GwToolbarButtonElement extends LitElement {
 	static override properties = { manifest: { attribute: false } };
@@ -28,14 +28,9 @@ export class GwToolbarButtonElement extends LitElement {
 			cursor: pointer;
 		}
 
-		button:hover:enabled,
+		button:hover,
 		button:focus-visible {
 			border-color: var(--gw-border, currentColor);
-		}
-
-		button:disabled {
-			opacity: 0.4;
-			cursor: default;
 		}
 	`;
 
@@ -49,15 +44,9 @@ export class GwToolbarButtonElement extends LitElement {
 	protected override render() {
 		if (!this.#command.available) return nothing;
 		const meta = this.#meta;
-		const label = this.#localize.string(meta.label ?? this.#command.label ?? '');
+		const label = this.#localize.string(meta.label ?? this.#command.label!);
 		const icon = meta.icon ?? this.#command.icon;
-		return html`<button
-			type="button"
-			title=${label}
-			aria-label=${label}
-			?disabled=${!this.#command.enabled}
-			@click=${this.#run}
-		>
+		return html`<button type="button" title=${label} aria-label=${label} @click=${this.#run}>
 			${icon ? html`<gw-icon name=${icon}></gw-icon>` : label}
 		</button>`;
 	}

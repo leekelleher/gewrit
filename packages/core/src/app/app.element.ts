@@ -1,3 +1,4 @@
+import textInputAvailable from '../conditions/text-input-available.condition.ts';
 import { ContextRoot } from '@lit/context';
 import { css, html, LitElement, nothing } from 'lit';
 import { when } from 'lit/directives/when.js';
@@ -187,6 +188,13 @@ export class GwAppElement extends LitElement {
 				element: () => import('../workspace/empty-workspace.element.ts'),
 			},
 			// The conditions that core offers.
+			{
+				// Imported with the app: the first Tab or Enter must not wait for a download.
+				type: 'condition',
+				alias: 'Gw.Condition.TextInputAvailable',
+				name: 'Text input available',
+				api: async () => ({ default: textInputAvailable }),
+			},
 			{
 				type: 'condition',
 				alias: 'Gw.Condition.TextInputFocused',

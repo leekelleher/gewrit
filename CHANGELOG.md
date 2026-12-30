@@ -7,6 +7,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 ## Unreleased
 
 - `headerItem`, `toolbarItem` and `footerItem` keep their names, and the guide says what belongs in each ([ADR 132](docs/adr/0132-region-names-stay.md)).
+- `conditions` are the only gate on a command: `isEnabled()`, `GwPaletteRow.enabled` and `GwCommandController.enabled` are gone, and a command that cannot run is hidden, not dimmed. `textInputCommand()` now needs the condition `Gw.Condition.TextInputAvailable` ([ADR 133](docs/adr/0133-conditions-are-the-only-gate.md)).
 
 ## 0.8.0 (29-12-2026)
 

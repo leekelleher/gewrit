@@ -17,18 +17,15 @@ const ctx = {
 } as unknown as GwHostArgs;
 
 describe('textInputCommand', () => {
-	it('is enabled while there is an editor, and runs with it and the context', async () => {
+	it('runs with the editor and the context, and does nothing without one', async () => {
 		const run = vi.fn();
 		const command = textInputCommand(run);
 		editors.set(undefined);
-		const enabled = command.isEnabled!(ctx);
-		expect(enabled.get()).toBe(false);
 		await command.execute(ctx);
 		expect(run).not.toHaveBeenCalled();
 
 		const editor = {} as GwTextInputApi;
 		editors.set(editor);
-		expect(enabled.get()).toBe(true);
 		await command.execute(ctx);
 		expect(run).toHaveBeenCalledWith(editor, ctx);
 		editors.set(undefined);

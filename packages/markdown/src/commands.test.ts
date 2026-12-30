@@ -94,8 +94,8 @@ describe('the markdown package, in an app with the textarea editor', () => {
 		expect(editor.element.shadowRoot!.activeElement).toBeNull();
 	});
 
-	it('is enabled while there is an editor', async () => {
-		const enabled = app.commands.isEnabled('Gw.Command.Markdown.Bold', editor.element);
+	it('is available while there is an editor', async () => {
+		const enabled = app.commands.isAvailable('Gw.Command.Markdown.Bold', editor.element);
 		const stop = enabled.subscribe(() => {});
 		await vi.waitFor(() => expect(enabled.get()).toBe(true));
 		app.textInput.current.set(undefined);

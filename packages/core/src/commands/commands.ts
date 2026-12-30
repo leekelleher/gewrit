@@ -28,7 +28,7 @@ export class GwCommandsManager {
 
 	/**
 	 * Run a command. `invoker` is the element that invoked it. Resolves to true when the command ran. It does not run
-	 * when the conditions of the command are false, or when it is not enabled.
+	 * when the conditions of the command are false.
 	 */
 	async execute(alias: string, host: HTMLElement): Promise<boolean> {
 		const api = await this.#api(alias);
@@ -37,7 +37,6 @@ export class GwCommandsManager {
 		const { conditions } = this.#registry.get<GwCommandManifest>(alias)!;
 		if (!(await evaluateConditions(this.#registry, conditions, ctx))) return false;
 		try {
-			if (api.isEnabled && !api.isEnabled(ctx).get()) return false;
 			await api.execute(ctx);
 			return true;
 		} catch (error) {
@@ -47,38 +46,33 @@ export class GwCommandsManager {
 	}
 
 	/**
-	 * Follow whether a command can run. It starts as `true` and loads the command's API when someone subscribes.
-	 * An unknown command is disabled.
-	 */
-	isEnabled(alias: string, host: HTMLElement): Observable<boolean> {
-		const state = new State(true);
-		return observeWhile(state, () => {
-			let stopped = false;
-			let stopInner: Unsubscribe | undefined;
-			void this.#api(alias).then((api) => {
-				if (stopped) return;
-				if (!api) return state.set(false);
-				try {
-					stopInner = api.isEnabled?.(this.#context(host)).subscribe((value) => state.set(value));
-				} catch (error) {
-					console.error(`The command "${alias}" could not report whether it is enabled.`, error);
-					state.set(false);
-				}
-			});
-			return () => {
-				stopped = true;
-				stopInner?.();
-			};
-		});
-	}
-
-	/**
-	 * Follow whether a command is available: whether its `conditions` are true. A command that is not available
-	 * is left out of the lists of commands, and does not run. It is `true` for a command without conditions.
+	 * Follow whether a command is available: it is registered, and its `conditions` are true. A command that is not
+	 * available is left out of the lists of commands, and does not run. It does not load the module of the command.
 	 */
 	isAvailable(alias: string, host: HTMLElement): Observable<boolean> {
-		const conditions = this.#registry.get<GwCommandManifest>(alias)?.conditions;
-		return observeConditions(this.#registry, conditions, this.#context(host));
+		const find = (manifests: readonly GwCommandManifest[]) => manifests.find((manifest) => manifest.alias === alias);
+		const commands = this.#registry.byType('command');
+		const known = find(commands.get());
+		const state = new State(!!known && !known.conditions?.length);
+		return observeWhile(state, () => {
+			let current: GwCommandManifest | undefined;
+			let stopConditions: Unsubscribe | undefined;
+			const stopRegistry = commands.subscribe((manifests) => {
+				const next = find(manifests);
+				if (next && next === current) return;
+				current = next;
+				stopConditions?.();
+				stopConditions = undefined;
+				if (!next) return state.set(false);
+				stopConditions = observeConditions(this.#registry, next.conditions, this.#context(host)).subscribe((value) =>
+					state.set(value === true),
+				);
+			});
+			return () => {
+				stopRegistry();
+				stopConditions?.();
+			};
+		});
 	}
 
 	// Contexts are those around the invoker, such as a holder of a workspace, while it is there.
