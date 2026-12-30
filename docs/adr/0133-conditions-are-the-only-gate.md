@@ -9,7 +9,7 @@ A command had two gates: `conditions` hid it, and `isEnabled()` dimmed it. Becau
 ## Decision
 
 - `GwCommandApi.isEnabled`, `GwPaletteRow.enabled` and `GwCommandController.enabled` go. A command that cannot run is not listed, and has no toolbar button. So has one that is not registered.
-- `Gw.Condition.TextInputAvailable` (core) is true while there is a text input, and `Gw.Condition.Document.Open` (`documents`) while something shows the document. Keybindings keep `Gw.Condition.TextInputFocused`.
+- `Gw.Condition.TextInputAvailable` (core) is true while there is a text input, and `Gw.Condition.Document.Available` (`documents`) while something shows the document. Keybindings keep `Gw.Condition.TextInputFocused`.
 - `observeConditions()` has a third value, `undefined`, for "not answered yet". `evaluateConditions()` is its first answer.
 
 ## Consequences

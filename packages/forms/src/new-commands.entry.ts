@@ -18,7 +18,7 @@ const entry: GwEntryPointApi = {
 					alias: aliasOf(type),
 					name: `New ${type.meta.label}`,
 					group: 'Gw.Group.Documents',
-					conditions: [{ alias: 'Gw.Condition.Document.Open' }],
+					conditions: [{ alias: 'Gw.Condition.Document.Available' }],
 					meta: { label: `New ${type.meta.label}`, icon: type.meta.icon },
 					api: async () => ({ default: (await import('./new-document.ts')).newDocumentOf(type) }),
 				});

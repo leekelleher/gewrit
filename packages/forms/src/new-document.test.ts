@@ -61,7 +61,7 @@ describe('the commands for new documents', () => {
 		const available = app.commands.isAvailable(COMMAND, main());
 		const stop = available.subscribe(() => {});
 		await vi.waitFor(() => expect(available.get()).toBe(true));
-		expect(app.registry.get(COMMAND)).toMatchObject({ conditions: [{ alias: 'Gw.Condition.Document.Open' }] });
+		expect(app.registry.get(COMMAND)).toMatchObject({ conditions: [{ alias: 'Gw.Condition.Document.Available' }] });
 		stop();
 	});
 

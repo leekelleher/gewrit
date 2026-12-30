@@ -8,7 +8,7 @@ import type { GwDocumentManager } from '@gewrit/documents';
 
 /**
  * A command that works on the open document, which something must show: an editor, or a view without a focused input.
- * `textInputCommand` would not do: it needs the input. Its manifest has the condition `Gw.Condition.Document.Open`.
+ * `textInputCommand` would not do: it needs the input. Its manifest has the condition `Gw.Condition.Document.Available`.
  */
 function documentCommand(run: (documents: GwDocumentManager, ctx: GwHostArgs) => void | Promise<void>): GwCommandApi {
 	return {
