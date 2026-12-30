@@ -29,4 +29,5 @@ export default {
 		'A newer version was saved since you opened it. Overwrite it, or reload it and lose your changes?',
 	doc_overwrite: 'Overwrite',
 	doc_reload: 'Reload',
+	doc_group: 'Documents',
 };

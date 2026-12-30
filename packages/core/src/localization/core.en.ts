@@ -9,7 +9,6 @@ export default {
 	gw_confirm: 'Confirm',
 	gw_entry_point_failed: 'An extension could not start',
 	gw_package_failed: 'A package could not be loaded',
-	gw_palette_all: 'All commands',
 	gw_palette_commands: 'Command palette',
 	gw_palette_count: (count: number) => (count === 1 ? '1 result' : `${count} results`),
 	gw_palette_empty: 'No matches.',

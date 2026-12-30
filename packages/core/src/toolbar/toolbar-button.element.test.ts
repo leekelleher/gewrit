@@ -112,6 +112,14 @@ describe('GwToolbarButtonElement', () => {
 });
 
 describe('GwToolbarButtonElement, availability', () => {
+	it('is hidden while it has no button, so that a group around it can hide too', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect((await mountButton(item({ command: 'Missing' }))).hidden).toBe(true);
+		command({ execute: () => {} });
+		expect((await mountButton(item({ command: 'Cmd' }))).hidden).toBe(false);
+		error.mockRestore();
+	});
+
 	it('shows no button while the conditions of the command are false, and shows it when they are true', async () => {
 		const gate = new State(false);
 		registry.registerMany([

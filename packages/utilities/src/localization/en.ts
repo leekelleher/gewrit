@@ -8,4 +8,5 @@ export default {
 	utilities_insert_uuid: 'Insert UUID',
 	utilities_shuffle_lines: 'Shuffle lines',
 	utilities_sort_lines: 'Sort lines',
+	utilities_group: 'Utilities',
 };

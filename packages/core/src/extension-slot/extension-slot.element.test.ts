@@ -264,3 +264,66 @@ describe('gw-extension-slot', () => {
 		expect(untyped.shadowRoot!.children).toHaveLength(0);
 	});
 });
+
+describe('gw-extension-slot, groups', () => {
+	afterEach(unmountAll);
+
+	const groups = (slot: GwExtensionSlotElement) => [
+		...slot.shadowRoot!.querySelectorAll<HTMLElement>('[role="group"]'),
+	];
+	const inside = (element: Element) =>
+		[...element.children].map((el) => (el as HTMLElement & { manifest: GwSlotItemManifest }).manifest.alias);
+	const grouped = (alias: string, extra: Partial<GwSlotItemManifest> = {}) =>
+		Object.assign(manifest(alias, extra), { group: 'Test.Group' });
+	const group = (label?: string) => ({ type: 'group', alias: 'Test.Group', name: 'By name', meta: { label } });
+
+	it('wraps the items of a group, with its label as the accessible name', async () => {
+		const registry = new GwExtensionRegistry();
+		registry.registerMany([group('Formatting'), manifest('A', { weight: 5 }), grouped('B'), grouped('C')]);
+		const slot = await mountSlot(registry);
+		expect(groups(slot)).toHaveLength(1);
+		expect(groups(slot)[0]!.ariaLabel).toBe('Formatting');
+		expect(inside(groups(slot)[0]!)).toEqual(['B', 'C']);
+		expect([...slot.shadowRoot!.children].map((el) => el.getAttribute('role'))).toEqual([null, 'group']);
+	});
+
+	it('uses the name of a group without a label', async () => {
+		const registry = new GwExtensionRegistry();
+		registry.registerMany([group(), grouped('A')]);
+		expect(groups(await mountSlot(registry))[0]!.ariaLabel).toBe('By name');
+	});
+
+	it('takes a group that registers late, and keeps the elements', async () => {
+		const registry = new GwExtensionRegistry();
+		registry.registerMany([grouped('A'), manifest('B')]);
+		const slot = await mountSlot(registry);
+		expect(groups(slot)).toHaveLength(0);
+		const before = slot.shadowRoot!.children[0];
+		registry.register(group());
+		await settle();
+		await slot.updateComplete;
+		expect(groups(slot)[0]!.children[0]).toBe(before);
+		registry.unregister('Test.Group');
+		await settle();
+		await slot.updateComplete;
+		expect(aliases(slot)).toEqual(['A', 'B']);
+		expect(slot.shadowRoot!.children[0]).toBe(before);
+	});
+
+	it('does not show a group of hidden items', async () => {
+		const registry = new GwExtensionRegistry();
+		registry.registerMany([group(), grouped('A')]);
+		const slot = await mountSlot(registry);
+		const wrapper = groups(slot)[0]!;
+		expect(getComputedStyle(wrapper).display).not.toBe('none');
+		(wrapper.children[0] as HTMLElement).hidden = true;
+		expect(getComputedStyle(wrapper).display).toBe('none');
+	});
+
+	it('ignores groups with `single`', async () => {
+		const registry = new GwExtensionRegistry();
+		registry.registerMany([group(), grouped('A')]);
+		const slot = await mountSlot(registry, { type: 'item', single: '' });
+		expect(aliases(slot)).toEqual(['A']);
+	});
+});

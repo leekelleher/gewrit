@@ -11,6 +11,7 @@ export type {
 	GwConditionConfig,
 	GwConditional,
 	GwElementManifest,
+	GwGroupable,
 	GwManifest,
 	GwSlotItemManifest,
 } from './extension-registry/manifest.ts';
@@ -25,6 +26,7 @@ export type {
 	GwEntryPointManifest,
 	GwEntryPointRegistry,
 	GwFooterItemManifest,
+	GwGroupManifest,
 	GwHeaderItemManifest,
 	GwIconsManifest,
 	GwConditionArgs,

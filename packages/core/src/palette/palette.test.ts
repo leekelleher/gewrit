@@ -199,6 +199,24 @@ describe('the commands', () => {
 		openPalettes()[0]!.close();
 	});
 
+	it('lists the commands of each group under its label, by weight, and the others last', async () => {
+		const grouped = (label: string, group: string) => Object.assign(command(label), { group });
+		app.registry.registerMany([
+			{ type: 'group', alias: 'Test.Group.Low', name: 'Low', meta: { label: 'Low group' } },
+			{ type: 'group', alias: 'Test.Group.High', name: 'High group', weight: 5 },
+			grouped('Lower', 'Test.Group.Low'),
+			grouped('Higher', 'Test.Group.High'),
+			grouped('Chosen', 'Test.Group.High'),
+			grouped('Unknown group', 'Test.Group.Missing'),
+		]);
+		localStorage.setItem(RECENT_KEY, JSON.stringify(['Test.Command.Chosen']));
+		void openCommands();
+		const element = await palette_();
+		await listed(element, ['Chosen', 'Higher', 'Lower', ...ALL_COMMANDS, 'Unknown group']);
+		expect(headings(element)).toEqual(['Recently used', 'High group', 'Low group', 'Other commands']);
+		openPalettes()[0]!.close();
+	});
+
 	it('has no heading when all the rows are in one group', async () => {
 		void openCommands();
 		const element = await palette_();
@@ -208,14 +226,14 @@ describe('the commands', () => {
 		openPalettes()[0]!.close();
 	});
 
-	it('has the heading "All commands" when another source has a group above it', async () => {
+	it('has the heading "Other commands" when another source has a group above it', async () => {
 		app.registry.registerMany([
 			source('Test.Above', async () => [row('Above', { group: 'Above' })], { prefix: '>' }, 100),
 		]);
 		void openCommands();
 		const element = await palette_();
 		await listed(element, ['Above', ...ALL_COMMANDS]);
-		expect(headings(element)).toEqual(['Above', 'All commands']);
+		expect(headings(element)).toEqual(['Above', 'Other commands']);
 		openPalettes()[0]!.close();
 	});
 

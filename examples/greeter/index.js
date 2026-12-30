@@ -10,6 +10,12 @@ export const name = 'Greeter';
 /** @type {import('@gewrit/core').GwAnyManifest[]} */
 export const extensions = [
 	{
+		// A group keeps its commands and toolbar items together. An extension names it in `group`.
+		type: 'group',
+		alias: 'Greeter.Group',
+		name: 'Greeter',
+	},
+	{
 		// A setting is data, like any extension. Start its key with the name of the package.
 		// With `scope: 'user'`, the user's own value wins over the value of the site. `scope: 'site'` cannot be changed by the user.
 		type: 'setting',
@@ -35,6 +41,7 @@ export const extensions = [
 					registry.registerMany([
 						{
 							type: 'command',
+							group: 'Greeter.Group',
 							alias: 'Greeter.Command.Greet',
 							name: 'Greet by name',
 							meta: { label: 'Greet by name' },
@@ -49,6 +56,7 @@ export const extensions = [
 						},
 						{
 							type: 'command',
+							group: 'Greeter.Group',
 							alias: 'Greeter.Command.Shout',
 							name: 'Shout the greeting',
 							meta: { label: 'Shout the greeting' },
@@ -63,6 +71,7 @@ export const extensions = [
 						},
 						{
 							type: 'toolbarItem',
+							group: 'Greeter.Group',
 							alias: 'Greeter.ToolbarItem.Greet',
 							name: 'Greet by name',
 							meta: { command: 'Greeter.Command.Greet' },
@@ -91,6 +100,7 @@ export const extensions = [
 							// A condition limits an extension. A slot shows this button only while the setting is on.
 							// `Gw.Condition.Setting` comes with the core. The other fields of the entry are its settings.
 							type: 'toolbarItem',
+							group: 'Greeter.Group',
 							alias: 'Greeter.ToolbarItem.Shout',
 							name: 'Shout the greeting',
 							conditions: [{ alias: 'Gw.Condition.Setting', key: 'greeter.shout', value: true }],

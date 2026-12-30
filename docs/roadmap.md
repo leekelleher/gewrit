@@ -8,7 +8,7 @@ What is done is in the [changelog](../CHANGELOG.md), and decisions are recorded 
 
 Work in progress.
 
-- **Grouping of extensions,** for `headerItem`, `footerItem`, `toolbarItem` and `command`. For commands it keeps similar ones together, such as Markdown formatting.
+Nothing is planned yet.
 
 ## Next
 

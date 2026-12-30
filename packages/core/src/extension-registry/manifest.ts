@@ -30,6 +30,12 @@ export interface GwConditional {
 	conditions?: readonly GwConditionConfig[];
 }
 
+/** A manifest that can be in a group, with others of its region or list. */
+export interface GwGroupable {
+	/** The alias of a `group`. An alias that no group has is the same as none. */
+	group?: string;
+}
+
 /** A manifest that a slot renders as an element. */
 export interface GwElementManifest extends GwManifest {
 	/** The tag name of the element to create. */

@@ -4,6 +4,7 @@ import type {
 	GwConditionConfig,
 	GwConditional,
 	GwElementManifest,
+	GwGroupable,
 	GwManifest,
 	GwSlotItemManifest,
 } from './manifest.ts';
@@ -27,7 +28,7 @@ export interface GwCommandApi {
  * `meta.label` is its text, and can be a term key (`#key`); the palette falls back to `name`. `meta.icon` is an icon
  * name. A toolbar item that has no label or icon of its own uses these.
  */
-export interface GwCommandManifest extends GwManifest, GwConditional {
+export interface GwCommandManifest extends GwManifest, GwConditional, GwGroupable {
 	type: 'command';
 	api: () => Promise<{ default: GwCommandApi }>;
 	meta?: { label?: string; icon?: string; [key: string]: unknown };
@@ -50,7 +51,7 @@ export interface GwWorkspaceManifest extends GwSlotItemManifest {
  * A toolbar button. Without `elementName`, the shell renders `gw-toolbar-button`, which runs `meta.command`.
  * `meta.label` is the tooltip and the accessible name. `meta.icon` is an icon name (see `GwIconsManifest`).
  */
-export interface GwToolbarItemManifest extends GwManifest, GwConditional {
+export interface GwToolbarItemManifest extends GwManifest, GwConditional, GwGroupable {
 	type: 'toolbarItem';
 	elementName?: string;
 	element?: () => Promise<unknown>;
@@ -58,12 +59,12 @@ export interface GwToolbarItemManifest extends GwManifest, GwConditional {
 }
 
 /** An element at the left of the header, such as the name of the document. */
-export interface GwHeaderItemManifest extends GwSlotItemManifest {
+export interface GwHeaderItemManifest extends GwSlotItemManifest, GwGroupable {
 	type: 'headerItem';
 }
 
 /** An element in the footer. The footer is not a live region: an item that reports something sets `role="status"` itself. */
-export interface GwFooterItemManifest extends GwSlotItemManifest {
+export interface GwFooterItemManifest extends GwSlotItemManifest, GwGroupable {
 	type: 'footerItem';
 }
 
@@ -93,6 +94,17 @@ export type GwConditionFactory = (ctx: GwConditionArgs) => Observable<boolean>;
 export interface GwConditionManifest extends GwManifest {
 	type: 'condition';
 	api: () => Promise<{ default: GwConditionFactory }>;
+}
+
+/**
+ * A group of commands, toolbar items, header items or footer items, which name it in `group`. Its items stay together,
+ * where the weight of the group puts it. The command palette lists commands under its label, and a slot gives it a
+ * line on each side.
+ */
+export interface GwGroupManifest extends GwManifest {
+	type: 'group';
+	/** The label: text, or a term key that starts with `#`. Default: `name`. */
+	meta?: { label?: string };
 }
 
 /** The element of a modal. Open it with `openModal()` and a `GwModalToken` that has the same alias. */
@@ -240,6 +252,7 @@ export interface GwManifestTypes {
 	editorEngine: GwEditorEngineManifest;
 	entryPoint: GwEntryPointManifest;
 	footerItem: GwFooterItemManifest;
+	group: GwGroupManifest;
 	headerItem: GwHeaderItemManifest;
 	icons: GwIconsManifest;
 	keybinding: GwKeybindingManifest;

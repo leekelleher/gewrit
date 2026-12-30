@@ -21,6 +21,7 @@ const command = (
 	alias: `Gw.Command.Markdown.${alias}`,
 	name: title,
 	conditions: [{ alias: 'Gw.Condition.TextInputAvailable' }],
+	group: 'Gw.Group.Markdown',
 	meta: { label, icon },
 	api: async () => ({ default: commands[exportName] }),
 });
@@ -35,6 +36,7 @@ const keybinding = (alias: string, key: string, commandAlias: string): GwKeybind
 });
 
 export const extensions: GwAnyManifest[] = [
+	{ type: 'group', alias: 'Gw.Group.Markdown', name: 'Markdown', meta: { label: '#markdown_group' } },
 	command('Bold', 'Bold', 'bold', '#markdown_bold', 'bold'),
 	command('Italic', 'Italic', 'italic', '#markdown_italic', 'italic'),
 	command('Indent', 'Indent line', 'indent', '#markdown_indent', 'indent'),

@@ -152,7 +152,7 @@ test('the commands keep the order of their packages, and the ones that were chos
 	await expect(options(page).first()).toContainText('Sort lines');
 	await expect(options(page).nth(1)).toContainText('Bold');
 	await expect(page.getByRole('group', { name: 'Recently used' }).getByRole('option')).toHaveCount(1);
-	await expect(page.getByRole('group', { name: 'Other commands' }).getByRole('option').first()).toContainText('Bold');
+	await expect(page.getByRole('group', { name: 'Markdown' }).getByRole('option').first()).toContainText('Bold');
 });
 
 test('the palette sits near the top, and a click outside it closes it', async ({ page }) => {
@@ -187,10 +187,9 @@ test('the commands list starts with the recent documents, above the recently use
 
 	await page.keyboard.press('ControlOrMeta+Shift+P');
 	const headings = page.getByRole('group');
-	await expect(headings).toHaveCount(3);
-	await expect(headings.nth(0)).toHaveAccessibleName('Recent documents');
-	await expect(headings.nth(1)).toHaveAccessibleName('Recently used');
-	await expect(headings.nth(2)).toHaveAccessibleName('Other commands');
+	const names = ['Recent documents', 'Recently used', 'Markdown', 'Documents', 'Utilities', 'Other commands'];
+	await expect(headings).toHaveCount(names.length);
+	for (const [index, name] of names.entries()) await expect(headings.nth(index)).toHaveAccessibleName(name);
 	// The open document is not listed, the other one is.
 	await expect(headings.nth(0).getByRole('option')).toHaveCount(1);
 	await expect(headings.nth(0).getByRole('option')).toContainText('notes/scratch');

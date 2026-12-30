@@ -41,6 +41,11 @@ export class GwToolbarButtonElement extends LitElement {
 		if (changed.has('manifest')) this.#command.command = this.#meta.command;
 	}
 
+	// A group of the toolbar hides while all its items are hidden.
+	protected override updated(): void {
+		this.hidden = !this.#command.available;
+	}
+
 	protected override render() {
 		if (!this.#command.available) return nothing;
 		const meta = this.#meta;

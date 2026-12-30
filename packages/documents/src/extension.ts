@@ -23,6 +23,7 @@ const command = (
 	type: 'command',
 	alias: `Gw.Command.Document.${alias}`,
 	name: title,
+	group: 'Gw.Group.Documents',
 	meta: { label, icon },
 	...(conditions ? { conditions } : {}),
 	api: async () => ({ default: commands[exportName] }),
@@ -56,6 +57,7 @@ const recentDocumentsSource: GwPaletteSourceManifest = {
 };
 
 export const extensions: GwAnyManifest[] = [
+	{ type: 'group', alias: 'Gw.Group.Documents', name: 'Documents', meta: { label: '#doc_group' } },
 	{
 		type: 'context',
 		alias: 'Gw.Context.Document',

@@ -5,4 +5,5 @@ export default {
 	markdown_italic: 'Italic',
 	markdown_tab: 'Insert indent',
 	markdown_unindent: 'Unindent line',
+	markdown_group: 'Markdown',
 };

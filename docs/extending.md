@@ -79,6 +79,7 @@ Elements load lazily. An element manifest has an `elementName` (the tag) and an 
 | `toolbarItem`     | A toolbar button               | `meta: { command, label?, icon? }`                    |
 | `headerItem`      | An element in the header       | `elementName`, `element?`                             |
 | `footerItem`      | An element in the footer       | `elementName`, `element?`                             |
+| `group`           | A group of items               | `meta?: { label? }`                                   |
 | `keybinding`      | A shortcut for a command       | `meta: { key, command }`                              |
 | `paletteSource`   | Rows for the command palette   | `meta?: { prefix? }`, `api: () => import(…)`          |
 | `condition`       | True or false, as it changes   | `api: () => import(…)`, default export is a factory   |
@@ -132,6 +133,17 @@ export default textInputCommand((input) => input.replaceSelection('Hello'));
 
 Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).execute(alias, host)`. A command that is unknown, not available or fails gives `false` and a log message. It never throws ([ADR 37](adr/0037-commands.md)).
 
+### Groups
+
+A `group` keeps commands, toolbar items, header items or footer items together. An extension names it by alias in `group`:
+
+```js
+{ type: 'group', alias: 'My.Group', name: 'My tools' },
+{ type: 'command', alias: 'My.Command.Shout', name: 'Shout', group: 'My.Group', api: () => import('./shout.js') },
+```
+
+The label is `meta.label` (text, or a `#key`), or else `name`. A group takes its place by its own `weight`, among the items without a group, and in a group the items sort by their weight. In the header, toolbar and footer, a group has the role `group`, its label as the accessible name, and a line between it and its neighbours. It is not shown while it has nothing to show. In the command palette, the label is a heading. An alias that no group has is the same as none. The built-in groups are `Gw.Group.Documents`, `Gw.Group.Markdown` and `Gw.Group.Utilities`, so a package can add to them ([ADR 134](adr/0134-group-type.md)).
+
 ### Toolbar items and icons
 
 The toolbar is for actions. What says who or where the user is goes in the header, and what reports state goes in the footer ([ADR 132](adr/0132-region-names-stay.md)).
@@ -146,7 +158,7 @@ A `headerItem` sits at the left of the header, for identity or context. A `foote
 
 ### The command palette
 
-The core has a command palette. `Mod+Shift+P` or `F1` opens it with the commands (typed as `>`), and `openPalette(ctx, prefix)` opens it in the mode of a prefix. The `documents` package opens the mode without a prefix with `Mod+O` ([ADR 94](adr/0094-palette-in-core.md)). Add rows with a `paletteSource`. The text in the field decides the mode: a source with `meta.prefix` answers when the text starts with it, and a source without one answers otherwise. Sources of one mode share a list, highest weight first. The commands keep the order of their manifests (highest `weight` first), so give the commands of a package a weight to keep them together, and the ones that were chosen last come first ([ADR 85](adr/0085-palette-command-order-and-recents.md)). The module's default export has `rows(ctx)`. The palette asks once when a mode opens, and filters the rows: every word of the query must be in the `label` or the `detail`, in any order ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
+The core has a command palette. `Mod+Shift+P` or `F1` opens it with the commands (typed as `>`), and `openPalette(ctx, prefix)` opens it in the mode of a prefix. The `documents` package opens the mode without a prefix with `Mod+O` ([ADR 94](adr/0094-palette-in-core.md)). Add rows with a `paletteSource`. The text in the field decides the mode: a source with `meta.prefix` answers when the text starts with it, and a source without one answers otherwise. Sources of one mode share a list, highest weight first. The commands that were chosen last come first. Then come the commands of each group, under its label, and last those without a group. Within each, the highest `weight` comes first ([ADR 85](adr/0085-palette-command-order-and-recents.md), [134](adr/0134-group-type.md)). The module's default export has `rows(ctx)`. The palette asks once when a mode opens, and filters the rows: every word of the query must be in the `label` or the `detail`, in any order ([ADR 83](adr/0083-palette-source-and-palette-package.md)).
 
 ```js
 {

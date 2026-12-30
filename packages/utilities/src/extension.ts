@@ -76,6 +76,7 @@ const command = ({ alias, title, term, command, icon }: Tool): GwCommandManifest
 	alias: `Gw.Command.Utilities.${alias}`,
 	name: title,
 	conditions: [{ alias: 'Gw.Condition.TextInputAvailable' }],
+	group: 'Gw.Group.Utilities',
 	meta: { label: term, icon },
 	api: async () => ({ default: commands[command] }),
 });
@@ -90,6 +91,7 @@ const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
 });
 
 export const extensions: GwAnyManifest[] = [
+	{ type: 'group', alias: 'Gw.Group.Utilities', name: 'Utilities', meta: { label: '#utilities_group' } },
 	...tools.map(command),
 	...tools.filter((tool) => tool.key).map(keybinding),
 	{
