@@ -1,0 +1,16 @@
+{
+	"name": "@gewrit/text-insert",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./extension": "./src/extension.ts"
+	},
+	"dependencies": {
+		"@gewrit/core": "*"
+	},
+	"devDependencies": {
+		"@gewrit/test-utils": "*",
+		"@gewrit/text": "*"
+	}
+}

@@ -4,7 +4,7 @@ import { seedDocuments } from './seed.ts';
 import { openDocument } from './commands.ts';
 
 // The document is in the URL, the footer names it, lists end on Enter, Tab indents
-// several lines, and the utilities package inserts text with chords.
+// several lines, and the text-insert package inserts text with chords.
 const OLD = '2008-03-09-an-old-post';
 const HELLO = '2026-09-02-hello-gewrit';
 
@@ -117,7 +117,7 @@ test.describe('editing', () => {
 	});
 });
 
-test.describe('utilities', () => {
+test.describe('text-insert', () => {
 	test.beforeEach(async ({ page }) => boot(page));
 
 	test('Mod+K D inserts the date and the time', async ({ page }) => {

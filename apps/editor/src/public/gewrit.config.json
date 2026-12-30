@@ -6,7 +6,7 @@
 		"packages/storage-local.js",
 		"packages/documents.js",
 		"packages/forms.js",
-		"packages/utilities.js",
+		"packages/text-insert.js",
 		"packages/shortcuts.js"
 	],
 	"settings": {

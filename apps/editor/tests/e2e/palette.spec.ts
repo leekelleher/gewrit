@@ -19,19 +19,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Mod+Shift+P lists the commands, filters them, runs one and returns the focus to the editor', async ({ page }) => {
-	await editor(page).fill('pear\napple\nfig');
 	await page.keyboard.press('ControlOrMeta+Shift+P');
 	await expect(search(page)).toBeFocused();
 	await expect(search(page)).toHaveValue('>');
 	await expect(options(page).first()).toBeVisible();
 
-	await search(page).fill('>lines sort');
+	await search(page).fill('>uuid insert');
 	await expect(options(page)).toHaveCount(1);
-	await expect(options(page).first()).toContainText('Sort lines');
+	await expect(options(page).first()).toContainText('Insert generated UUID (GUID)');
 	await page.keyboard.press('Enter');
 
 	await expect(search(page)).toHaveCount(0);
-	await expect(editor(page)).toHaveValue('apple\nfig\npear');
+	await expect(editor(page)).toHaveValue(/^[0-9a-f-]{36}$/);
 	await expect(editor(page)).toBeFocused();
 });
 
@@ -39,10 +38,10 @@ test('shows the shortcut of a command, and the arrow keys move the active row', 
 	await page.keyboard.press('ControlOrMeta+Shift+P');
 	await search(page).fill('>date');
 	await expect(options(page)).toHaveCount(1);
-	await expect(options(page).first()).toContainText('Insert date and time');
+	await expect(options(page).first()).toContainText('Insert current date and time');
 	await expect(options(page).first()).toContainText(/(Ctrl|Cmd)\+K D/);
 
-	await search(page).fill('>base64');
+	await search(page).fill('>random');
 	await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
 	await page.keyboard.press('ArrowDown');
 	await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
@@ -134,12 +133,12 @@ test('the commands keep the order of their packages, and the ones that were chos
 	page,
 }) => {
 	await page.keyboard.press('ControlOrMeta+Shift+P');
-	await search(page).fill('>base64');
+	await search(page).fill('>random');
 	await expect(options(page)).toHaveCount(2);
-	await expect(options(page).first()).toContainText('Encode to Base64');
-	await expect(options(page).nth(1)).toContainText('Decode from Base64');
+	await expect(options(page).first()).toContainText('Insert random password');
+	await expect(options(page).nth(1)).toContainText('Insert random passphrase');
 
-	await search(page).fill('>sort lines');
+	await search(page).fill('>uuid');
 	await expect(options(page)).toHaveCount(1);
 	await page.keyboard.press('Enter');
 	await expect(search(page)).toHaveCount(0);
@@ -149,7 +148,7 @@ test('the commands keep the order of their packages, and the ones that were chos
 	await page.reload();
 	await expect(editor(page)).toBeFocused();
 	await page.keyboard.press('ControlOrMeta+Shift+P');
-	await expect(options(page).first()).toContainText('Sort lines');
+	await expect(options(page).first()).toContainText('Insert generated UUID');
 	await expect(options(page).nth(1)).toContainText('Bold');
 	await expect(page.getByRole('group', { name: 'Recently used' }).getByRole('option')).toHaveCount(1);
 	await expect(page.getByRole('group', { name: 'Markdown' }).getByRole('option').first()).toContainText('Bold');
@@ -187,7 +186,7 @@ test('the commands list starts with the recent documents, above the recently use
 
 	await page.keyboard.press('ControlOrMeta+Shift+P');
 	const headings = page.getByRole('group');
-	const names = ['Recent documents', 'Recently used', 'Markdown', 'Documents', 'Utilities', 'Other commands'];
+	const names = ['Recent documents', 'Recently used', 'Markdown', 'Documents', 'Insert', 'Other commands'];
 	await expect(headings).toHaveCount(names.length);
 	for (const [index, name] of names.entries()) await expect(headings.nth(index)).toHaveAccessibleName(name);
 	// The open document is not listed, the other one is.

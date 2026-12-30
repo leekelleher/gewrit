@@ -14,7 +14,8 @@
 		"@gewrit/storage-local": "*",
 		"@gewrit/text": "*",
 		"@gewrit/theme": "*",
-		"@gewrit/utilities": "*"
+		"@gewrit/text-insert": "*",
+		"@gewrit/text-transform": "*"
 	},
 	"devDependencies": {
 		"@gewrit/test-utils": "*"

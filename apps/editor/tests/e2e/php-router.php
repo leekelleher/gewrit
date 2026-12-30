@@ -32,8 +32,8 @@ if ($path === '/gewrit.config.json') {
 	header('Content-Type: application/json');
 	$config = file_get_contents($_SERVER['DOCUMENT_ROOT'] . '/gewrit.config.json');
 	echo str_replace(
-		['packages/storage-local.js', '"packages/utilities.js"'],
-		['packages/storage-http.js', '"packages/utilities.js", "packages/media.js"'],
+		['packages/storage-local.js', '"packages/text-insert.js"'],
+		['packages/storage-http.js', '"packages/text-insert.js", "packages/media.js"'],
 		$config,
 	);
 	return true;

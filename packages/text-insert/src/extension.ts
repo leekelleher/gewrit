@@ -1,8 +1,8 @@
 import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
-/** Small commands that put text in the document or change it. */
-export const name = 'Utilities';
+/** Commands that put new text in the document. */
+export const name = 'Text insert';
 
 interface Tool {
 	/** The end of the aliases: `Gw.Command.Utilities.<alias>`. */
@@ -18,65 +18,43 @@ interface Tool {
 
 const tools: Tool[] = [
 	{
-		alias: 'InsertDateTime',
-		title: 'Insert date and time',
-		term: '#utilities_insert_date_time',
+		alias: 'DateTime',
+		title: 'Insert current date and time',
+		term: '#text_insert_date_time',
 		command: 'insertDateTime',
 		icon: 'clock',
 		key: 'Mod+K D',
 	},
 	{
-		alias: 'InsertUuid',
-		title: 'Insert UUID',
-		term: '#utilities_insert_uuid',
+		alias: 'Uuid',
+		title: 'Insert generated UUID (GUID)',
+		term: '#text_insert_uuid',
 		command: 'insertUuid',
 		icon: 'hash',
 		key: 'Mod+K U',
 	},
 	{
-		alias: 'InsertPassword',
-		title: 'Insert password',
-		term: '#utilities_insert_password',
+		alias: 'Password',
+		title: 'Insert random password',
+		term: '#text_insert_password',
 		command: 'insertPassword',
 		icon: 'key',
 	},
 	{
-		alias: 'InsertPassphrase',
-		title: 'Insert passphrase',
-		term: '#utilities_insert_passphrase',
+		alias: 'Passphrase',
+		title: 'Insert random passphrase',
+		term: '#text_insert_passphrase',
 		command: 'insertPassphrase',
 		icon: 'words',
-	},
-	{
-		alias: 'EncodeBase64',
-		title: 'Encode to Base64',
-		term: '#utilities_encode_base64',
-		command: 'encodeBase64',
-		icon: 'lock',
-	},
-	{
-		alias: 'DecodeBase64',
-		title: 'Decode from Base64',
-		term: '#utilities_decode_base64',
-		command: 'decodeBase64',
-		icon: 'unlock',
-	},
-	{ alias: 'SortLines', title: 'Sort lines', term: '#utilities_sort_lines', command: 'sortLines', icon: 'sort' },
-	{
-		alias: 'ShuffleLines',
-		title: 'Shuffle lines',
-		term: '#utilities_shuffle_lines',
-		command: 'shuffleLines',
-		icon: 'shuffle',
 	},
 ];
 
 const command = ({ alias, title, term, command, icon }: Tool): GwCommandManifest => ({
 	type: 'command',
-	alias: `Gw.Command.Utilities.${alias}`,
+	alias: `Gw.Command.TextInsert.${alias}`,
 	name: title,
 	conditions: [{ alias: 'Gw.Condition.TextInputAvailable' }],
-	group: 'Gw.Group.Utilities',
+	group: 'Gw.Group.TextInsert',
 	meta: { label: term, icon },
 	api: async () => ({ default: commands[command] }),
 });
@@ -84,28 +62,28 @@ const command = ({ alias, title, term, command, icon }: Tool): GwCommandManifest
 /** Chords that start with `Mod+K`, in the editor only. */
 const keybinding = ({ alias, key }: Tool): GwKeybindingManifest => ({
 	type: 'keybinding',
-	alias: `Gw.Keybinding.Utilities.${alias}`,
+	alias: `Gw.Keybinding.TextInsert.${alias}`,
 	name: key!,
 	conditions: [{ alias: 'Gw.Condition.TextInputFocused' }],
-	meta: { key: key!, command: `Gw.Command.Utilities.${alias}` },
+	meta: { key: key!, command: `Gw.Command.TextInsert.${alias}` },
 });
 
 export const extensions: GwAnyManifest[] = [
-	{ type: 'group', alias: 'Gw.Group.Utilities', name: 'Utilities', meta: { label: '#utilities_group' } },
+	{ type: 'group', alias: 'Gw.Group.TextInsert', name: 'Insert', meta: { label: '#text_insert_group' } },
 	...tools.map(command),
 	...tools.filter((tool) => tool.key).map(keybinding),
 	{
 		type: 'icons',
-		alias: 'Gw.Icons.Utilities',
-		name: 'Utilities icons',
+		alias: 'Gw.Icons.TextInsert',
+		name: 'Text insert icons',
 		icons: () => import('./icons.ts'),
 	},
 	{
 		type: 'setting',
-		alias: 'Gw.Setting.Utilities.DateFormat',
+		alias: 'Gw.Setting.TextInsert.DateFormat',
 		name: 'Date format',
 		meta: {
-			key: 'utilities.dateFormat',
+			key: 'text-insert.dateFormat',
 			valueType: 'string',
 			default: 'iso',
 			scope: 'user',
@@ -114,10 +92,10 @@ export const extensions: GwAnyManifest[] = [
 	},
 	{
 		type: 'setting',
-		alias: 'Gw.Setting.Utilities.PasswordLength',
+		alias: 'Gw.Setting.TextInsert.PasswordLength',
 		name: 'Password length',
 		meta: {
-			key: 'utilities.passwordLength',
+			key: 'text-insert.passwordLength',
 			valueType: 'number',
 			default: 12,
 			scope: 'user',
@@ -125,10 +103,10 @@ export const extensions: GwAnyManifest[] = [
 	},
 	{
 		type: 'setting',
-		alias: 'Gw.Setting.Utilities.PassphraseWords',
+		alias: 'Gw.Setting.TextInsert.PassphraseWords',
 		name: 'Passphrase words',
 		meta: {
-			key: 'utilities.passphraseWords',
+			key: 'text-insert.passphraseWords',
 			valueType: 'number',
 			default: 6,
 			scope: 'user',
@@ -136,8 +114,8 @@ export const extensions: GwAnyManifest[] = [
 	},
 	{
 		type: 'localization',
-		alias: 'Gw.Localization.Utilities.En',
-		name: 'Utilities (English)',
+		alias: 'Gw.Localization.TextInsert.En',
+		name: 'Text insert (English)',
 		meta: { culture: 'en' },
 		localizations: () => import('./localization/en.ts'),
 	},

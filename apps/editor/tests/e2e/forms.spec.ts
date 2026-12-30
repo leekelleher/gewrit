@@ -11,7 +11,7 @@ const PACKAGES = [
 	'packages/storage-local.js',
 	'packages/documents.js',
 	'packages/forms.js',
-	'packages/utilities.js',
+	'packages/text-insert.js',
 	CONTENT_TYPES_PACKAGE,
 ];
 const SETTINGS = { 'storage-local.collections': 'blog, notes, puzzles, reviews' };
@@ -165,7 +165,7 @@ test('works with the keyboard: Tab moves on, and the commands act on the focused
 	await page.keyboard.press('ControlOrMeta+b');
 	await expect(textbox(page, 'Title')).toHaveValue('**bold**');
 	await page.keyboard.press('End');
-	await runCommand(page, 'Insert UUID');
+	await runCommand(page, 'Insert generated UUID (GUID)');
 	await expect(textbox(page, 'Title')).toHaveValue(/^\*\*bold\*\*[0-9a-f-]{36}$/);
 });
 
