@@ -25,6 +25,8 @@ Type anywhere, or clear this page and start your own. On a Mac, use Cmd for Ctrl
 ## Where your text is kept
 
 In this browser. There is no account and no server. The browser can clear its data, so this demo is not the place for your only copy.
+
+If you host Gewrit yourself, extensions and two small PHP servers can keep your documents and images on your server instead. "View on GitHub" shows how.
 `;
 
 /**
