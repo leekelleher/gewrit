@@ -1,6 +1,6 @@
 # 2. Gewrit is an extensible editor shell
 
-Status: accepted (12-12-2026). ADR 94 adds the command palette to the core. ADR 97 trims the public API to what authors use.
+Status: accepted (12-12-2026). ADR 94 adds the command palette to the core. ADR 97 trims the public API to what authors use. [ADR 137](0137-identity-wording.md) supersedes its wording, not its architecture.
 
 ## Context
 

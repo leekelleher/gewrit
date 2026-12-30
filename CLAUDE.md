@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Gewrit is an extensible editor shell: a static client (TypeScript + Lit, built with Vite) whose core is an empty workspace, a command palette and an extension system. Everything else is an extension. Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for current and planned work.
+Gewrit: "A minimalist, local-first place to write. Everything else is an extension." It is a static client (TypeScript + Lit, built with Vite) whose core is an empty workspace, a command palette and an extension system (ADR 137). Read `docs/adr/` before changing the architecture, and `docs/roadmap.md` for current and planned work.
 
 ## Commands
 
@@ -30,7 +30,7 @@ npm workspaces (ADR 111). The root holds the scripts, the shared tool configurat
 
 ## Conventions
 
-- Gewrit is not public until 1.0, so the API may break. Remove old names: no aliases, deprecations or compatibility code.
+- Gewrit is not stable until 1.0, so the API may break. Remove old names: no aliases, deprecations or compatibility code.
 - Use the words as `docs/extending.md` defines them.
 - Finished work leaves `docs/roadmap.md` and goes to `CHANGELOG.md`. Refer to ADRs or versions, not to phases.
 - Strict TypeScript. Relative imports include the `.ts` extension.

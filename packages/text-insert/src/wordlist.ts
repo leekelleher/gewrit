@@ -1,6 +1,6 @@
-// The short word list #1 of the Electronic Frontier Foundation (https://www.eff.org/dice). EFF published it under a
-// Creative Commons Attribution licence (CC BY 3.0 US, https://creativecommons.org/licenses/by/3.0/us/; check eff.org/copyright
-// for the current version). Copied from Scratchpad without changes.
+// The short word list #1 of the Electronic Frontier Foundation (https://www.eff.org/dice), under a Creative Commons
+// Attribution licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; see https://www.eff.org/copyright).
+// Copied from Scratchpad without changes.
 export default [
 	'acid',
 	'acorn',

@@ -31,11 +31,10 @@ To assess, in no order.
 - **Copies.** After a save or delete on the main storage provider, the document manager repeats it on the others, one way. A failed copy shows a message and does not block.
 - **Login in the app.** If the plain prompt of HTTP Basic is not enough.
 - **Repeated groups of fields** in a content type.
-- **Form for the blog posts of leekelleher.com.** Its `pagenode.php` does not read real YAML: it keeps quotes, reads tags only as `a, b`, and 16 posts are not valid YAML.
-- **Media property editor,** for the image of a content type. It would come with the form for the blog posts.
+- **Media property editor,** for the image of a content type.
 - **Separate repositories for the PHP apps.**
 - **Debug mode.** A toggle that shows the extension slots, to demonstrate where each extension type sits in the layout of the app and workspace.
-- **Kitchen sink example.** It shows the extension points (modal, panel, command palette and so on) and would be the GitHub Pages demo.
+- **Kitchen sink example.** It shows the extension points (modal, panel, command palette and so on).
 - **Browser data per install.** Two Gewrit folders on one origin share the drafts, the recent documents, the settings and the documents of `storage-local`: put the folder in their names. It needs a choice about the data that is there now.
 - **Clear local data.** A command that removes what the browser holds. Drafts of server documents stay there as plain text, for the next user of a shared computer.
 - **Image metadata.** A PNG, WebP or AVIF is uploaded with what it holds, which can be where it was taken. Remove it without losing animation, or warn before the upload.

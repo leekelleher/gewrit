@@ -55,7 +55,7 @@ Some text transforms are ported from [Scratchpad](https://github.com/sesh/scratc
 
 ## EFF short word list
 
-The passphrase word list is the short word list #1 of the [Electronic Frontier Foundation](https://www.eff.org/dice), under a Creative Commons Attribution licence (CC BY 3.0 US). It is copied from Scratchpad without changes. The licence version is not checked against eff.org/copyright yet.
+The passphrase word list is the short word list #1 of the [Electronic Frontier Foundation](https://www.eff.org/dice), under the [Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0), which [eff.org/copyright](https://www.eff.org/copyright) applies to the material of the EFF. It is copied from Scratchpad without changes.
 
 ## yaml
 

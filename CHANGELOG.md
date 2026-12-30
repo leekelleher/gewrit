@@ -6,6 +6,8 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 ## Unreleased
 
+- Gewrit is now described as "A minimalist, local-first place to write. Everything else is an extension." ([ADR 137](docs/adr/0137-identity-wording.md)).
+
 - `headerItem`, `toolbarItem` and `footerItem` keep their names, and the guide says what belongs in each ([ADR 132](docs/adr/0132-region-names-stay.md)).
 - `conditions` are the only gate on a command: `isEnabled()`, `GwPaletteRow.enabled` and `GwCommandController.enabled` are gone, and a command that cannot run is hidden, not dimmed. `textInputCommand()` now needs the condition `Gw.Condition.TextInputAvailable` ([ADR 133](docs/adr/0133-conditions-are-the-only-gate.md)).
 - A new extension type, `group`, keeps commands, toolbar items, header items and footer items together, under a heading in the command palette and the keyboard shortcuts dialog. The built-in commands are in groups for Markdown, Documents, Insert and Transform ([ADR 134](docs/adr/0134-group-type.md)).
@@ -52,9 +54,9 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 - A PHP media server, `apps/media-php` ([ADR 126](docs/adr/0126-media-server.md)), and the `media` package with a panel, paste and drop ([ADR 127](docs/adr/0127-images-in-the-text.md)).
 - Panels are back in the core ([ADR 128](docs/adr/0128-panels-return.md)). Version 0.3.0 had removed them.
 
-### Phase 16: Gewrit on leekelleher.com
+### Phase 16: use on a live site
 
-- The blog posts of the site are edited with Gewrit, on the computer and on the live host.
+- The blog posts of a site are edited with Gewrit, on the computer and on the live host.
 - The build uses relative URLs, so that it works from a folder of a site.
 
 ## 0.6.0 (29-12-2026)
