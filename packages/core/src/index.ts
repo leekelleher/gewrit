@@ -50,6 +50,8 @@ export type {
 	GwWorkspaceManifest,
 } from './extension-registry/manifest-types.ts';
 export { GW_EXTENSION_REGISTRY_CONTEXT, GwExtensionRegistry } from './extension-registry/registry.ts';
+export { groupManifests } from './extension-registry/group-manifests.ts';
+export type { GwGroupSection } from './extension-registry/group-manifests.ts';
 export { GW_COMMANDS_CONTEXT } from './commands/commands.ts';
 export { GwCommandController } from './commands/command.controller.ts';
 export { textInputCommand } from './commands/text-input-command.ts';

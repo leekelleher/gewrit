@@ -12,6 +12,7 @@ The palette listed more than 15 commands under one heading. `weight` could keep 
 - A group takes its place by its own weight, among the items without one. In a group, the items sort by their weight.
 - A slot puts the items of a group in a box with the role `group`, named by the label, with a line between it and its neighbours. It hides while all its items are hidden. A slot with `single` ignores groups.
 - The palette lists the recently used commands, then the groups under their labels, then the other commands under "Other commands". "All commands" is gone.
+- The `shortcuts` dialog lists the groups the same way. The core exports `groupManifests()`, so that both order them alike.
 - `documents`, `markdown` and `utilities` register a group each. `forms` uses the one of `documents`.
 
 ## Consequences

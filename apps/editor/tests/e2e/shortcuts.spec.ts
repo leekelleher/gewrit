@@ -19,7 +19,8 @@ test('Mod+K Mod+S lists the keyboard shortcuts, and Escape gives the focus back 
 	await page.keyboard.press('ControlOrMeta+S');
 	await expect(row(page, 'Bold')).toContainText(/(Ctrl|Cmd)\+B/);
 	await expect(row(page, 'Command palette')).toContainText('F1');
-	await expect(dialog(page).getByRole('list')).toBeFocused();
+	await expect(dialog(page).getByRole('list', { name: 'Markdown' })).toContainText('Bold');
+	await expect(dialog(page).getByRole('group', { name: 'Keyboard shortcuts' })).toBeFocused();
 
 	await page.keyboard.press('Escape');
 	await expect(dialog(page)).toHaveCount(0);

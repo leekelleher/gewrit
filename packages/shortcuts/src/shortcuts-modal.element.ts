@@ -1,16 +1,17 @@
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import {
 	ContextConsumer,
 	describeKey,
 	GW_EXTENSION_REGISTRY_CONTEXT,
 	GwLocalizeController,
 	GwObserveController,
+	groupManifests,
 } from '@gewrit/core';
-import type { GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
+import type { GwCommandManifest, GwGroupManifest, GwKeybindingManifest } from '@gewrit/core';
 
 /**
- * The content of the shortcuts dialog: each command that has a keybinding, with all its keys, in the order of the
- * commands. The conditions of the bindings are not looked at: the dialog has the focus, so the keys of the editor
+ * The content of the shortcuts dialog: each command that has a keybinding, with all its keys. The groups come first,
+ * under their labels, and then the commands without a group, as in the command palette. The conditions of the bindings are not looked at: the dialog has the focus, so the keys of the editor
  * would be missing.
  */
 export class GwShortcutsModalElement extends LitElement {
@@ -22,16 +23,29 @@ export class GwShortcutsModalElement extends LitElement {
 			box-sizing: border-box;
 		}
 
-		ul {
+		#list {
 			max-height: min(27rem, 70vh);
 			overflow-y: auto;
 			scrollbar-width: thin;
-			margin: 0.75rem 0 0;
+			margin-block-start: 0.75rem;
+		}
+
+		h3 {
+			margin: 0;
+			padding: 0.5rem 0.5rem 0.25rem;
+			font-size: 0.75em;
+			font-weight: normal;
+			text-align: end;
+			opacity: 0.7;
+		}
+
+		ul {
+			margin: 0;
 			padding: 0;
 			list-style: none;
 		}
 
-		ul:focus-visible {
+		#list:focus-visible {
 			outline: 1px solid var(--gw-border, currentColor);
 			outline-offset: 1px;
 		}
@@ -66,6 +80,7 @@ export class GwShortcutsModalElement extends LitElement {
 	readonly #localize = new GwLocalizeController(this);
 	readonly #commands = new GwObserveController<readonly GwCommandManifest[]>(this);
 	readonly #keybindings = new GwObserveController<readonly GwKeybindingManifest[]>(this);
+	readonly #groups = new GwObserveController<readonly GwGroupManifest[]>(this);
 
 	// The registry arrives when the element connects.
 	protected readonly registryConsumer = new ContextConsumer(this, {
@@ -73,32 +88,54 @@ export class GwShortcutsModalElement extends LitElement {
 		callback: (registry) => {
 			this.#commands.observe(registry.byType('command'));
 			this.#keybindings.observe(registry.byType('keybinding'));
+			this.#groups.observe(registry.byType('group'));
 		},
 	});
 
 	// The list takes the focus, so that the arrow keys scroll it.
 	protected override firstUpdated(): void {
-		this.renderRoot.querySelector('ul')!.focus();
+		this.renderRoot.querySelector<HTMLElement>('#list')!.focus();
+	}
+
+	/** The keys of a command, as the user knows them. */
+	#keysOf({ alias }: GwCommandManifest): string[] {
+		// The keybindings arrive with the commands, from the same registry.
+		return this.#keybindings
+			.value!.filter((binding) => binding.meta.command === alias)
+			.map((binding) => describeKey(binding.meta.key));
+	}
+
+	/** The commands that have keys, by group. Those without a group are last. */
+	#sections(): { heading: string; commands: GwCommandManifest[] }[] {
+		const bound = (this.#commands.value ?? []).filter((command) => this.#keysOf(command).length > 0);
+		const sections = groupManifests(bound, this.#groups.value ?? []);
+		const grouped = sections.flatMap(({ group, manifests }) =>
+			group ? [{ heading: this.#localize.string(group.meta?.label ?? group.name), commands: manifests }] : [],
+		);
+		const others = sections.flatMap(({ group, manifests }) => (group ? [] : manifests));
+		if (others.length === 0) return grouped;
+		// Without a group, there is nothing to tell the others apart from.
+		const heading = grouped.length > 0 ? this.#localize.term('shortcuts_other') : '';
+		return [...grouped, { heading, commands: others }];
 	}
 
 	protected override render() {
-		const bindings = this.#keybindings.value ?? [];
-		const rows = (this.#commands.value ?? []).flatMap((command) => {
-			const keys = bindings
-				.filter((binding) => binding.meta.command === command.alias)
-				.map((binding) => describeKey(binding.meta.key));
-			return keys.length > 0 ? [{ label: this.#localize.string(command.meta?.label ?? command.name), keys }] : [];
-		});
 		return html`<strong id="title">${this.#localize.term('shortcuts_title')}</strong>
-			<ul tabindex="0" aria-labelledby="title">
-				${rows.map(
-					({ label, keys }) =>
-						html`<li>
-							<span>${label}</span>
-							<span class="keys">${keys.map((key) => html`<kbd>${key}</kbd>`)}</span>
-						</li>`,
+			<div id="list" role="group" tabindex="0" aria-labelledby="title">
+				${this.#sections().map(
+					({ heading, commands }, index) =>
+						html`${heading ? html`<h3 id="group-${index}">${heading}</h3>` : nothing}
+							<ul aria-labelledby=${heading ? `group-${index}` : nothing}>
+								${commands.map(
+									(command) =>
+										html`<li>
+											<span>${this.#localize.string(command.meta?.label ?? command.name)}</span>
+											<span class="keys">${this.#keysOf(command).map((key) => html`<kbd>${key}</kbd>`)}</span>
+										</li>`,
+								)}
+							</ul>`,
 				)}
-			</ul>`;
+			</div>`;
 	}
 }
 

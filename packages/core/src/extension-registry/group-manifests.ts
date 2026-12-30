@@ -2,7 +2,7 @@ import type { GwGroupable, GwManifest } from './manifest.ts';
 import type { GwGroupManifest } from './manifest-types.ts';
 
 /** The manifests of a group, or one manifest without a group. */
-export interface GwSection<T> {
+export interface GwGroupSection<T> {
 	group?: GwGroupManifest;
 	manifests: T[];
 }
@@ -14,9 +14,9 @@ export interface GwSection<T> {
 export function groupManifests<T extends GwManifest & GwGroupable>(
 	manifests: readonly T[],
 	groups: readonly GwGroupManifest[],
-): GwSection<T>[] {
-	const sections: GwSection<T>[] = [];
-	const byAlias = new Map<string, GwSection<T>>();
+): GwGroupSection<T>[] {
+	const sections: GwGroupSection<T>[] = [];
+	const byAlias = new Map<string, GwGroupSection<T>>();
 	for (const manifest of manifests) {
 		const group = groups.find((candidate) => candidate.alias === manifest.group);
 		let section = group && byAlias.get(group.alias);
@@ -27,6 +27,6 @@ export function groupManifests<T extends GwManifest & GwGroupable>(
 		}
 		section.manifests.push(manifest);
 	}
-	const weight = ({ group, manifests }: GwSection<T>) => (group ?? manifests[0]!).weight ?? 0;
+	const weight = ({ group, manifests }: GwGroupSection<T>) => (group ?? manifests[0]!).weight ?? 0;
 	return sections.sort((a, b) => weight(b) - weight(a));
 }
