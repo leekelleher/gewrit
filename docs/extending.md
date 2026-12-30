@@ -3,38 +3,38 @@
 A package is an ES module. It exports a `name` and a list of manifests. Nothing runs when it loads: code runs when an extension is used, or in an `entryPoint` ([ADR 60](adr/0060-entry-point.md)).
 
 ```js
-// hello/index.js
+// basic/index.js
 import { peek } from '@gewrit/core';
 
-export const name = 'Hello';
+export const name = 'Basic';
 
 /** @type {import('@gewrit/core').GwAnyManifest[]} */
 export const extensions = [
 	{
 		type: 'command',
-		alias: 'Hello.Command.Greet',
+		alias: 'Basic.Command.Greet',
 		name: 'Greet',
 		api: async () => ({ default: { execute: ({ host }) => peek(host, { message: 'Hello' }) } }),
 	},
 	{
 		type: 'toolbarItem',
-		alias: 'Hello.ToolbarItem.Greet',
+		alias: 'Basic.ToolbarItem.Greet',
 		name: 'Greet',
-		meta: { command: 'Hello.Command.Greet', label: 'Say hello' },
+		meta: { command: 'Basic.Command.Greet', label: 'Say hello' },
 	},
 	{
 		type: 'keybinding',
-		alias: 'Hello.Keybinding.Greet',
+		alias: 'Basic.Keybinding.Greet',
 		name: 'Greet',
-		meta: { key: 'Mod+Shift+H', command: 'Hello.Command.Greet' },
+		meta: { key: 'Mod+Shift+H', command: 'Basic.Command.Greet' },
 	},
 ];
 ```
 
-A complete example is in [`examples/hello/`](../examples/hello/index.js). [`examples/greeter/`](../examples/greeter/index.js) adds a setting, an entry point, a condition, a chord and a palette source. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
+A complete example is in [`examples/basic/`](../examples/basic/index.js). [`examples/advanced/`](../examples/advanced/index.js) adds a setting, an entry point, a condition, a chord and a palette source. Host the file anywhere (a CDN, your own server) and list its URL in the static `gewrit.config.json`. The built-in packages are listed there too, as `packages/<name>.js` ([ADR 47](adr/0047-built-in-packages.md)):
 
 ```json
-{ "packages": ["https://example.com/hello/index.js"], "settings": { "storage-local.collections": "blog, notes" } }
+{ "packages": ["https://example.com/basic/index.js"], "settings": { "storage-local.collections": "blog, notes" } }
 ```
 
 `settings` is optional: it holds the values of the site for the settings of packages ([ADR 62](adr/0062-config-settings.md)). A relative URL is relative to the page. All packages load at the same time. A package that fails to load is logged and skipped, and a notification names it ([ADR 33](adr/0033-package-loading.md), [104](adr/0104-start-up-failures.md)).

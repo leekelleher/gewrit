@@ -1,10 +1,10 @@
 // A Gewrit extension package: a plain ES module that anyone can host at a URL.
-// List that URL in `gewrit.config.json` (`{ "packages": ["https://example.com/hello/index.js"] }`).
+// List that URL in `gewrit.config.json` (`{ "packages": ["https://example.com/basic/index.js"] }`).
 // '@gewrit/core' is a bare import: the page's import map points it at the running core.
 import { lucide, peek } from '@gewrit/core';
 
 /** The name of the package. */
-export const name = 'Hello';
+export const name = 'Basic';
 
 /** @type {import('@gewrit/core').GwAnyManifest[]} */
 export const extensions = [
@@ -12,7 +12,7 @@ export const extensions = [
 		// A command is something to do. Its code loads the first time it runs.
 		// `meta.label` and `meta.icon` are how the command shows up in the command palette (Ctrl+Shift+P), and anywhere else.
 		type: 'command',
-		alias: 'Hello.Command.Greet',
+		alias: 'Basic.Command.Greet',
 		name: 'Greet',
 		meta: { label: 'Say hello', icon: 'hand' },
 		api: async () => ({
@@ -26,23 +26,23 @@ export const extensions = [
 	{
 		// An extra: a toolbar button for the command. It uses the label and the icon of the command.
 		type: 'toolbarItem',
-		alias: 'Hello.ToolbarItem.Greet',
+		alias: 'Basic.ToolbarItem.Greet',
 		name: 'Greet',
 		weight: 10,
-		meta: { command: 'Hello.Command.Greet' },
+		meta: { command: 'Basic.Command.Greet' },
 	},
 	{
 		// A shortcut for the same command. `Mod` is Ctrl, or Cmd on macOS.
 		type: 'keybinding',
-		alias: 'Hello.Keybinding.Greet',
+		alias: 'Basic.Keybinding.Greet',
 		name: 'Greet',
-		meta: { key: 'Mod+Shift+H', command: 'Hello.Command.Greet' },
+		meta: { key: 'Mod+Shift+H', command: 'Basic.Command.Greet' },
 	},
 	{
 		// The icon for the button: a name that maps to SVG.
 		type: 'icons',
-		alias: 'Hello.Icons',
-		name: 'Hello icons',
+		alias: 'Basic.Icons',
+		name: 'Basic icons',
 		icons: async () => ({
 			default: {
 				// `lucide()` wraps the inside of a Lucide icon (https://lucide.dev/icons/heart-handshake, ISC licence) in an <svg>.

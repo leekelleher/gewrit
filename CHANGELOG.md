@@ -8,6 +8,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 - Gewrit is now described as "A minimalist, local-first place to write. Everything else is an extension." ([ADR 137](docs/adr/0137-identity-wording.md)).
 - The GitHub Pages demo opens with a short tour, and has sample content types and a button to the repository (`examples/demo`). `vite build --mode demo` builds it.
+- The example packages `hello` and `greeter` are now `examples/basic` and `examples/advanced`.
 
 - `headerItem`, `toolbarItem` and `footerItem` keep their names, and the guide says what belongs in each ([ADR 132](docs/adr/0132-region-names-stay.md)).
 - `conditions` are the only gate on a command: `isEnabled()`, `GwPaletteRow.enabled` and `GwCommandController.enabled` are gone, and a command that cannot run is hidden, not dimmed. `textInputCommand()` now needs the condition `Gw.Condition.TextInputAvailable` ([ADR 133](docs/adr/0133-conditions-are-the-only-gate.md)).

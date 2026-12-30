@@ -32,7 +32,7 @@ export default defineConfig({
 			// Another origin: the tests load extension packages from here (examples/ and tests/e2e/fixtures/ of the editor).
 			cwd,
 			command: 'node apps/editor/tests/e2e/serve-fixtures.ts',
-			url: `http://localhost:${fixturesPort}/examples/hello/index.js`,
+			url: `http://localhost:${fixturesPort}/examples/basic/index.js`,
 			env: { PORT: String(fixturesPort) },
 			reuseExistingServer: !process.env.CI,
 		},
