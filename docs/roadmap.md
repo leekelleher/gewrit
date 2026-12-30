@@ -9,7 +9,6 @@ What is done is in the [changelog](../CHANGELOG.md), and decisions are recorded 
 Work in progress.
 
 - **Fewer concepts.** `headerItem` and the header row, `conditions` next to `isEnabled`, and two ways to evaluate a condition.
-- **Naming of `headerItem` and `toolbarItem`.** Should they be `headerApps`, as in Umbraco?
 - **Grouping of extensions,** for `headerItem`, `footerItem`, `toolbarItem` and `command`. For commands it keeps similar ones together, such as Markdown formatting.
 
 ## Next

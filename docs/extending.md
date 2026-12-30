@@ -136,13 +136,15 @@ Run a command from your own code with `consumeOnce(host, GW_COMMANDS_CONTEXT).ex
 
 ### Toolbar items and icons
 
+The toolbar is for actions. What says who or where the user is goes in the header, and what reports state goes in the footer ([ADR 132](adr/0132-region-names-stay.md)).
+
 A `toolbarItem` without `elementName` becomes a `gw-toolbar-button`: it shows the icon `meta.icon` (or the label as text), uses `meta.label` as the tooltip and the accessible name, and is disabled while its command is not enabled. Without a `label` or an `icon` of its own, it uses those of its command. A label that starts with `#` is a localization key (`label: '#my_label'`). Set `elementName` to use your own element. It gets the manifest as `.manifest`.
 
 ### Header and footer items
 
 They show in a workspace that uses `gw-workspace-layout`, as the built-in ones do (see Workspaces).
 
-A `headerItem` sits at the left of the header, and a `footerItem` in the footer. Neither has a default element: set `elementName` (and `element`). The footer is not a live region itself: an item that reports something wraps its text in an element with `role="status"`, which is always there, so that a screen reader announces the change ([ADR 101](adr/0101-palette-accessibility.md)). A change of workspace makes new footer items, so a message that arrives with it can be lost: use `peek()` for one that must be heard. Both honour `conditions`. The built-in `documents` package uses a footer item for the name of the open document (weight 100, so it is at the left). Core uses footer items for the pending chord and for the status, which is at the right end (weight -100). The status shows the message of `peek()`: a dot in the colour of the message, and the text. The chord item has the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
+A `headerItem` sits at the left of the header, for identity or context. A `footerItem` sits in the footer, for state. Neither has a default element: set `elementName` (and `element`). The footer is not a live region itself: an item that reports something wraps its text in an element with `role="status"`, which is always there, so that a screen reader announces the change ([ADR 101](adr/0101-palette-accessibility.md)). A change of workspace makes new footer items, so a message that arrives with it can be lost: use `peek()` for one that must be heard. Both honour `conditions`. The built-in `documents` package uses a footer item for the name of the open document (weight 100, so it is at the left). Core uses footer items for the pending chord and for the status, which is at the right end (weight -100). The status shows the message of `peek()`: a dot in the colour of the message, and the text. The chord item has the context `GW_KEYBINDINGS_CONTEXT` (`pending`: the first step of a chord that waits, or `undefined`) ([ADR 72](adr/0072-header-and-footer-slots.md), [73](adr/0073-chord-status-footer-item.md)).
 
 ### The command palette
 
