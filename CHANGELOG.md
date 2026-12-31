@@ -4,14 +4,13 @@ What changed in each version. The reasons are in [`docs/adr/`](docs/adr/), and w
 
 Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer to them.
 
-## Unreleased
+## 0.9.0 (31-12-2026)
 
 - A new README, a [user guide](docs/using.md), a first extension at the top of the author guide, and `CONTRIBUTING.md` and `SECURITY.md`.
 - Gewrit is now described as "A minimalist, local-first place to write. Everything else is an extension." ([ADR 137](docs/adr/0137-identity-wording.md)).
 - The GitHub Pages demo opens with a short tour, and has sample content types and a button to the repository (`examples/demo`). `vite build --mode demo` builds it.
 - A version tag makes a draft release with `gewrit-<version>.zip`: the built editor and the two PHP servers. The install needs no build.
 - The example packages `hello` and `greeter` are now `examples/basic` and `examples/advanced`.
-
 - `headerItem`, `toolbarItem` and `footerItem` keep their names, and the guide says what belongs in each ([ADR 132](docs/adr/0132-region-names-stay.md)).
 - `conditions` are the only gate on a command: `isEnabled()`, `GwPaletteRow.enabled` and `GwCommandController.enabled` are gone, and a command that cannot run is hidden, not dimmed. `textInputCommand()` now needs the condition `Gw.Condition.TextInputAvailable` ([ADR 133](docs/adr/0133-conditions-are-the-only-gate.md)).
 - A new extension type, `group`, keeps commands, toolbar items, header items and footer items together, under a heading in the command palette and the keyboard shortcuts dialog. The built-in commands are in groups for Markdown, Documents, Insert and Transform ([ADR 134](docs/adr/0134-group-type.md)).
