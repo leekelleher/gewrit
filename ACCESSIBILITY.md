@@ -35,6 +35,22 @@ The first four are planned.
 - **Automated:** [axe](https://github.com/dequelabs/axe-core) on the editor, the command palette, a form and several dialogs, and tests of keyboard use, colour contrast and forced colours, in Chromium. An automated check finds only a part of the problems.
 - **Not tested:** screen readers (such as NVDA, Narrator or VoiceOver), 200% and 400% zoom, Windows high contrast mode outside the emulation of the browser, Firefox and Safari, and the shortcuts on keyboard layouts other than US.
 
+## Supported browsers and assistive technology
+
+Gewrit is tested automatically in Chromium only. It is meant to work in current Firefox, Safari and Edge too, but that is not tested here. No screen reader or other assistive technology has been tested yet, so none is listed as supported.
+
+## If you change the interface
+
+- Do everything that you changed with the keyboard only. Focus stays visible, and Tab can always move on.
+- Give each control and dialog a name.
+- Use the colour tokens (`--gw-*`), and check the light and the dark scheme.
+- Add a new view or dialog to the axe checks in `apps/editor/tests/e2e/accessibility.spec.ts`.
+- Update this page if what works, or what is missing, changes.
+
+## Who maintains this
+
+Lee Kelleher, the maintainer of Gewrit, keeps this page up to date.
+
 ## Report a problem
 
 [Open an issue](https://github.com/leekelleher/gewrit/issues). Say what you did, what happened, and which browser and assistive technology you use. Gewrit is a spare-time project, so a reply can take some days.
