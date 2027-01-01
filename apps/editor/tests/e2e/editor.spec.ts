@@ -56,3 +56,29 @@ test('Tab indents, and Escape lets Tab move the focus on', async ({ page }) => {
 	await expect(editor(page)).not.toBeFocused();
 	await expect(editor(page)).toHaveValue('a  ');
 });
+
+test('Ctrl+K L makes a link of the selection', async ({ page }) => {
+	await page.keyboard.type('cow');
+	await page.keyboard.press('ControlOrMeta+A');
+	await page.keyboard.press('ControlOrMeta+K');
+	await page.keyboard.press('L');
+	await page.keyboard.type('/cows');
+	await expect(editor(page)).toHaveValue('[cow](/cows)');
+});
+
+test('a URL that is pasted over a selection makes a link, and Ctrl+Shift+V pastes it plain', async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.evaluate(() => navigator.clipboard.writeText('https://example.com'));
+	await page.keyboard.type('cow');
+	await page.keyboard.press('ControlOrMeta+A');
+	await page.keyboard.press('ControlOrMeta+V');
+	await expect(editor(page)).toHaveValue('[cow](https://example.com)');
+	await page.keyboard.press('ControlOrMeta+Z');
+	await expect(editor(page)).toHaveValue('cow');
+	await page.keyboard.press('ControlOrMeta+A');
+	await page.keyboard.press('ControlOrMeta+Shift+V');
+	await expect(editor(page)).toHaveValue('https://example.com');
+});

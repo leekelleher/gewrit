@@ -122,7 +122,7 @@ describe('the markdown commands', () => {
 describe('the icons of the markdown commands', () => {
 	it('has an icon for each command, and all of them are drawn', () => {
 		const used = markdown.flatMap((manifest) => (manifest.type === 'command' ? [manifest.meta?.icon] : []));
-		expect(used).toEqual(['bold', 'italic', 'indent', 'unindent', 'tab', 'enter']);
+		expect(used).toEqual(['bold', 'italic', 'link', 'indent', 'unindent', 'tab', 'enter']);
 		for (const name of used) expect(icons[name as keyof typeof icons]).toContain('<svg');
 	});
 });

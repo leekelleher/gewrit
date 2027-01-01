@@ -1,7 +1,7 @@
 import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
-/** Markdown editing: bold and italic, indent, and lists that continue. They work on any editor engine. */
+/** Markdown editing: bold, italic and links, indent, and lists that continue. They work on any editor engine. */
 export const name = 'Markdown';
 
 type CommandName = keyof typeof commands;
@@ -39,17 +39,25 @@ export const extensions: GwAnyManifest[] = [
 	{ type: 'group', alias: 'Gw.Group.Markdown', name: 'Markdown', meta: { label: '#markdown_group' } },
 	command('Bold', 'Bold', 'bold', '#markdown_bold', 'bold'),
 	command('Italic', 'Italic', 'italic', '#markdown_italic', 'italic'),
+	command('Link', 'Insert link', 'link', '#markdown_link', 'link'),
 	command('Indent', 'Indent line', 'indent', '#markdown_indent', 'indent'),
 	command('Unindent', 'Unindent line', 'unindent', '#markdown_unindent', 'unindent'),
 	command('Tab', 'Insert indent', 'tab', '#markdown_tab', 'tab'),
 	command('Enter', 'New line', 'enter', '#markdown_enter', 'enter'),
 	keybinding('Bold', 'Mod+B', 'Bold'),
 	keybinding('Italic', 'Mod+I', 'Italic'),
+	keybinding('Link', 'Mod+K L', 'Link'),
 	keybinding('Indent', 'Mod+]', 'Indent'),
 	keybinding('Unindent', 'Mod+[', 'Unindent'),
 	keybinding('Tab', 'Tab', 'Tab'),
 	keybinding('UnindentTab', 'Shift+Tab', 'Unindent'),
 	keybinding('Enter', 'Enter', 'Enter'),
+	{
+		type: 'entryPoint',
+		alias: 'Gw.EntryPoint.Markdown.PasteLink',
+		name: 'Paste a link',
+		api: () => import('./paste-link.entry.ts'),
+	},
 	{
 		type: 'icons',
 		alias: 'Gw.Icons.Markdown',
