@@ -57,6 +57,19 @@ test('Tab indents, and Escape lets Tab move the focus on', async ({ page }) => {
 	await expect(editor(page)).toHaveValue('a  ');
 });
 
+test('Ctrl+E makes code of the selection, and a fence on an empty line', async ({ page }) => {
+	await page.keyboard.type('cow');
+	await page.keyboard.press('ControlOrMeta+A');
+	await page.keyboard.press('ControlOrMeta+E');
+	await expect(editor(page)).toHaveValue('`cow`');
+	await page.keyboard.press('ControlOrMeta+E');
+	await expect(editor(page)).toHaveValue('cow');
+	await editor(page).fill('');
+	await page.keyboard.press('ControlOrMeta+E');
+	await page.keyboard.type('a()');
+	await expect(editor(page)).toHaveValue('```\na()\n```');
+});
+
 test('Ctrl+K L makes a link of the selection', async ({ page }) => {
 	await page.keyboard.type('cow');
 	await page.keyboard.press('ControlOrMeta+A');

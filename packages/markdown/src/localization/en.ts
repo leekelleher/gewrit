@@ -1,5 +1,6 @@
 export default {
 	markdown_bold: 'Bold',
+	markdown_code: 'Code',
 	markdown_enter: 'New line',
 	markdown_indent: 'Indent line',
 	markdown_italic: 'Italic',

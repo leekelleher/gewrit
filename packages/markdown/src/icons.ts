@@ -1,6 +1,6 @@
 // The Markdown icons are from Lucide.
 // Lucide (https://lucide.dev) is licensed under the ISC licence, copyright (c) 2026 Lucide Icons and Contributors.
-// Derived from Feather (MIT licence, copyright (c) 2013-present Cole Bemis): "italic", "link", "corner-down-left".
+// Derived from Feather (MIT licence, copyright (c) 2013-present Cole Bemis): "italic", "code", "link", "corner-down-left".
 // The full notices are in apps/editor/src/public/THIRD-PARTY-NOTICES.md.
 import { lucide } from '@gewrit/core';
 
@@ -9,6 +9,7 @@ export default {
 	italic: lucide(
 		'<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
 	), // italic
+	code: lucide('<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>'), // code
 	link: lucide(
 		'<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>',
 	), // link

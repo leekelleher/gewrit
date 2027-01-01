@@ -33,6 +33,7 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+S        | Save                         |
 | Ctrl+B        | Bold                         |
 | Ctrl+I        | Italic                       |
+| Ctrl+E        | Code                         |
 | Ctrl+K L      | Insert a link                |
 | Ctrl+] Ctrl+[ | Indent and unindent the line |
 | Ctrl+K D      | Insert the date and time     |
