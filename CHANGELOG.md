@@ -6,7 +6,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 ## Unreleased
 
-- "Enabled extensions", in the command palette, lists every extension by package, from a new `insights` package. The registry has `all()` and `packageOf()` ([ADR 141](docs/adr/0141-enabled-extensions-dialog.md)).
+- "About Gewrit", in the command palette, shows the version, the links and the licences, and lists every extension by package, from a new `colophon` package ([ADR 142](docs/adr/0142-about-gewrit.md)). The registry has `all()` and `packageOf()` ([ADR 141](docs/adr/0141-enabled-extensions-dialog.md)).
 - `markdown` has "Unordered list" (`Ctrl+K 8`), "Ordered list" (`Ctrl+K 7`) and "Quote" (`Ctrl+K .`), which put their markers on the selected lines and take them off ([ADR 140](docs/adr/0140-lists-and-quotes.md)).
 - `markdown` has "Code" (`Ctrl+E`): backticks around a text, or a fence around lines. The same key takes it off ([ADR 139](docs/adr/0139-markdown-code.md)).
 

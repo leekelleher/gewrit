@@ -42,7 +42,7 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+K D      | Insert the date and time     |
 | Ctrl+K U      | Insert a UUID                |
 
-"Enabled extensions", in the command palette, lists every extension that is in use, by package.
+"About Gewrit", in the command palette, shows the version and the licences, and lists every extension that is in use, by package.
 
 To make a link, select text and paste a web address. Ctrl+Shift+V pastes the address itself.
 

@@ -22,11 +22,16 @@ test('the keyboard shortcuts have no accessibility violations', async ({ page })
 	expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
 });
 
-test('the enabled extensions have no accessibility violations', async ({ page }) => {
-	await runCommand(page, 'Enabled extensions');
-	await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
-	const { violations } = await new AxeBuilder({ page }).analyze();
-	expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+test('About Gewrit has no accessibility violations, with its packages closed or one open', async ({ page }) => {
+	await runCommand(page, 'About Gewrit');
+	const first = page.getByRole('dialog').locator('summary').first();
+	await expect(first).toBeFocused();
+	for (const open of [false, true]) {
+		if (open) await first.click();
+		await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(open ? 3 : 0);
+		const { violations } = await new AxeBuilder({ page }).analyze();
+		expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+	}
 });
 
 for (const [name, key] of [

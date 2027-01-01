@@ -4,10 +4,10 @@
 	"private": true,
 	"type": "module",
 	"dependencies": {
+		"@gewrit/colophon": "*",
 		"@gewrit/core": "*",
 		"@gewrit/documents": "*",
 		"@gewrit/forms": "*",
-		"@gewrit/insights": "*",
 		"@gewrit/markdown": "*",
 		"@gewrit/media": "*",
 		"@gewrit/shortcuts": "*",

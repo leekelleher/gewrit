@@ -8,7 +8,7 @@
 		"packages/forms.js",
 		"packages/text-insert.js",
 		"packages/shortcuts.js",
-		"packages/insights.js"
+		"packages/colophon.js"
 	],
 	"settings": {
 		"storage-local.collections": "blog, notes"

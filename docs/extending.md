@@ -491,7 +491,7 @@ registry.byType('my-type'); // Observable<readonly MyManifest[]>
 
 ### All extensions
 
-The registry from `GW_EXTENSION_REGISTRY_CONTEXT` has `all()`, an observable of every manifest in the order of registration, and `packageOf(alias)`, the `name` of the package that registered it. It is `undefined` for the extensions of the core. What an entry point registers has the package of the entry point. The `insights` package lists the enabled extensions with them ([ADR 141](adr/0141-enabled-extensions-dialog.md)).
+The registry from `GW_EXTENSION_REGISTRY_CONTEXT` has `all()`, an observable of every manifest in the order of registration, and `packageOf(alias)`, the `name` of the package that registered it. It is `undefined` for the extensions of the core. What an entry point registers has the package of the entry point. The `colophon` package lists the enabled extensions with them, in "About Gewrit" ([ADR 141](adr/0141-enabled-extensions-dialog.md), [142](adr/0142-about-gewrit.md)).
 
 ### Random numbers
 
