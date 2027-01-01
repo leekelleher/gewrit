@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior can be reported in private to GitHub: use "Report content" in the menu of a comment or issue, or the [abuse report form](https://support.github.com/contact/report-abuse). GitHub handles these reports, and the maintainer does not receive them. Gewrit has no private contact of its own for conduct reports.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at <https://leekelleher.com/contact/>. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 
