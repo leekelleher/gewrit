@@ -1,6 +1,7 @@
 import { GW_TEXT_INPUT_CONTEXT, isModalOpen, stay } from '@gewrit/core';
 import type { GwEntryPointApi, GwHostArgs, GwTextInputApi } from '@gewrit/core';
 import { GW_DOCUMENT_CONTEXT } from '@gewrit/documents';
+import { remindAltText } from './alt-text.ts';
 import { insertImages } from './insert.ts';
 import { GW_MEDIA_CONTEXT } from './token.ts';
 
@@ -38,7 +39,7 @@ const entry: GwEntryPointApi = {
 				stay(media.host, { headline: '#media_not_inserted', message: urls.join(', '), color: 'warning' });
 				return;
 			}
-			insertImages(now, urls);
+			remindAltText(media.host, insertImages(now, urls));
 			now.focus();
 		};
 

@@ -26,9 +26,9 @@ function endOfImageAround(text: string, position: number): number | undefined {
  * Put images at the selection, in one undo step. In the front matter that is their URL, and elsewhere a Markdown image:
  * a selected text becomes its alt text, and else the caret goes where the alt text belongs. Several images go on lines
  * of their own. An image never goes inside another one, such as in the alt text where an insert leaves the caret: it
- * goes on the line after that one.
+ * goes on the line after that one. Returns how many of the images have no alt text yet.
  */
-export function insertImages(input: GwTextInputApi, urls: string[]): void {
+export function insertImages(input: GwTextInputApi, urls: string[]): number {
 	let { start, end } = input.getSelection();
 	const text = input.getText();
 	const path = inFrontMatter(text, start);
@@ -39,4 +39,5 @@ export function insertImages(input: GwTextInputApi, urls: string[]): void {
 	const insert = line + urls.map((url) => (path ? url : `![${alt}](${url})`)).join('\n');
 	const caret = !path && urls.length === 1 && !alt ? start + line.length + 2 : start + insert.length;
 	applyEdit(input, { from: start, to: end, insert, selection: { start: caret, end: caret } });
+	return path || alt ? 0 : urls.length;
 }

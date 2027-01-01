@@ -1,4 +1,7 @@
 export default {
+	media_alt_many: 'Add alt text to each image',
+	media_alt_many_check: 'Add alt text to each image, then run “Check accessibility”',
+	media_alt_one: 'Describe the image between the brackets',
 	media_delete: (name: string) => `Delete ${name}`,
 	media_delete_confirm: (name: string) => `Delete ${name}? Pages that use it will show a broken image.`,
 	media_delete_failed: 'The image was not deleted',

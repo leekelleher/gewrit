@@ -9,6 +9,7 @@ import {
 import type { GwPanelHandle, GwTextInputApi, GwTextInputContext } from '@gewrit/core';
 import { css, html, LitElement, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { remindAltText } from './alt-text.ts';
 import type { MediaImage } from './client.ts';
 import { insertImages } from './insert.ts';
 import { GW_MEDIA_CONTEXT } from './token.ts';
@@ -165,7 +166,7 @@ export class GwMediaPanelElement extends LitElement {
 
 	#insert(image: MediaImage): void {
 		const input = this.#holder!.current.get()!;
-		insertImages(input, [image.url]);
+		remindAltText(this, insertImages(input, [image.url]));
 		input.focus();
 		// The text is what the user wants to see now.
 		if (matchMedia(NARROW).matches) this.panel?.close();

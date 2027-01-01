@@ -256,7 +256,7 @@ describe('paste and drop', () => {
 		expect(textarea().value).toBe('a ');
 		release();
 		await vi.waitFor(() => expect(textarea().value).toBe('a ![](/assets/cow.png)'));
-		expect(app.notifications.statuses.get()).toHaveLength(0);
+		expect(status()).toBe('#media_alt_one');
 	});
 
 	it('keeps the status up while a slow upload runs', async () => {
@@ -275,7 +275,7 @@ describe('paste and drop', () => {
 		}
 		release();
 		await vi.waitFor(() => expect(textarea().value).toBe('![](/assets/cow.png)'));
-		expect(app.notifications.statuses.get()).toHaveLength(0);
+		expect(status()).toBe('#media_alt_one');
 	});
 
 	it('names a pasted screenshot by date and time, and shows it in the open panel', async () => {
@@ -396,5 +396,48 @@ describe('paste and drop', () => {
 		await start();
 		await app.entryPoints.stop();
 		expect(transfer('paste', textarea(), [png('a.png')]).taken).toBe(false);
+	});
+});
+
+describe('the alt text message', () => {
+	it('asks for a description after one image without alt text', async () => {
+		await start();
+		await write('');
+		await openPanel();
+		insertButton('cow.png').click();
+		expect(status()).toBe('#media_alt_one');
+	});
+
+	it('asks for the alt text of each image after several', async () => {
+		await start();
+		await write('');
+		transfer('drop', textarea(), [png('a.png'), png('b.png')]);
+		await vi.waitFor(() => expect(status()).toBe('#media_alt_many'));
+	});
+
+	it('names the accessibility check after several, when there is one', async () => {
+		await start();
+		app.registry.register({ type: 'command', alias: 'Gw.Command.Accessibility.Check', name: 'Check accessibility' });
+		await write('');
+		transfer('paste', textarea(), [png('a.png'), png('b.png')]);
+		await vi.waitFor(() => expect(status()).toBe('#media_alt_many_check'));
+	});
+
+	it('says nothing when the selected text became the alt text', async () => {
+		await start();
+		await write('cow', 0, 3);
+		await openPanel();
+		insertButton('cow.png').click();
+		expect(textarea().value).toBe('![cow](/assets/cow.png)');
+		expect(status()).toBeUndefined();
+	});
+
+	it('says nothing in the front matter', async () => {
+		await start();
+		await write('---\nimage: \n---\n', 11);
+		await openPanel();
+		insertButton('cow.png').click();
+		expect(textarea().value).toBe('---\nimage: /assets/cow.png\n---\n');
+		expect(status()).toBeUndefined();
 	});
 });

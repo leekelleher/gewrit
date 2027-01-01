@@ -2,6 +2,8 @@
 
 The images of a site: a panel to browse, upload and insert them, and paste and drop into the text. It needs a server with the HTTP API below. [`apps/media-php`](../../apps/media-php/README.md) is one ([ADR 126](../../docs/adr/0126-media-server.md), [127](../../docs/adr/0127-images-in-the-text.md)).
 
+After an image insert, the footer asks for the alt text.
+
 ## Use
 
 In `gewrit.config.json`, add `packages/media.js`. The site setting `media.url` is the URL of the server, relative to the page. The default is `media/`. It must be on the origin of the page.
