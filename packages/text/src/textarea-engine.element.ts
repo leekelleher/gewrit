@@ -14,6 +14,8 @@ export class GwTextareaEngineElement extends LitElement {
 			flex: 1;
 			min-width: 0;
 			display: flex;
+			/* The probe of #reveal() is placed from here. */
+			position: relative;
 		}
 
 		textarea {
@@ -54,7 +56,10 @@ export class GwTextareaEngineElement extends LitElement {
 			this.#text.set(text);
 		},
 		getSelection: () => ({ start: this.#textarea.selectionStart, end: this.#textarea.selectionEnd }),
-		setSelection: (start, end) => this.#textarea.setSelectionRange(start, end),
+		setSelection: (start, end) => {
+			this.#textarea.setSelectionRange(start, end);
+			this.#reveal(start);
+		},
 		replaceSelection: (text) => this.#insert(text),
 		focus: () => this.#textarea.focus(),
 		element: this,
@@ -92,6 +97,30 @@ export class GwTextareaEngineElement extends LitElement {
 	/** Tell the app that this is the active editor. It needs both the app's holder and the rendered textarea. */
 	#publish(): void {
 		if (this.#holder && this.#textarea) this.#holder.current.set(this.#api);
+	}
+
+	/**
+	 * Scroll to the line of `position`, if it is out of view: a browser does not, for a selection that a script made. A
+	 * copy of the textarea with the text up to there tells where the line is, and then marks the place for the scroll of
+	 * what is around the editor.
+	 */
+	#reveal(position: number): void {
+		const area = this.#textarea;
+		const probe = area.cloneNode() as HTMLTextAreaElement;
+		probe.value = area.value.slice(0, position);
+		probe.style.cssText = `position: absolute; visibility: hidden; overflow: hidden; field-sizing: fixed; height: 0; min-height: 0; padding-bottom: 0; width: ${area.clientWidth}px`;
+		area.after(probe);
+		const line = parseFloat(getComputedStyle(area).lineHeight);
+		const top = probe.scrollHeight - line;
+		if (top < area.scrollTop || top + line > area.scrollTop + area.clientHeight) {
+			area.scrollTop = top - area.clientHeight / 2;
+		}
+		probe.value = '';
+		probe.style.padding = '0';
+		probe.style.height = `${line}px`;
+		probe.style.top = `${area.offsetTop + top - area.scrollTop}px`;
+		probe.scrollIntoView({ block: 'nearest' });
+		probe.remove();
 	}
 
 	#insert(text: string): void {

@@ -1,0 +1,21 @@
+# 148. An accessibility check for Markdown
+
+Status: accepted (01-01-2027).
+
+## Context
+
+ATAG 2.0 B.3.1 and B.3.2 ask for help to find and repair accessibility problems, and B.4.1 for that help to be on by default.
+
+## Decision
+
+- A new package, `accessibility`, with one command, "Check accessibility", and one dialog. The default app loads it.
+- Three checks, each on what text alone can tell: an image without alt text, a heading that skips a level (the page title counts as level 1), and a link without text or with vague text.
+- The checks skip front matter, fenced code and inline code. They are pure, and live in `checks.ts`.
+- The dialog gives the line, the problem and the repair. A problem that is chosen is selected in the text.
+- An empty result says that these checks found nothing, and the dialog always links to the writing guide.
+
+## Consequences
+
+The list of vague words is English only. Reference links, raw HTML, indented code and underlined headings are not read. It checks the focused text input, so in a form that has to be the body. An image that is decorative is reported too: only the author knows.
+
+A browser does not scroll to a selection that a script makes. So `GwTextInputApi.setSelection()` now says that an engine scrolls to it, and the textarea engine does.

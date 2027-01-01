@@ -63,7 +63,7 @@ export class GwColophonModalElement extends LitElement {
 
 		/* It holds the closed rows of the default app, and does not grow: the dialog stays where it is. */
 		#list {
-			height: min(18rem, 50vh);
+			height: min(20rem, 50vh);
 			overflow-y: auto;
 			scrollbar-width: thin;
 		}

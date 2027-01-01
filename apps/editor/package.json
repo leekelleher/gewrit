@@ -4,6 +4,7 @@
 	"private": true,
 	"type": "module",
 	"dependencies": {
+		"@gewrit/accessibility": "*",
 		"@gewrit/colophon": "*",
 		"@gewrit/core": "*",
 		"@gewrit/documents": "*",

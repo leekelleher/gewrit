@@ -6,6 +6,8 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 ## Unreleased
 
+- `GwTextInputApi.setSelection()` scrolls to the selection.
+- "Check accessibility" finds images without alt text, headings that skip a level and vague link text, from a new `accessibility` package ([ADR 148](docs/adr/0148-accessibility-check.md)).
 - `media` asks for alt text after it inserts an image that has none ([ADR 147](docs/adr/0147-alt-text-message.md)).
 - `markdown` has "Heading" (`Ctrl+K H`), which takes the selected lines to level 2, 3, 4 and back to plain text ([ADR 146](docs/adr/0146-heading-command.md)).
 - A page about [accessibility](.github/ACCESSIBILITY.md): the target, the known gaps and what was tested.

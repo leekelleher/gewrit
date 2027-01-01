@@ -8,6 +8,7 @@
 		"packages/forms.js",
 		"packages/text-insert.js",
 		"packages/shortcuts.js",
+		"packages/accessibility.js",
 		"packages/colophon.js"
 	],
 	"settings": {

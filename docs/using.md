@@ -45,6 +45,8 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+K D      | Insert the date and time     |
 | Ctrl+K U      | Insert a UUID                |
 
+"Check accessibility", in the command palette, looks for images without alt text, headings that skip a level, and links whose text says nothing. Choose a problem to select it in the text. It reads the text field that has the focus: in a form, put the focus in the body first.
+
 "About Gewrit", in the command palette, shows the version and the licences, and lists every extension that is in use, by package.
 
 To make a link, select text and paste a web address. Ctrl+Shift+V pastes the address itself.

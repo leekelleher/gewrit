@@ -36,6 +36,17 @@ describe('gw-textarea-engine', () => {
 		expect(getComputedStyle(area).fieldSizing).toBe('content');
 	});
 
+	it('scrolls to a selection that is out of view, and stays where it is for one in view', () => {
+		editor.setText('a line\n'.repeat(500));
+		editor.setSelection(2100, 2101);
+		const scrolled = area.scrollTop;
+		expect(scrolled).toBeGreaterThan(0);
+		editor.setSelection(2107, 2108);
+		expect(area.scrollTop).toBe(scrolled);
+		editor.setSelection(0, 0);
+		expect(area.scrollTop).toBeLessThan(scrolled);
+	});
+
 	it('takes no changes while the app boots', async () => {
 		let finish!: () => void;
 		const started = new Promise<void>((resolve) => (finish = resolve));
