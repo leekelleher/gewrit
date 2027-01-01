@@ -52,7 +52,7 @@ Tab moves the focus to the next control, as it does on other pages.
 
 "Ctrl+K D" means: press Ctrl+K, let go, then press D. To insert a UUID, the site must use HTTPS or be on `localhost`.
 
-[Accessibility](accessibility.md) says what works with a keyboard and assistive technology, and what does not yet.
+[Accessibility](../ACCESSIBILITY.md) says what works with a keyboard and assistive technology, and what does not yet.
 
 ## Documents and drafts
 

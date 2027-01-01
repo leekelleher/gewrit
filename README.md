@@ -42,7 +42,7 @@ Gewrit has [no built-in authentication](docs/using.md#login): your web server do
 
 ## Accessibility
 
-Gewrit aims for ATAG 2.0 level AA, and does not meet it yet. [Accessibility](docs/accessibility.md) says what is in place, what is missing and what was tested.
+Gewrit aims for ATAG 2.0 level AA, and does not meet it yet. [Accessibility](ACCESSIBILITY.md) says what is in place, what is missing and what was tested.
 
 ## Status
 

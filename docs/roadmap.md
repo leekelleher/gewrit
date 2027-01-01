@@ -14,7 +14,7 @@ Nothing is planned yet.
 
 Planning has started.
 
-- **Help to write accessible content** ([ATAG 2.0](https://www.w3.org/TR/ATAG20/) part B): a heading command, a message about alt text after an image insert, an accessibility check of a document, and a writing guide. See [Accessibility](accessibility.md).
+- **Help to write accessible content** ([ATAG 2.0](https://www.w3.org/TR/ATAG20/) part B): a heading command, a message about alt text after an image insert, an accessibility check of a document, and a writing guide. See [Accessibility](../ACCESSIBILITY.md).
 
 ## Later
 
