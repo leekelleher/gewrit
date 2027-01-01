@@ -177,10 +177,10 @@ export interface GwContextManifest extends GwManifest {
 }
 
 /** The part of the registry that an entry point can use. What it registers goes away when the entry point does. */
-export type GwEntryPointRegistry = Pick<
-	GwExtensionRegistry,
-	'register' | 'registerMany' | 'unregister' | 'get' | 'byType'
->;
+export type GwEntryPointRegistry = Pick<GwExtensionRegistry, 'registerMany' | 'unregister' | 'get' | 'byType'> & {
+	/** One argument: the package of what an entry point registers is the package of the entry point. */
+	register(manifest: GwManifest | GwAnyManifest): void;
+};
 
 /** What an entry point receives when it starts. */
 export interface GwEntryPointArgs extends GwHostArgs {

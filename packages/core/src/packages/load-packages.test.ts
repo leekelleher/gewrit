@@ -43,6 +43,18 @@ describe('loadPackages', () => {
 		expect(error).not.toHaveBeenCalled();
 	});
 
+	it('records the name of the package of each extension', async () => {
+		await loadPackages(registry, [pkg('a', 'A.1'), pkg('b', 'B.1')]);
+		expect([registry.packageOf('A.1'), registry.packageOf('B.1')]).toEqual(['a', 'b']);
+	});
+
+	it('leaves no package name of a package that is rolled back', async () => {
+		registry.register({ type: 'command', alias: 'Taken', name: 'Taken' });
+		await loadPackages(registry, [pkg('a', 'A.1', 'Taken')]);
+		expect(registry.packageOf('A.1')).toBeUndefined();
+		expect(registry.packageOf('Taken')).toBeUndefined();
+	});
+
 	it('loads nothing from an empty list', async () => {
 		expect(await loadPackages(registry, [])).toEqual([]);
 	});

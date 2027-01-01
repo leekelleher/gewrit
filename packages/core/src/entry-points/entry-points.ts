@@ -9,12 +9,16 @@ class GwScopedRegistry implements GwEntryPointRegistry {
 	readonly #registry: GwExtensionRegistry;
 	readonly #owned = new Set<string>();
 
-	constructor(registry: GwExtensionRegistry) {
+	/** The package of the entry point: what it registers is from there too. */
+	readonly #packageName: string | undefined;
+
+	constructor(registry: GwExtensionRegistry, packageName: string | undefined) {
 		this.#registry = registry;
+		this.#packageName = packageName;
 	}
 
 	register: GwEntryPointRegistry['register'] = (manifest) => {
-		this.#registry.register(manifest);
+		this.#registry.register(manifest, this.#packageName);
 		this.#owned.add(manifest.alias);
 	};
 
@@ -113,7 +117,7 @@ export class GwEntryPointsManager {
 	}
 
 	#run(manifest: GwEntryPointManifest): Promise<unknown> {
-		const scoped = new GwScopedRegistry(this.#registry);
+		const scoped = new GwScopedRegistry(this.#registry, this.#registry.packageOf(manifest.alias));
 		const started = (async () => {
 			try {
 				const api = (await manifest.api()).default;

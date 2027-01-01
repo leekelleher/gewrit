@@ -46,7 +46,7 @@ export async function loadPackages(
 		const registered: string[] = [];
 		try {
 			for (const manifest of module.extensions) {
-				registry.register(manifest);
+				registry.register(manifest, module.name);
 				registered.push(manifest.alias);
 			}
 			loaded.push(module.name);

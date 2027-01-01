@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { runCommand } from './commands.ts';
 import { seedDocuments } from './seed.ts';
 
 // An automated check with axe. It finds a part of the problems: a screen reader check by hand is still needed.
@@ -16,6 +17,13 @@ test.beforeEach(async ({ page }) => {
 test('the keyboard shortcuts have no accessibility violations', async ({ page }) => {
 	await page.keyboard.press('ControlOrMeta+K');
 	await page.keyboard.press('ControlOrMeta+S');
+	await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+});
+
+test('the enabled extensions have no accessibility violations', async ({ page }) => {
+	await runCommand(page, 'Enabled extensions');
 	await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
 	const { violations } = await new AxeBuilder({ page }).analyze();
 	expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);

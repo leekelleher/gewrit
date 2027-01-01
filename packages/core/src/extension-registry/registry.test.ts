@@ -100,6 +100,27 @@ describe('GwExtensionRegistry', () => {
 		});
 	});
 
+	it('gives every manifest, of every type, in the order of registration', () => {
+		const registry = new GwExtensionRegistry();
+		const seen: string[][] = [];
+		registry.all().subscribe((manifests) => seen.push(manifests.map((m) => m.alias)));
+		registry.register(manifest('B', 'y'));
+		registry.register(manifest('A', 'x', 10));
+		registry.unregister('B');
+		expect(seen).toEqual([[], ['B'], ['B', 'A'], ['A']]);
+	});
+
+	it('remembers the package of a manifest, until it is unregistered', () => {
+		const registry = new GwExtensionRegistry();
+		registry.register(manifest('A'), 'Letters');
+		registry.register(manifest('B'));
+		expect(registry.packageOf('A')).toBe('Letters');
+		expect(registry.packageOf('B')).toBeUndefined();
+		registry.unregister('A');
+		registry.register(manifest('A'));
+		expect(registry.packageOf('A')).toBeUndefined();
+	});
+
 	it('types byType() by the manifest type map, and by an explicit type argument for other types', () => {
 		const registry = new GwExtensionRegistry();
 		expectTypeOf(registry.byType('command')).toEqualTypeOf<Observable<readonly GwCommandManifest[]>>();

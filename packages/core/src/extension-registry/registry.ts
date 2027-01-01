@@ -9,7 +9,11 @@ import type { GwAnyManifest, GwManifestTypes } from './manifest-types.ts';
 export class GwExtensionRegistry {
 	readonly #manifests = new State<readonly GwManifest[]>([]);
 
-	register(manifest: GwManifest | GwAnyManifest): void {
+	/** The package of each manifest that came with one, by alias. */
+	readonly #packages = new Map<string, string>();
+
+	/** `packageName` says where the manifest is from, for `packageOf()`. The package loader gives it. */
+	register(manifest: GwManifest | GwAnyManifest, packageName?: string): void {
 		if (!manifest || typeof manifest.type !== 'string' || !manifest.type) {
 			throw new Error('An extension manifest needs a "type".');
 		}
@@ -19,6 +23,8 @@ export class GwExtensionRegistry {
 		if (this.get(manifest.alias)) {
 			throw new Error(`An extension with the alias "${manifest.alias}" is already registered.`);
 		}
+		// Before the manifests: their observers may ask for the package.
+		if (packageName !== undefined) this.#packages.set(manifest.alias, packageName);
 		this.#manifests.set([...this.#manifests.get(), manifest]);
 	}
 
@@ -31,12 +37,23 @@ export class GwExtensionRegistry {
 		const manifests = this.#manifests.get();
 		const remaining = manifests.filter((manifest) => manifest.alias !== alias);
 		if (remaining.length === manifests.length) return false;
+		this.#packages.delete(alias);
 		this.#manifests.set(remaining);
 		return true;
 	}
 
 	get<M extends GwManifest = GwManifest>(alias: string): M | undefined {
 		return this.#manifests.get().find((manifest) => manifest.alias === alias) as M | undefined;
+	}
+
+	/** The package that a manifest came with, or `undefined` for one that was registered without. */
+	packageOf(alias: string): string | undefined {
+		return this.#packages.get(alias);
+	}
+
+	/** Every manifest, in the order of registration. */
+	all(): Observable<readonly GwManifest[]> {
+		return select(this.#manifests, (manifests) => manifests);
 	}
 
 	/**

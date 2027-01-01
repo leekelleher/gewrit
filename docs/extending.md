@@ -489,6 +489,10 @@ declare module '@gewrit/core' {
 registry.byType('my-type'); // Observable<readonly MyManifest[]>
 ```
 
+### All extensions
+
+The registry from `GW_EXTENSION_REGISTRY_CONTEXT` has `all()`, an observable of every manifest in the order of registration, and `packageOf(alias)`, the `name` of the package that registered it. It is `undefined` for the extensions of the core. What an entry point registers has the package of the entry point. The `insights` package lists the enabled extensions with them ([ADR 141](adr/0141-enabled-extensions-dialog.md)).
+
 ### Random numbers
 
 `randomInt(max)` gives a random whole number from 0 up to, but not including, `max` (1 to 2^32). Every number has the same odds, and it reads `crypto.getRandomValues()`, so it is safe for a secret ([ADR 135](adr/0135-text-packages.md)).

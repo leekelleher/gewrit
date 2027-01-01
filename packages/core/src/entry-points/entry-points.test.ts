@@ -55,6 +55,17 @@ describe('GwEntryPointsManager', () => {
 		expect(typeof ctx.registry.register).toBe('function');
 	});
 
+	it('gives what an entry point registers the package of that entry point', async () => {
+		const onInit: GwEntryPointApi['onInit'] = (ctx) => {
+			ctx.registry.register(command('Added.One'));
+			ctx.registry.registerMany([command('Added.Many')]);
+		};
+		registry.register(entryPoint('A', { onInit }), 'Letters');
+		await manager.start();
+		expect(registry.packageOf('Added.One')).toBe('Letters');
+		expect(registry.packageOf('Added.Many')).toBe('Letters');
+	});
+
 	it('runs an entry point that is registered later, and only once', async () => {
 		const onInit = vi.fn();
 		await manager.start();
