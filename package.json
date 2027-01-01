@@ -4,6 +4,10 @@
 	"private": true,
 	"description": "A minimalist, local-first place to write. Everything else is an extension.",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/leekelleher/gewrit"
+	},
 	"type": "module",
 	"engines": {
 		"node": ">=26"

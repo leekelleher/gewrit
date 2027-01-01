@@ -9,8 +9,11 @@ const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 
 const require = createRequire(import.meta.url);
 
-/** The version of Gewrit: the only one, in the root `package.json`. */
-const { version } = JSON.parse(readFileSync(path('../../package.json'), 'utf8')) as { version: string };
+/** The version of Gewrit, the only one, and its repository: both from the root `package.json`. */
+const { version, repository } = JSON.parse(readFileSync(path('../../package.json'), 'utf8')) as {
+	version: string;
+	repository: { url: string };
+};
 
 /** The URL that the dev server gives to a source file outside its root. */
 const devUrl = (file: string) => `/@fs/${normalizePath(file).replace(/^\//, '')}`;
@@ -155,7 +158,10 @@ export default defineConfig({
 	root: path('./src'),
 	// The build has relative URLs, so that it works from any folder of a site.
 	base: './',
-	define: { __GEWRIT_VERSION__: JSON.stringify(version) },
+	define: {
+		__GEWRIT_VERSION__: JSON.stringify(version),
+		__GEWRIT_REPOSITORY__: JSON.stringify(repository.url),
+	},
 	plugins: [coreImportMap(), builtInPackageUrls(), exampleUrls(), demoBuild()],
 	build: {
 		outDir: '../dist',

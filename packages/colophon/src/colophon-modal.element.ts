@@ -8,17 +8,16 @@ import {
 } from '@gewrit/core';
 import type { GwExtensionRegistry, GwManifest } from '@gewrit/core';
 
-/** The version of Gewrit. The build puts it here. */
+/** The version of Gewrit and the address of its repository. The build puts them here. */
 declare const __GEWRIT_VERSION__: string;
-
-const REPOSITORY = 'https://github.com/leekelleher/gewrit';
+declare const __GEWRIT_REPOSITORY__: string;
 
 /** A file of the repository as it was in this version. */
-const file = (path: string) => `${REPOSITORY}/blob/${__GEWRIT_VERSION__}/${path}`;
+const file = (path: string) => `${__GEWRIT_REPOSITORY__}/blob/${__GEWRIT_VERSION__}/${path}`;
 
 /** The links, by term. */
 const LINKS: [string, string][] = [
-	['colophon_repository', REPOSITORY],
+	['colophon_repository', __GEWRIT_REPOSITORY__],
 	['colophon_changelog', file('CHANGELOG.md')],
 	['colophon_licence', file('LICENSE')],
 	['colophon_notices', file('apps/editor/src/public/THIRD-PARTY-NOTICES.md')],
