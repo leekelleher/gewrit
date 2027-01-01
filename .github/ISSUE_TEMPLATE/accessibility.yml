@@ -6,6 +6,13 @@ body:
   - type: markdown
     attributes:
       value: You do not have to say anything about a disability, and screenshots or recordings are not needed. This issue is public.
+  - type: input
+    id: version
+    attributes:
+      label: Which Gewrit version are you using?
+      description: '"About Gewrit", in the command palette, shows it. If you are unsure, we assume the latest.'
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
