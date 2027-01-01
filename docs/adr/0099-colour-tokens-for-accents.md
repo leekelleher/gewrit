@@ -1,6 +1,6 @@
 # 99. Colour tokens for the accents
 
-Status: accepted (21-12-2026). Amends ADR 56.
+Status: accepted (21-12-2026). Amends ADR 56. ADR 145 changes the values.
 
 ## Context
 

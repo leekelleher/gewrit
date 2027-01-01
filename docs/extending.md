@@ -296,7 +296,7 @@ input.setSelection(start, end);
 
 `applyEdit(input, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
 
-Tab moves the focus, and no built-in package binds it. An engine or extension that binds Tab must give the user a way out with the keyboard, and say what it is: otherwise the editor is a keyboard trap ([ADR 143](adr/0143-tab-moves-the-focus.md)). The built-in engine is [`packages/text`](../packages/text/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.TextInputFocused` that works with any engine.
+Tab moves the focus, and no built-in package binds it. An engine or extension that binds Tab must give the user a way out with the keyboard, and say what it is: otherwise the editor is a keyboard trap. In a form, that binding also takes Tab from the other fields ([ADR 143](adr/0143-tab-moves-the-focus.md)). The built-in engine is [`packages/text`](../packages/text/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.TextInputFocused` that works with any engine.
 
 ### Workspaces
 

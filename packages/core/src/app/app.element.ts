@@ -189,7 +189,7 @@ export class GwAppElement extends LitElement {
 			},
 			// The conditions that core offers.
 			{
-				// Imported with the app: the first Tab or Enter must not wait for a download.
+				// Imported with the app: the first Enter must not wait for a download.
 				type: 'condition',
 				alias: 'Gw.Condition.TextInputAvailable',
 				name: 'Text input available',

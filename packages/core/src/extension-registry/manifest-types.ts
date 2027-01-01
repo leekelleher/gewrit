@@ -72,7 +72,7 @@ export interface GwFooterItemManifest extends GwSlotItemManifest, GwGroupable {
  * Run a command when a key combination is pressed. `key` looks like `Mod+Shift+H`; `Mod` is Ctrl, or Cmd on macOS.
  * Two steps with a space between them make a chord: `Mod+K Mod+S`. The key for the space bar is `Space`.
  * Add `conditions` to limit where the binding applies. Use `Gw.Condition.TextInputFocused` for keys the editor
- * needs, such as Tab and Enter.
+ * needs, such as Enter.
  */
 export interface GwKeybindingManifest extends GwManifest, GwConditional {
 	type: 'keybinding';

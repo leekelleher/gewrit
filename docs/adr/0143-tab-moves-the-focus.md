@@ -14,4 +14,4 @@ Tab indented in the editor, and Escape then Tab left it. The app did not say so,
 
 ## Consequences
 
-An engine or extension that binds Tab must give a way out, and say what it is. Escape has no meaning in the editor.
+An engine or extension that binds Tab must give a way out, and say what it is. Escape has no meaning in the editor. Form fields no longer keep Tab from the keybindings, which amends [ADR 113](0113-the-manager-holds-the-text.md).

@@ -38,6 +38,9 @@ const open = () => app.modals.entries.get();
 
 describe('GwModalToken', () => {
 	it('carries its alias and its defaults', () => {
+		// The name of a dialog comes from its manifest, not from a token.
+		// @ts-expect-error `label` is not an option of a token.
+		new GwModalToken('Test.Modal.Labelled', { label: 'Ignored' });
 		expect(CONFIRM.alias).toBe('Test.Modal.Confirm');
 		expect(CONFIRM.defaults).toEqual({});
 		expect(TOP.defaults).toEqual({ layout: 'top' });

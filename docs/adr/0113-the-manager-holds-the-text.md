@@ -1,6 +1,6 @@
 # 113. The document manager holds the text
 
-Status: accepted (28-12-2026)
+Status: accepted (28-12-2026). ADR 143: Tab reaches the keybindings.
 
 ## Context
 

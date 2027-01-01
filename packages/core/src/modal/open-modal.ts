@@ -12,12 +12,12 @@ import type { GwModalEntry, GwModalOptions } from './modal-manager.ts';
  */
 export class GwModalToken<Data = undefined, Value = undefined> {
 	readonly alias: string;
-	readonly defaults: GwModalOptions;
+	readonly defaults: Omit<GwModalOptions, 'label'>;
 
 	// The type arguments only exist for `openModal()`. They are not used at runtime.
 	declare readonly _types?: { data: Data; value: Value };
 
-	constructor(alias: string, defaults: GwModalOptions = {}) {
+	constructor(alias: string, defaults: Omit<GwModalOptions, 'label'> = {}) {
 		this.alias = alias;
 		this.defaults = defaults;
 	}

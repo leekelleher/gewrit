@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { seedDocuments } from './seed.ts';
 import { openDocument } from './commands.ts';
 
-// The document is in the URL, the footer names it, lists end on Enter, Tab indents
-// several lines, and the text-insert package inserts text with chords.
+// The document is in the URL, the footer names it, lists end on Enter, Mod+K and an
+// arrow indent several lines, and the text-insert package inserts text with chords.
 const OLD = '2008-03-09-an-old-post';
 const HELLO = '2026-09-02-hello-gewrit';
 
