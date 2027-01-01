@@ -57,6 +57,7 @@ export async function openModal<Data, Value>(
 	const handle = modals.open<Value>(element, {
 		layout: token.defaults.layout,
 		lightDismiss: token.defaults.lightDismiss,
+		label: manifest.meta?.label ?? manifest.name,
 	});
 	element.modal = { close: (value) => handle.close(value) };
 	return handle.closed;

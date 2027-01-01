@@ -91,6 +91,20 @@ describe('openModal', () => {
 		expect(open()[1]!.layout).toBe('top');
 	});
 
+	it('names the dialog after the label of the manifest, or else its name', async () => {
+		const elementName = uniqueTag('gw-labelled-modal');
+		customElements.define(elementName, class extends HTMLElement {});
+		app.registry.registerMany([
+			{ type: 'modal', alias: 'Test.Modal.Labelled', name: 'Name', elementName, meta: { label: '#gw_cancel' } },
+		]);
+		void openModal(host, new GwModalToken('Test.Modal.Labelled'));
+		await settle();
+		expect(open()[0]!.label).toBe('#gw_cancel');
+		void openModal(host, CONFIRM, { question: '' });
+		await settle();
+		expect(open()[1]!.label).toBe('Confirm');
+	});
+
 	it('loads the element of the manifest first', async () => {
 		const elementName = uniqueTag('gw-lazy-modal');
 		app.registry.register({

@@ -1,6 +1,7 @@
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { ContextConsumer } from '../context/context.ts';
+import { GwLocalizeController } from '../localization/localize.controller.ts';
 import { GwObserveController } from '../observe/observe.controller.ts';
 import { GW_MODAL_MANAGER_CONTEXT } from './modal-manager.ts';
 import type { GwModalEntry } from './modal-manager.ts';
@@ -22,6 +23,7 @@ export class GwModalHostElement extends LitElement {
 		}
 	`;
 
+	readonly #localize = new GwLocalizeController(this);
 	readonly #entries = new GwObserveController<readonly GwModalEntry[]>(this);
 
 	// The context arrives when the element connects.
@@ -47,6 +49,7 @@ export class GwModalHostElement extends LitElement {
 			(entry) =>
 				html`<dialog
 					class=${entry.layout}
+					aria-label=${entry.label ? this.#localize.string(entry.label) : nothing}
 					@click=${(event: MouseEvent) => this.#lightDismiss(event, entry)}
 					@close=${() => entry.close()}
 				>

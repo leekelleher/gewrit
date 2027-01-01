@@ -8,6 +8,7 @@ export const extensions: GwAnyManifest[] = [
 		type: 'modal',
 		alias: 'Gw.Modal.Colophon',
 		name: 'About Gewrit',
+		meta: { label: '#colophon_title' },
 		elementName: 'gw-colophon-modal',
 		element: () => import('./colophon-modal.element.ts'),
 	},

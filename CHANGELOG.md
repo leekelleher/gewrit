@@ -6,6 +6,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 ## Unreleased
 
+- Dialogs have an accessible name, from `meta.label` of the `modal` manifest, or else its `name` ([ADR 144](docs/adr/0144-dialogs-have-a-name.md)).
 - Tab and Shift+Tab move the focus: the editor no longer indents with them, and "Insert indent" and `GwTextInputApi.editing` are gone. "Indent line" and "Unindent line" are also on `Ctrl+K Right` and `Ctrl+K Left` ([ADR 143](docs/adr/0143-tab-moves-the-focus.md)).
 - "About Gewrit", in the command palette, shows the version, the links and the licences, and lists every extension by package, from a new `colophon` package ([ADR 142](docs/adr/0142-about-gewrit.md)). The registry has `all()` and `packageOf()` ([ADR 141](docs/adr/0141-enabled-extensions-dialog.md)).
 - `markdown` has "Unordered list" (`Ctrl+K 8`), "Ordered list" (`Ctrl+K 7`) and "Quote" (`Ctrl+K .`), which put their markers on the selected lines and take them off ([ADR 140](docs/adr/0140-lists-and-quotes.md)).

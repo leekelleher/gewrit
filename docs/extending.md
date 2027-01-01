@@ -240,7 +240,7 @@ export const CONFIRM_MODAL = new GwModalToken<{ question: string }, boolean>('My
 const confirmed = await openModal(this, CONFIRM_MODAL, { question: 'Delete it?' }); // boolean | undefined
 ```
 
-Register a `modal` manifest with the same alias. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred) or `top` (centred across, near the top). Set `lightDismiss: true` next to it and a click outside the modal closes it too. Modals stack, and Escape closes the top one. `isModalOpen(host, alias?)` tells whether a modal (or the one with that alias) is open ([ADR 95](adr/0095-overlay-list-and-is-modal-open.md)). A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
+Register a `modal` manifest with the same alias. `meta.label` is the accessible name of the dialog (text, or a `#` key), else the `name` of the manifest. The element gets `.data`, and `.modal.close(value)` to give the result back. `layout` is `dialog` (centred) or `top` (centred across, near the top). Set `lightDismiss: true` next to it and a click outside the modal closes it too. Modals stack, and Escape closes the top one. `isModalOpen(host, alias?)` tells whether a modal (or the one with that alias) is open ([ADR 95](adr/0095-overlay-list-and-is-modal-open.md)). A dismissed modal resolves to `undefined`. It does not reject ([ADR 41](adr/0041-modals.md)).
 
 ### Panels
 

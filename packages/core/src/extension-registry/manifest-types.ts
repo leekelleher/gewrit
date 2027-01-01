@@ -110,6 +110,8 @@ export interface GwGroupManifest extends GwManifest {
 /** The element of a modal. Open it with `openModal()` and a `GwModalToken` that has the same alias. */
 export interface GwModalManifest extends GwElementManifest {
 	type: 'modal';
+	/** The accessible name of the dialog: text, or a term key that starts with `#`. Default: `name`. */
+	meta?: { label?: string };
 }
 
 /** The element of a panel, docked beside the workspace. Open it with `togglePanel()`. */

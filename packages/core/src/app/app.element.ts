@@ -229,6 +229,7 @@ export class GwAppElement extends LitElement {
 				type: 'modal',
 				alias: GW_CONFIRM_MODAL.alias,
 				name: 'Confirm',
+				meta: { label: '#gw_confirm' },
 				elementName: 'gw-confirm-modal',
 				element: () => import('../modal/confirm-modal.element.ts'),
 			},

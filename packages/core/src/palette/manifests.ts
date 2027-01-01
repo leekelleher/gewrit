@@ -20,6 +20,7 @@ export const paletteManifests: GwAnyManifest[] = [
 		type: 'modal',
 		alias: 'Gw.Modal.Palette',
 		name: 'Command palette',
+		meta: { label: '#gw_palette_commands' },
 		elementName: 'gw-command-palette',
 		element: () => import('./palette.element.ts'),
 	},

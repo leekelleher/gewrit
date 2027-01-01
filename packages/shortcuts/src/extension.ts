@@ -8,6 +8,7 @@ export const extensions: GwAnyManifest[] = [
 		type: 'modal',
 		alias: 'Gw.Modal.Shortcuts',
 		name: 'Keyboard shortcuts',
+		meta: { label: '#shortcuts_title' },
 		elementName: 'gw-shortcuts-modal',
 		element: () => import('./shortcuts-modal.element.ts'),
 	},

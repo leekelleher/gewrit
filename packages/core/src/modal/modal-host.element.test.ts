@@ -34,6 +34,15 @@ describe('gw-modal-host', () => {
 		expect(dialog!.contains(content)).toBe(true);
 	});
 
+	it('gives the dialog its label as the accessible name', async () => {
+		const { manager, host } = await mountHost();
+		manager.open(document.createElement('div'), { label: 'Save as' });
+		manager.open(document.createElement('div'));
+		await host.updateComplete;
+		expect(dialogs(host)[0]!.getAttribute('aria-label')).toBe('Save as');
+		expect(dialogs(host)[1]!.hasAttribute('aria-label')).toBe(false);
+	});
+
 	it('uses the top layout, near the top of the page', async () => {
 		const { manager, host } = await mountHost();
 		manager.open(document.createElement('div'), { layout: 'top' });

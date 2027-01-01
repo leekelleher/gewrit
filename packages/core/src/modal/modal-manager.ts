@@ -10,12 +10,15 @@ export interface GwModalOptions {
 	layout?: GwModalLayout;
 	/** A click outside the modal closes it, as Escape does. Default: false. */
 	lightDismiss?: boolean;
+	/** The accessible name of the dialog: text, or a term key that starts with `#`. */
+	label?: string;
 }
 
 export interface GwModalEntry extends GwOverlayEntry {
 	readonly element: HTMLElement;
 	readonly layout: GwModalLayout;
 	readonly lightDismiss: boolean;
+	readonly label?: string;
 }
 
 /** Holds the open modals. Modals stack: the last one opened is on top. */
@@ -28,9 +31,9 @@ export class GwModalManager {
 
 	open<R = unknown>(
 		element: HTMLElement,
-		{ layout = 'dialog', lightDismiss = false }: GwModalOptions = {},
+		{ layout = 'dialog', lightDismiss = false, label }: GwModalOptions = {},
 	): GwOverlayHandle<R> {
-		return this.#list.open<R>({ element, layout, lightDismiss });
+		return this.#list.open<R>({ element, layout, lightDismiss, label });
 	}
 }
 
