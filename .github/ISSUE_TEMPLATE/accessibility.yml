@@ -1,6 +1,7 @@
 name: Accessibility barrier
 description: Something is hard or impossible to use
 labels: [accessibility]
+assignees: [leekelleher]
 body:
   - type: markdown
     attributes:

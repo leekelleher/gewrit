@@ -1,23 +1,38 @@
-name: Bug
-description: Something does not work
+name: Bug report
+description: File a bug report to help improve Gewrit.
 labels: [bug]
+assignees: [leekelleher]
 body:
   - type: markdown
     attributes:
       value: Security problems do not go in an issue. Use "Security problem" in the list of templates.
-  - type: textarea
-    id: what
-    attributes:
-      label: What happened
-      description: What you did, what you expected, and what happened instead.
-    validations:
-      required: true
   - type: input
     id: version
     attributes:
-      label: Version
-      description: '"About Gewrit", in the command palette, shows it.'
+      label: Which Gewrit version are you using?
+      description: '"About Gewrit", in the command palette, shows it. If you are unsure, we assume the latest.'
+    validations:
+      required: true
   - type: input
     id: browser
     attributes:
-      label: Browser and system
+      label: Which browser and system?
+  - type: textarea
+    id: summary
+    attributes:
+      label: Bug summary
+      description: State the actual problem, not only what you think the solution is.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: How can we see the problem on a clean install? Add links, screenshots or console errors.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected result / actual result
+      description: What did you expect, and what happened?
