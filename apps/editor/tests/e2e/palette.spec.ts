@@ -197,3 +197,24 @@ test('the commands list starts with the recent documents, above the recently use
 	await headings.nth(0).getByRole('option').click();
 	await expect(page).toHaveTitle('scratch — Gewrit');
 });
+
+// Windows high contrast mode draws a transparent border too, so the colours have to tell the active row apart.
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`only the active row has a visible border with forced colours, ${colorScheme}`, async ({ page }) => {
+		await page.emulateMedia({ forcedColors: 'active', colorScheme });
+		await page.goto('/');
+		await page.waitForFunction(() => document.querySelector('gw-app')?.config !== undefined);
+		await page.keyboard.press('ControlOrMeta+Shift+P');
+		const rows = page.getByRole('option');
+		await expect(rows.nth(1)).toBeVisible();
+		const border = (index: number) => rows.nth(index).evaluate((row) => getComputedStyle(row).borderTopColor);
+		const canvas = await page.evaluate(() => {
+			const probe = document.createElement('span');
+			probe.style.color = 'Canvas';
+			document.body.append(probe);
+			return getComputedStyle(probe).color;
+		});
+		expect(await border(1)).toBe(canvas);
+		expect(await border(0)).not.toBe(canvas);
+	});
+}

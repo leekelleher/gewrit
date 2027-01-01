@@ -99,6 +99,17 @@ export class GwCommandPaletteElement extends LitElement {
 			border-color: var(--gw-border, currentColor);
 		}
 
+		/* High contrast mode draws a transparent border too: only the active row may show one. */
+		@media (forced-colors: active) {
+			li[role='option'] {
+				border-color: Canvas;
+			}
+
+			li[aria-selected='true'] {
+				border-color: Highlight;
+			}
+		}
+
 		.label {
 			display: inline-flex;
 			align-items: center;
