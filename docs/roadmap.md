@@ -8,13 +8,11 @@ What is done is in the [changelog](../CHANGELOG.md), and decisions are recorded 
 
 Work in progress.
 
-Nothing is planned yet.
+Nothing is in progress.
 
 ## Next
 
-Planning has started.
-
-- **Help to write accessible content** ([ATAG 2.0](https://www.w3.org/TR/ATAG20/) part B): a heading command, a message about alt text after an image insert, an accessibility check of a document, and a writing guide. See [Accessibility](../.github/ACCESSIBILITY.md).
+Nothing is planned yet.
 
 ## Later
 
@@ -22,10 +20,10 @@ To assess, in no order.
 
 - **The size of the documentation.**
 - **Settings screen.** It renders the `setting` manifests.
-- **Screen reader pass.** Check the `gw-command-palette` element and the footer by hand with NVDA or Narrator. The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).
+- **Screen reader pass.** Check the `gw-command-palette` element, the footer, the dialogs, the forms and the accessibility check by hand with NVDA or Narrator. The keys, the count and an axe check are done ([ADR 101](adr/0101-palette-accessibility.md), [102](adr/0102-status-in-the-footer.md)).
 - **Backup and import.** All documents in the browser, from the palette.
 - **Offline use and install.** A service worker, a web app manifest and `navigator.storage.persist()`.
-- **CodeMirror editor engine.** A spike: CodeMirror 6 with Markdown highlighting, behind the editor engine contract.
+- **CodeMirror editor engine.** A spike: CodeMirror 6 with Markdown highlighting, behind the editor engine contract. It needs its own text search: it does not keep all lines of a long document in the page, so the search of the browser misses some (ATAG 2.0 A.3.5.1).
 - **Markdown preview.** It can use a panel ([ADR 128](adr/0128-panels-return.md)).
 - **SQL store for the PHP server.** SQLite or MySQL/MariaDB, behind a store interface.
 - **Copies.** After a save or delete on the main storage provider, the document manager repeats it on the others, one way. A failed copy shows a message and does not block.
