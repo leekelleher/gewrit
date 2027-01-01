@@ -28,7 +28,6 @@ export function inputEditor(host: HTMLElement, input: TextInput): () => void {
 		},
 		focus: () => input.focus(),
 		element: host,
-		editing: new State(true),
 	};
 	consumeOnce(host, GW_TEXT_INPUT_CONTEXT).current.set(api);
 	return changed;

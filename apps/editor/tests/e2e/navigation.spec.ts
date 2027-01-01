@@ -103,17 +103,17 @@ test.describe('editing', () => {
 		await expect(editor(page)).toHaveValue('- one\nplain');
 	});
 
-	test('Tab indents every selected line, and Shift+Tab takes it back', async ({ page }) => {
+	test('Mod+K with an arrow indents every selected line, and takes it back', async ({ page }) => {
 		await page.keyboard.type('a');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('b');
-		await page.keyboard.press('Enter');
-		await page.keyboard.type('c');
 		await page.keyboard.press('ControlOrMeta+A');
-		await page.keyboard.press('Tab');
-		await expect(editor(page)).toHaveValue('  a\n  b\n  c');
-		await page.keyboard.press('Shift+Tab');
-		await expect(editor(page)).toHaveValue('a\nb\nc');
+		await page.keyboard.press('ControlOrMeta+K');
+		await page.keyboard.press('ArrowRight');
+		await expect(editor(page)).toHaveValue('  a\n  b');
+		await page.keyboard.press('ControlOrMeta+K');
+		await page.keyboard.press('ArrowLeft');
+		await expect(editor(page)).toHaveValue('a\nb');
 	});
 });
 

@@ -215,13 +215,13 @@ describe('the form workspace', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('keeps Tab and Enter from the keybindings, but not in the body', async () => {
+	it('keeps Enter in one line from the keybindings, but not in the body', async () => {
 		await open();
 		const seen: string[] = [];
 		const listen = (event: KeyboardEvent) => void seen.push(event.key);
 		document.addEventListener('keydown', listen);
 		(await input('title')).focus();
-		await userEvent.keyboard('{Enter}{Tab}');
+		await userEvent.keyboard('{Enter}');
 		expect(seen).toEqual([]);
 		(await body()).focus();
 		await userEvent.keyboard('{Enter}');

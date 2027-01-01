@@ -157,7 +157,6 @@ describe('gw-app', () => {
 			text: new State(''),
 			getText: () => '',
 			element: engine,
-			editing: new State(true),
 		} as unknown as GwTextInputApi);
 		const host = appHost(app);
 		host.append(engine);

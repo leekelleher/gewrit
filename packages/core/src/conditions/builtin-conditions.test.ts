@@ -30,7 +30,6 @@ describe('Gw.Condition.TextInputAvailable', () => {
 
 describe('Gw.Condition.TextInputFocused', () => {
 	let holder: GwTextInputContext;
-	let editing: State<boolean>;
 	let engine: HTMLElement;
 	let inside: HTMLInputElement;
 	let outside: HTMLInputElement;
@@ -38,14 +37,13 @@ describe('Gw.Condition.TextInputFocused', () => {
 
 	beforeEach(() => {
 		holder = { current: new State<GwTextInputApi | undefined>(undefined) };
-		editing = new State(true);
 		// The focus is inside a shadow root, like the textarea of the built-in engine.
 		engine = document.createElement('div');
 		inside = document.createElement('input');
 		engine.attachShadow({ mode: 'open' }).append(inside);
 		outside = document.createElement('input');
 		document.body.append(engine, outside);
-		editor = { element: engine, editing } as unknown as GwTextInputApi;
+		editor = { element: engine } as unknown as GwTextInputApi;
 	});
 
 	afterEach(() => {
@@ -80,13 +78,6 @@ describe('Gw.Condition.TextInputFocused', () => {
 		expect(editorFocused(context(holder)).get()).toBe(false);
 	});
 
-	it('is false while the editor is not in edit mode', () => {
-		holder.current.set(editor);
-		inside.focus();
-		editing.set(false);
-		expect(editorFocused(context(holder)).get()).toBe(false);
-	});
-
 	it('follows the focus', () => {
 		holder.current.set(editor);
 		const { seen, stop } = observe();
@@ -99,23 +90,12 @@ describe('Gw.Condition.TextInputFocused', () => {
 		expect(seen).toContain(false);
 	});
 
-	it('follows the edit mode of the editor', () => {
-		holder.current.set(editor);
-		inside.focus();
-		const { seen, stop } = observe();
-		editing.set(false);
-		editing.set(true);
-		stop();
-		expect(seen).toEqual([true, false, true]);
-	});
-
-	it('follows the active editor, and ignores the edit mode of one that left', () => {
+	it('follows the active editor', () => {
 		inside.focus();
 		const { condition, seen, stop } = observe();
 		holder.current.set(editor);
 		expect(condition.get()).toBe(true);
 		holder.current.set(undefined);
-		editing.set(false);
 		stop();
 		expect(seen).toEqual([false, true, false]);
 	});
@@ -125,7 +105,6 @@ describe('Gw.Condition.TextInputFocused', () => {
 		const { seen, stop } = observe();
 		stop();
 		inside.focus();
-		editing.set(false);
 		holder.current.set(undefined);
 		expect(seen).toEqual([false]);
 	});

@@ -22,6 +22,5 @@ export default {
 	'text-quote': lucide('<path d="M17 5H3"/><path d="M21 12H8"/><path d="M21 19H8"/><path d="M3 12v7"/>'), // text-quote
 	indent: lucide('<path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m3 8 4 4-4 4"/>'), // list-indent-increase
 	unindent: lucide('<path d="M21 5H11"/><path d="M21 12H11"/><path d="M21 19H11"/><path d="m7 8-4 4 4 4"/>'), // list-indent-decrease
-	tab: lucide('<path d="M17 12H3"/><path d="m11 18 6-6-6-6"/><path d="M21 5v14"/>'), // arrow-right-to-line
 	enter: lucide('<path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/>'), // corner-down-left
 };

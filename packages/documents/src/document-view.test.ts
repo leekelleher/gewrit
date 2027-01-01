@@ -19,7 +19,6 @@ function fakeEditor(initial = ''): GwTextInputApi {
 		replaceSelection: () => {},
 		focus: () => {},
 		element: document.createElement('div'),
-		editing: new State(true),
 	};
 }
 

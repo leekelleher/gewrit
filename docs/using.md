@@ -39,12 +39,16 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+K 7      | Ordered list                 |
 | Ctrl+K .      | Quote                        |
 | Ctrl+] Ctrl+[ | Indent and unindent the line |
+| Ctrl+K Right  | Indent the line              |
+| Ctrl+K Left   | Unindent the line            |
 | Ctrl+K D      | Insert the date and time     |
 | Ctrl+K U      | Insert a UUID                |
 
 "About Gewrit", in the command palette, shows the version and the licences, and lists every extension that is in use, by package.
 
 To make a link, select text and paste a web address. Ctrl+Shift+V pastes the address itself.
+
+Tab moves the focus to the next control, as it does on other pages.
 
 "Ctrl+K D" means: press Ctrl+K, let go, then press D. To insert a UUID, the site must use HTTPS or be on `localhost`.
 

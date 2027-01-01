@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indentLine, insertTab, newLine, toggleWrap, unindentLine } from './transforms.ts';
+import { indentLine, newLine, toggleWrap, unindentLine } from './transforms.ts';
 import type { TextEdit } from './transforms.ts';
 
 /** Apply an edit to a text, as an editor does. Returns the text and the selection. */
@@ -127,21 +127,6 @@ describe('unindentLine', () => {
 	it('leaves out the line where the selection ends at its start', () => {
 		const text = '  a\n  b';
 		expect(apply(text, unindentLine(text, { start: 0, end: 4 })!).text).toBe('a\n  b');
-	});
-});
-
-describe('insertTab', () => {
-	it('puts two spaces at the start of the selection', () => {
-		const result = apply('abcd', insertTab('abcd', { start: 1, end: 3 }));
-		expect(result.text).toBe('a  bcd');
-		expect(result.selection).toEqual(caret(3));
-	});
-
-	it('indents the lines when the selection spans several', () => {
-		const text = 'a\nb\nc';
-		const result = apply(text, insertTab(text, { start: 0, end: 5 }));
-		expect(result.text).toBe('  a\n  b\n  c');
-		expect(result.selection).toEqual({ start: 2, end: 11 });
 	});
 });
 

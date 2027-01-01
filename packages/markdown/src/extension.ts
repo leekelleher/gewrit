@@ -7,7 +7,7 @@ export const name = 'Markdown';
 type CommandName = keyof typeof commands;
 
 /**
- * The commands are small, so they load with the package. A command that edits text on Enter or Tab has to finish
+ * The commands are small, so they load with the package. A command that edits text on Enter has to finish
  * before the next key press: a download in between would put the next characters in the wrong place.
  */
 const command = (
@@ -46,7 +46,6 @@ export const extensions: GwAnyManifest[] = [
 	command('Quote', 'Quote', 'quote', '#markdown_quote', 'text-quote'),
 	command('Indent', 'Indent line', 'indent', '#markdown_indent', 'indent'),
 	command('Unindent', 'Unindent line', 'unindent', '#markdown_unindent', 'unindent'),
-	command('Tab', 'Insert indent', 'tab', '#markdown_tab', 'tab'),
 	command('Enter', 'New line', 'enter', '#markdown_enter', 'enter'),
 	keybinding('Bold', 'Mod+B', 'Bold'),
 	keybinding('Italic', 'Mod+I', 'Italic'),
@@ -57,8 +56,9 @@ export const extensions: GwAnyManifest[] = [
 	keybinding('Quote', 'Mod+K .', 'Quote'),
 	keybinding('Indent', 'Mod+]', 'Indent'),
 	keybinding('Unindent', 'Mod+[', 'Unindent'),
-	keybinding('Tab', 'Tab', 'Tab'),
-	keybinding('UnindentTab', 'Shift+Tab', 'Unindent'),
+	// Some layouts have no [ and ] without AltGr. The arrows are on all of them.
+	keybinding('IndentArrow', 'Mod+K ArrowRight', 'Indent'),
+	keybinding('UnindentArrow', 'Mod+K ArrowLeft', 'Unindent'),
 	keybinding('Enter', 'Enter', 'Enter'),
 	{
 		type: 'entryPoint',

@@ -114,21 +114,6 @@ export function unindentLine(text: string, selection: GwTextInputSelection): Tex
 }
 
 /**
- * Tab. A selection across lines indents them. Otherwise it puts one indent step at the start of the selection,
- * and a selected text stays where it is.
- */
-export function insertTab(text: string, selection: GwTextInputSelection): TextEdit {
-	const { start, end } = selection;
-	if (text.slice(start, end).includes('\n')) return indentLine(text, selection);
-	return {
-		from: start,
-		to: start,
-		insert: INDENT,
-		selection: { start: start + INDENT.length, end: start + INDENT.length },
-	};
-}
-
-/**
  * A new line (Enter). The new line keeps the indent of the line before it, and continues a list there:
  * `- ` and `* ` bullets, and numbered items (`1. ` then `2. `). The selection, if any, is replaced.
  * The text before the caret decides. A line that is blank up to the caret starts a plain new line.

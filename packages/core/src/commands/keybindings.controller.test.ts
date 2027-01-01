@@ -75,6 +75,11 @@ describe('describeKey', () => {
 		expect(describeKey('Mod+K U', true)).toBe('Cmd+K U');
 		expect(describeKey('F2')).toBe('F2');
 	});
+
+	it('names an arrow key by its direction', () => {
+		expect(describeKey('Mod+K ArrowRight', false)).toBe('Ctrl+K Right');
+		expect(describeKey('ArrowLeft')).toBe('Left');
+	});
 });
 
 describe('shortcutOf', () => {

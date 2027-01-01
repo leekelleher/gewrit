@@ -197,7 +197,7 @@ Two steps with a space between them make a chord: `Mod+K Mod+S`. The first step 
 
 `describeKey(key)` gives a `key` as the user knows it: `Mod+K U` becomes `Ctrl+K U`, or `Cmd+K U` on macOS. The `shortcuts` package lists every keybinding with it ([ADR 130](adr/0130-keyboard-shortcuts-dialog.md)).
 
-Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFocused` for keys that the editor needs, such as `Tab` and `Enter`. Without it, a binding would take the key from the toolbar and the modals ([ADR 68](adr/0068-keybinding-conditions.md)).
+Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFocused` for keys that the editor needs, such as `Enter`. Without it, a binding would take the key from the toolbar and the modals ([ADR 68](adr/0068-keybinding-conditions.md)).
 
 ### Conditions
 
@@ -213,7 +213,7 @@ Add `conditions` to limit where a binding applies. Use `Gw.Condition.TextInputFo
 }
 ```
 
-Core has three conditions. `Gw.Condition.TextInputAvailable` is true while there is a text input: use it for commands. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input and it is in edit mode: use it for keybindings. `Gw.Condition.Setting` is true while the setting `key` has the `value`. The `documents` package adds `Gw.Condition.Document.Available`, true while something shows the document. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
+Core has three conditions. `Gw.Condition.TextInputAvailable` is true while there is a text input: use it for commands. `Gw.Condition.TextInputFocused` is true while the focus is inside the focused text input: use it for keybindings. `Gw.Condition.Setting` is true while the setting `key` has the `value`. The `documents` package adds `Gw.Condition.Document.Available`, true while something shows the document. To add your own, register a `condition`. Its module exports a factory that returns an `Observable<boolean>`:
 
 ```js
 {
@@ -286,7 +286,7 @@ textInput.current.set(api); // on connect
 textInput.current.set(undefined); // on disconnect
 ```
 
-The holder has the focused text input: in a form, that can be a field, or nothing. Commands read `textInput.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus`, the engine's `element` and the observable `editing` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
+The holder has the focused text input: in a form, that can be a field, or nothing. Commands read `textInput.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus` and the engine's `element` ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
 
 ```ts
 input.setSelection(from, to);
@@ -296,7 +296,7 @@ input.setSelection(start, end);
 
 `applyEdit(input, { from, to, insert, selection? })` does the same in one call. Without `selection`, the selection stays where it was, moved by the edit.
 
-`editing` is `false` after the user pressed Escape in the engine: Tab then moves the focus on, so that the editor is not a keyboard trap. An engine that binds Tab must do this. The built-in engine is [`packages/text`](../packages/text/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.TextInputFocused` that works with any engine.
+Tab moves the focus, and no built-in package binds it. An engine or extension that binds Tab must give the user a way out with the keyboard, and say what it is: otherwise the editor is a keyboard trap ([ADR 143](adr/0143-tab-moves-the-focus.md)). The built-in engine is [`packages/text`](../packages/text/), and [`packages/markdown`](../packages/markdown/) is a package of commands and keybindings with the condition `Gw.Condition.TextInputFocused` that works with any engine.
 
 ### Workspaces
 

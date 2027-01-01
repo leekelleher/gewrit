@@ -3,7 +3,7 @@ import type { GwCommandApi, GwTextInputSelection } from '@gewrit/core';
 import { toggleList, toggleQuote } from './blocks.ts';
 import { toggleCode } from './code.ts';
 import { insertLink } from './link.ts';
-import { indentLine, insertTab, newLine, toggleWrap, unindentLine } from './transforms.ts';
+import { indentLine, newLine, toggleWrap, unindentLine } from './transforms.ts';
 import type { TextEdit } from './transforms.ts';
 
 /** A command that edits the text of the active editor. It runs only while there is an editor. */
@@ -23,5 +23,4 @@ export const orderedList = textCommand((text, selection) => toggleList(text, sel
 export const quote = textCommand(toggleQuote);
 export const indent = textCommand(indentLine);
 export const unindent = textCommand(unindentLine);
-export const tab = textCommand(insertTab);
 export const enter = textCommand(newLine);

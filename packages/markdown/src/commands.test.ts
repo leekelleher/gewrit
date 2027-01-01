@@ -82,15 +82,15 @@ describe('the markdown package, in an app with the textarea editor', () => {
 		expect(editor.getText()).toBe('- one\n');
 	});
 
-	it('indents with Tab, and unindents the line with Shift+Tab', async () => {
-		await userEvent.keyboard('a{Tab}b');
-		expect(editor.getText()).toBe('a  b');
-		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-		expect(editor.getText()).toBe('a  b');
+	it('leaves Tab and Shift+Tab to the browser', async () => {
 		editor.setText('  a');
 		editor.setSelection(3, 3);
+		await userEvent.keyboard('{Tab}');
+		expect(editor.getText()).toBe('  a');
+		expect(editor.element.shadowRoot!.activeElement).toBeNull();
+		editor.focus();
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-		expect(editor.getText()).toBe('a');
+		expect(editor.getText()).toBe('  a');
 	});
 
 	it('indents and unindents the line with Mod+] and Mod+[', async () => {
@@ -100,12 +100,20 @@ describe('the markdown package, in an app with the textarea editor', () => {
 		expect(editor.getText()).toBe('  one');
 		await mod('[');
 		expect(editor.getText()).toBe('one');
+		// A line without an indent stays as it is.
+		await mod('[');
+		expect(editor.getText()).toBe('one');
 	});
 
-	it('lets Tab move the focus after Escape', async () => {
-		await userEvent.keyboard('a{Escape}{Tab}');
-		expect(editor.getText()).toBe('a');
-		expect(editor.element.shadowRoot!.activeElement).toBeNull();
+	it('indents and unindents the line with a chord of Mod+K and an arrow', async () => {
+		editor.setText('one');
+		editor.setSelection(3, 3);
+		await mod('k');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(editor.getText()).toBe('  one');
+		await mod('k');
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(editor.getText()).toBe('one');
 	});
 
 	it('is available while there is an editor', async () => {
@@ -146,7 +154,6 @@ describe('the icons of the markdown commands', () => {
 			'text-quote',
 			'indent',
 			'unindent',
-			'tab',
 			'enter',
 		]);
 		for (const name of used) expect(icons[name as keyof typeof icons]).toContain('<svg');

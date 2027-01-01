@@ -25,11 +25,6 @@ export interface GwTextInputApi {
 	focus(): void;
 	/** The element of the engine. `Gw.Condition.TextInputFocused` is true while the focus is inside it. */
 	readonly element: HTMLElement;
-	/**
-	 * Is Tab meant for the text? An engine that uses Tab to indent says `false` after the user presses Escape,
-	 * so that Tab moves the focus on and the editor is not a keyboard trap. Any other key or a click says `true` again.
-	 */
-	readonly editing: Observable<boolean>;
 }
 
 /**

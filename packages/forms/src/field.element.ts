@@ -9,7 +9,6 @@ import { css, html, LitElement, nothing } from 'lit';
 export class GwFormFieldElement extends LitElement {
 	static override properties = {
 		label: { type: String },
-		body: { type: Boolean },
 		app: { attribute: false },
 	};
 
@@ -27,8 +26,6 @@ export class GwFormFieldElement extends LitElement {
 	`;
 
 	declare label: string;
-	/** The body of the document: Tab and Enter keep the meaning that they have in the editor. */
-	declare body: boolean;
 	declare app?: GwTextInputContext;
 
 	/** The text input of this field. */
@@ -38,7 +35,6 @@ export class GwFormFieldElement extends LitElement {
 	constructor() {
 		super();
 		this.label = '';
-		this.body = false;
 		new ContextProvider(this, { context: GW_TEXT_INPUT_CONTEXT, initialValue: { current: this.editor } });
 		this.addEventListener('focusin', () => this.app?.current.set(this.editor.get()));
 		this.addEventListener('keydown', (event) => this.#keydown(event));
@@ -62,12 +58,9 @@ export class GwFormFieldElement extends LitElement {
 		if (own && this.app?.current.get() === own) this.app.current.set(undefined);
 	}
 
-	// In a field, Tab moves on, and Enter in one line is not a new line of Markdown: the keybindings do not get them.
+	// Enter in one line is not a new line of Markdown: the keybindings do not get it.
 	#keydown(event: KeyboardEvent): void {
-		if (this.body) return;
-		if (event.key === 'Tab' || (event.key === 'Enter' && event.composedPath()[0] instanceof HTMLInputElement)) {
-			event.stopPropagation();
-		}
+		if (event.key === 'Enter' && event.composedPath()[0] instanceof HTMLInputElement) event.stopPropagation();
 	}
 
 	protected override render() {

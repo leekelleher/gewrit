@@ -344,7 +344,7 @@ export class GwFormWorkspaceElement extends LitElement {
 				</div>
 				${
 					this._body
-						? html`<gw-form-field class="body" body .app=${this.#app}
+						? html`<gw-form-field class="body" .app=${this.#app}
 								><gw-extension-slot type="editorEngine" single></gw-extension-slot
 							></gw-form-field>`
 						: nothing

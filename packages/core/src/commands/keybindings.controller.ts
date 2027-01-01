@@ -37,9 +37,9 @@ export function matchesKey(event: KeyboardEvent, spec: string, isMac = IS_MAC): 
 	);
 }
 
-/** A step as the user knows it: `Mod` becomes the key of the platform. */
+/** A step as the user knows it: `Mod` becomes the key of the platform, and `ArrowLeft` becomes `Left`. */
 export function describeStep(step: string, isMac = IS_MAC): string {
-	return step.replace(/\bmod\b/i, isMac ? 'Cmd' : 'Ctrl');
+	return step.replace(/\bmod\b/i, isMac ? 'Cmd' : 'Ctrl').replace(/\barrow(?=up|down|left|right)/i, '');
 }
 
 /** The key of a keybinding, one or two steps, as the user knows it: `Mod+K U` becomes `Ctrl+K U`. */

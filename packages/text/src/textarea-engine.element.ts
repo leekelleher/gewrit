@@ -2,14 +2,11 @@ import { css, html, LitElement } from 'lit';
 import { ContextConsumer, GW_TEXT_INPUT_CONTEXT, GwLocalizeController, GwObserveController, State } from '@gewrit/core';
 import type { GwTextInputApi, GwTextInputContext } from '@gewrit/core';
 
-/** Keys that do not enter edit mode: Tab moves the focus, and the modifiers come before a shortcut. */
-const NEUTRAL_KEYS = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta']);
-
 /**
  * The editor engine for plain text. It publishes itself as the active editor (`GW_TEXT_INPUT_CONTEXT`) and takes the focus.
  *
  * Edits made through the editor API go through `execCommand('insertText')`, so that the browser's undo and redo keep
- * working. Escape leaves edit mode and any other key (not Tab or a modifier) or a click enters it again (see `GwTextInputApi.editing`).
+ * working.
  */
 export class GwTextareaEngineElement extends LitElement {
 	static override styles = css`
@@ -43,7 +40,6 @@ export class GwTextareaEngineElement extends LitElement {
 	readonly #localize = new GwLocalizeController(this);
 	readonly #text = new State('');
 	#textarea!: HTMLTextAreaElement;
-	readonly #editing = new State(true);
 	#holder?: GwTextInputContext;
 	readonly #readOnly = new GwObserveController<boolean>(this);
 
@@ -62,7 +58,6 @@ export class GwTextareaEngineElement extends LitElement {
 		replaceSelection: (text) => this.#insert(text),
 		focus: () => this.#textarea.focus(),
 		element: this,
-		editing: this.#editing,
 	};
 
 	constructor() {
@@ -117,12 +112,6 @@ export class GwTextareaEngineElement extends LitElement {
 		}
 	}
 
-	#onKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') this.#editing.set(false);
-		// Tab and a modifier on its own (the Shift of Shift+Tab) are not typing.
-		else if (!NEUTRAL_KEYS.has(event.key)) this.#editing.set(true);
-	}
-
 	override render() {
 		return html`<textarea
 			name="text"
@@ -133,8 +122,6 @@ export class GwTextareaEngineElement extends LitElement {
 			autocapitalize="off"
 			spellcheck="false"
 			@input=${(event: Event) => this.#text.set((event.target as HTMLTextAreaElement).value)}
-			@keydown=${this.#onKeydown}
-			@click=${() => this.#editing.set(true)}
 		></textarea>`;
 	}
 }

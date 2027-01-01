@@ -169,6 +169,17 @@ test('works with the keyboard: Tab moves on, and the commands act on the focused
 	await expect(textbox(page, 'Title')).toHaveValue(/^\*\*bold\*\*[0-9a-f-]{36}$/);
 });
 
+test('Tab moves the focus on from the body, and changes no text', async ({ page }) => {
+	await open(page);
+	await runCommand(page, 'New movie review');
+	await expect(textbox(page, 'Title')).toBeFocused();
+	const body = page.getByRole('textbox', { name: 'Editor' });
+	await body.fill('Text');
+	await page.keyboard.press('Tab');
+	await expect(body).not.toBeFocused();
+	await expect(body).toHaveValue('Text');
+});
+
 test('the form has no accessibility violations', async ({ page }) => {
 	await open(page);
 	await runCommand(page, 'New jigsaw puzzle');
