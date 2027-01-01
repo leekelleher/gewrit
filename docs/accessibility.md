@@ -1,0 +1,40 @@
+# Accessibility
+
+> AI-assisted draft — pending legal/compliance review.
+
+Last updated: 01-01-2027.
+
+This page says where Gewrit stands. It is not a conformance claim.
+
+## Target
+
+[ATAG 2.0](https://www.w3.org/TR/ATAG20/) level AA, with [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA for the interface. ATAG has two parts: an interface that is accessible (part A), and help to write accessible content (part B). **Gewrit does not meet the target yet.** Part B has the larger gaps.
+
+It covers the app and its built-in packages. It does not cover other extension packages.
+
+## What is in place
+
+- **Keyboard.** The command palette lists every command that you can run. The main commands have shortcuts, and "Ctrl+K Ctrl+S" lists them. Tab moves the focus, also in the editor.
+- **Dialogs** have a name, and Escape closes them.
+- **Colours.** The text, border and accent colours of the app are checked for contrast, in the light and the dark scheme.
+- **System settings.** The app follows the light or dark scheme of your system, and "Toggle dark mode" overrides it. In Windows high contrast mode, the active row of the palette stands out.
+- **Your text is kept** as a draft while you write. Edits in the editor can be undone, and "Delete document" and "Discard changes" ask first.
+
+## Known gaps
+
+- There is no accessibility check for a document, and no advice on how to repair a problem.
+- There is no guide for writing accessible content.
+- There is no command for headings.
+- The optional `media` package does not ask for alt text when it inserts an image.
+- The editor is one text field: the page has no heading, and you search in the text with the search of your browser.
+
+The first four are planned.
+
+## What was tested
+
+- **Automated:** [axe](https://github.com/dequelabs/axe-core) on the editor, the command palette, a form and several dialogs, and tests of keyboard use, colour contrast and forced colours, in Chromium. An automated check finds only a part of the problems.
+- **Not tested:** screen readers (such as NVDA, Narrator or VoiceOver), 200% and 400% zoom, Windows high contrast mode outside the emulation of the browser, Firefox and Safari, and the shortcuts on keyboard layouts other than US.
+
+## Report a problem
+
+[Open an issue](https://github.com/leekelleher/gewrit/issues). Say what you did, what happened, and which browser and assistive technology you use. Gewrit is a spare-time project, so a reply can take some days.

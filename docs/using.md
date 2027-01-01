@@ -52,6 +52,8 @@ Tab moves the focus to the next control, as it does on other pages.
 
 "Ctrl+K D" means: press Ctrl+K, let go, then press D. To insert a UUID, the site must use HTTPS or be on `localhost`.
 
+[Accessibility](accessibility.md) says what works with a keyboard and assistive technology, and what does not yet.
+
 ## Documents and drafts
 
 A document belongs to a **collection**, such as `blog` or `notes`. When you save a new one, Gewrit asks for the collection and a filename.
