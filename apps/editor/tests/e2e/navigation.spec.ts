@@ -117,6 +117,19 @@ test.describe('editing', () => {
 	});
 });
 
+test.describe('headings', () => {
+	test.beforeEach(async ({ page }) => boot(page));
+
+	test('Mod+K H goes through the heading levels', async ({ page }) => {
+		await page.keyboard.type('Title');
+		for (const value of ['## Title', '### Title', '#### Title', 'Title']) {
+			await page.keyboard.press('ControlOrMeta+K');
+			await page.keyboard.press('h');
+			await expect(editor(page)).toHaveValue(value);
+		}
+	});
+});
+
 test.describe('text-insert', () => {
 	test.beforeEach(async ({ page }) => boot(page));
 

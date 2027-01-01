@@ -149,6 +149,7 @@ describe('the icons of the markdown commands', () => {
 			'italic',
 			'code',
 			'link',
+			'heading',
 			'list',
 			'list-ordered',
 			'text-quote',

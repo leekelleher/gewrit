@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toggleList, toggleQuote } from './blocks.ts';
+import { cycleHeading, toggleList, toggleQuote } from './blocks.ts';
 import type { TextEdit } from './transforms.ts';
 import type { GwTextInputSelection } from '@gewrit/core';
 
@@ -74,5 +74,29 @@ describe('toggleQuote', () => {
 
 	it('does not quote a quoted line again', () => {
 		expect(press(toggleQuote, '|> a\nb|')).toBe('|> a\n> b|');
+	});
+});
+
+describe('cycleHeading', () => {
+	it('goes from a plain line to levels 2, 3 and 4, and back', () => {
+		expect(press(cycleHeading, 'co|w')).toBe('## co|w');
+		expect(press(cycleHeading, '## co|w')).toBe('### co|w');
+		expect(press(cycleHeading, '### co|w')).toBe('#### co|w');
+		expect(press(cycleHeading, '#### co|w')).toBe('co|w');
+	});
+
+	it('takes level 1 to 2, and levels 5 and 6 to plain', () => {
+		expect(press(cycleHeading, '# co|w')).toBe('## co|w');
+		expect(press(cycleHeading, '##### co|w')).toBe('co|w');
+		expect(press(cycleHeading, '###### co|w')).toBe('co|w');
+	});
+
+	it('starts a heading on an empty line, and does not take a hashtag for a heading', () => {
+		expect(press(cycleHeading, '|')).toBe('## |');
+		expect(press(cycleHeading, '#co|w')).toBe('## #co|w');
+	});
+
+	it('lets the first line that is not blank decide for all of them, and leaves blank lines', () => {
+		expect(press(cycleHeading, '|\n## a\n\nb|')).toBe('|\n### a\n\n### b|');
 	});
 });

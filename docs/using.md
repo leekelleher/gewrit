@@ -35,6 +35,7 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+I        | Italic                       |
 | Ctrl+E        | Code                         |
 | Ctrl+K L      | Insert a link                |
+| Ctrl+K H      | Heading: level 2, 3, 4, none |
 | Ctrl+K 8      | Unordered list               |
 | Ctrl+K 7      | Ordered list                 |
 | Ctrl+K .      | Quote                        |

@@ -1,4 +1,4 @@
-// Markdown lists and quotes. Pure, as the transforms are: text and a selection in, an edit out.
+// Markdown headings, lists and quotes. Pure, as the transforms are: text and a selection in, an edit out.
 import type { GwTextInputSelection } from '@gewrit/core';
 import { touchedLines } from './transforms.ts';
 import type { TextEdit } from './transforms.ts';
@@ -7,6 +7,9 @@ import type { TextEdit } from './transforms.ts';
 const ITEM = /^(\s*)([-*] |\d+\. )?/;
 
 const QUOTE = /^> ?/;
+
+/** The marker of a heading. The group is its number signs. */
+const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+|$)/;
 
 /**
  * Put `lines` in place of the lines that the selection touches. A selection across lines selects them all.
@@ -62,5 +65,19 @@ export function toggleQuote(text: string, selection: GwTextInputSelection): Text
 	return replaceLines(text, selection, (lines) => {
 		const remove = lines.every((line) => QUOTE.test(line));
 		return lines.map((line) => (remove ? line.replace(QUOTE, '') : QUOTE.test(line) ? line : `> ${line}`));
+	});
+}
+
+/**
+ * Give the selected lines the next heading level: 2, 3, 4, and then plain text. Level 1 is the title of the page, so it
+ * goes to 2, and the levels below 4 go to plain. The first line that is not blank says what comes next.
+ */
+export function cycleHeading(text: string, selection: GwTextInputSelection): TextEdit | undefined {
+	return replaceLines(text, selection, (lines) => {
+		const first = lines.find((line) => line.trim() !== '') ?? '';
+		const level = HEADING.exec(first)?.[1]!.length ?? 0;
+		const next = level < 2 ? 2 : level < 4 ? level + 1 : 0;
+		const marker = next ? `${'#'.repeat(next)} ` : '';
+		return lines.map((line) => (lines.length > 1 && line.trim() === '' ? line : marker + line.replace(HEADING, '')));
 	});
 }

@@ -1,7 +1,7 @@
 import type { GwAnyManifest, GwCommandManifest, GwKeybindingManifest } from '@gewrit/core';
 import * as commands from './commands.ts';
 
-/** Markdown editing: bold, italic, code and links, lists and quotes, indent, and lists that continue. They work on any editor engine. */
+/** Markdown editing: bold, italic, code and links, headings, lists and quotes, indent, and lists that continue. They work on any editor engine. */
 export const name = 'Markdown';
 
 type CommandName = keyof typeof commands;
@@ -41,6 +41,7 @@ export const extensions: GwAnyManifest[] = [
 	command('Italic', 'Italic', 'italic', '#markdown_italic', 'italic'),
 	command('Code', 'Code', 'code', '#markdown_code', 'code'),
 	command('Link', 'Insert link', 'link', '#markdown_link', 'link'),
+	command('Heading', 'Heading', 'heading', '#markdown_heading', 'heading'),
 	command('UnorderedList', 'Unordered list', 'unorderedList', '#markdown_unordered_list', 'list'),
 	command('OrderedList', 'Ordered list', 'orderedList', '#markdown_ordered_list', 'list-ordered'),
 	command('Quote', 'Quote', 'quote', '#markdown_quote', 'text-quote'),
@@ -51,6 +52,7 @@ export const extensions: GwAnyManifest[] = [
 	keybinding('Italic', 'Mod+I', 'Italic'),
 	keybinding('Code', 'Mod+E', 'Code'),
 	keybinding('Link', 'Mod+K L', 'Link'),
+	keybinding('Heading', 'Mod+K H', 'Heading'),
 	keybinding('UnorderedList', 'Mod+K 8', 'UnorderedList'),
 	keybinding('OrderedList', 'Mod+K 7', 'OrderedList'),
 	keybinding('Quote', 'Mod+K .', 'Quote'),

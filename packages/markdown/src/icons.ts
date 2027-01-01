@@ -13,6 +13,7 @@ export default {
 	link: lucide(
 		'<path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>',
 	), // link
+	heading: lucide('<path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/>'), // heading
 	list: lucide(
 		'<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
 	), // list
