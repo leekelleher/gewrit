@@ -4,7 +4,7 @@ What changed in each version. The reasons are in [`docs/adr/`](docs/adr/), and w
 
 Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer to them.
 
-## Unreleased
+## 0.10.0 (01-01-2027)
 
 - `markdown` has "Insert link" (`Ctrl+K L`). A URL that is pasted over selected text makes a Markdown link, and `Ctrl+Shift+V` pastes it plain ([ADR 138](docs/adr/0138-markdown-links.md)).
 
