@@ -1,0 +1,19 @@
+name: Accessibility barrier
+description: Something is hard or impossible to use
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: You do not have to say anything about a disability, and screenshots or recordings are not needed. This issue is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you tried to do, and what stopped you or made it hard.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Browser, system and assistive technology
+      description: Only what you want to share.

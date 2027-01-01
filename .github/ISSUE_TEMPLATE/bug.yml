@@ -1,0 +1,23 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Security problems do not go in an issue. Use "Security problem" in the list of templates.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: '"About Gewrit", in the command palette, shows it.'
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system

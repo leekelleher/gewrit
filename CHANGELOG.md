@@ -6,7 +6,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 ## Unreleased
 
-- A page about [accessibility](ACCESSIBILITY.md): the target, the known gaps and what was tested.
+- A page about [accessibility](.github/ACCESSIBILITY.md): the target, the known gaps and what was tested.
 - In Windows high contrast mode, only the active row of the command palette has a border.
 - The borders and the accent colours have more contrast, for WCAG 2.2 AA: `--gw-border`, `--gw-positive`, `--gw-warning` and `--gw-danger` have new values ([ADR 145](docs/adr/0145-colour-contrast.md)).
 - Dialogs have an accessible name, from `meta.label` of the `modal` manifest, or else its `name` ([ADR 144](docs/adr/0144-dialogs-have-a-name.md)).

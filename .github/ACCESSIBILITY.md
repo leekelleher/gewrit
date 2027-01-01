@@ -53,4 +53,4 @@ Lee Kelleher, the maintainer of Gewrit, keeps this page up to date.
 
 ## Report a problem
 
-[Open an issue](https://github.com/leekelleher/gewrit/issues). Say what you did, what happened, and which browser and assistive technology you use. Gewrit is a spare-time project, so a reply can take some days.
+[Report an accessibility barrier](https://github.com/leekelleher/gewrit/issues/new?template=accessibility.yml). Say what you did, what happened, and which browser and assistive technology you use. Gewrit is a spare-time project, so a reply can take some days.

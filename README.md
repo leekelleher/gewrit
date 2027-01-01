@@ -42,11 +42,11 @@ Gewrit has [no built-in authentication](docs/using.md#login): your web server do
 
 ## Accessibility
 
-Gewrit aims for ATAG 2.0 level AA, and does not meet it yet. [Accessibility](ACCESSIBILITY.md) says what is in place, what is missing and what was tested.
+Gewrit aims for ATAG 2.0 level AA, and does not meet it yet. [Accessibility](.github/ACCESSIBILITY.md) says what is in place, what is missing and what was tested.
 
 ## Status
 
-A public preview. Gewrit works, but the architecture is not yet stable, and the API can change before 1.0. See the [roadmap](docs/roadmap.md) and the [changelog](CHANGELOG.md). [Issues are welcome](CONTRIBUTING.md), and security problems go [in private](SECURITY.md).
+A public preview. Gewrit works, but the architecture is not yet stable, and the API can change before 1.0. See the [roadmap](docs/roadmap.md) and the [changelog](CHANGELOG.md). [Issues are welcome](.github/CONTRIBUTING.md), and security problems go [in private](.github/SECURITY.md).
 
 ## Inspiration
 
