@@ -116,6 +116,35 @@ describe('gw-app', () => {
 		document.documentElement.style.removeProperty('--gw-color-scheme');
 	});
 
+	// WCAG 2.2: 3:1 for the parts of controls (1.4.11), 4.5:1 for text (1.4.3).
+	it.each(['light', 'dark'])('has colours with enough contrast in the %s scheme', async (scheme) => {
+		document.documentElement.style.setProperty('--gw-color-scheme', scheme);
+		const app = await mount(new GwAppElement());
+		const probe = document.createElement('span');
+		app.shadowRoot!.append(probe);
+
+		const luminance = (token: string): number => {
+			probe.style.color = `var(--gw-${token})`;
+			const [r, g, b] = getComputedStyle(probe)
+				.color.match(/[\d.]+/g)!
+				.map((value) => Number(value) / 255)
+				.map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+			return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+		};
+		const ratio = (one: string, other: string): number => {
+			const [low, high] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+			return (high! + 0.05) / (low! + 0.05);
+		};
+
+		for (const background of ['bg', 'surface']) {
+			expect(ratio('border', background), `border on ${background}`).toBeGreaterThanOrEqual(3);
+			for (const token of ['fg', 'danger', 'warning', 'positive']) {
+				expect(ratio(token, background), `${token} on ${background}`).toBeGreaterThanOrEqual(4.5);
+			}
+		}
+		document.documentElement.style.removeProperty('--gw-color-scheme');
+	});
+
 	it('runs the command of a keybinding when its keys are pressed inside the app', async () => {
 		const app = await mount(new GwAppElement());
 		const execute = vi.fn();

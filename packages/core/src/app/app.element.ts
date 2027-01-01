@@ -91,11 +91,11 @@ export class GwAppElement extends LitElement {
 			--gw-bg: light-dark(#eee8d5, #002b36);
 			--gw-fg: light-dark(#002b36, #eee8d5);
 			--gw-surface: light-dark(#fdf6e3, #073642);
-			--gw-border: light-dark(#93a1a1, #586e75);
-			/* The Solarized accents read well on both backgrounds. They colour what is good, risky or wrong. */
-			--gw-positive: #859900;
-			--gw-warning: #b58900;
-			--gw-danger: #dc322f;
+			--gw-border: light-dark(#657b83, #839496);
+			/* What is good, risky or wrong: Solarized accents, darker or lighter until they can be read as text. */
+			--gw-positive: light-dark(#5f6e00, #93a800);
+			--gw-warning: light-dark(#7a6000, #c99a10);
+			--gw-danger: light-dark(#b8231f, #f4716c);
 
 			display: flex;
 			flex-direction: column;
