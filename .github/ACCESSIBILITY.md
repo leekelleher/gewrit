@@ -8,7 +8,7 @@ This page says where Gewrit stands. It is not a conformance claim.
 
 ## Target
 
-[ATAG 2.0](https://www.w3.org/TR/ATAG20/) level AA, with [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA for the interface. ATAG has two parts: an interface that is accessible (part A), and help to write accessible content (part B). **Gewrit does not meet the target yet.** Part B has the larger gaps.
+[ATAG 2.0](https://www.w3.org/TR/ATAG20/) level AA, with [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA for the interface. ATAG has two parts: an interface that is accessible (part A), and help to write accessible content (part B). **Gewrit does not claim to meet the target yet:** the gaps and what was not tested are below.
 
 It covers the app and its built-in packages. It does not cover other extension packages.
 
@@ -18,21 +18,19 @@ It covers the app and its built-in packages. It does not cover other extension p
 - **Dialogs** have a name, and Escape closes them.
 - **Colours.** The text, border and accent colours of the app are checked for contrast, in the light and the dark scheme.
 - **System settings.** The app follows the light or dark scheme of your system, and "Toggle dark mode" overrides it. In Windows high contrast mode, the active row of the palette stands out.
+- **Help to write accessible content.** "Check accessibility" finds images without alt text, headings that skip a level and vague link text, says how to repair them and selects them. "Heading" ("Ctrl+K H") makes real headings, `media` asks for alt text after an image insert, and there is a [writing guide](../docs/accessible-writing.md).
 - **Your text is kept** as a draft while you write. Edits in the editor can be undone, and "Delete document" and "Discard changes" ask first.
 
 ## Known gaps
 
-- There is no accessibility check for a document, and no advice on how to repair a problem.
-- There is no guide for writing accessible content.
-- There is no command for headings.
-- The optional `media` package does not ask for alt text when it inserts an image.
+- The accessibility check has three checks, and knows English link words only. It does not read raw HTML, links by reference or underlined headings.
+- It checks one text field: in a form, the one that has the focus.
+- The message about alt text goes after a few seconds.
 - The editor is one text field: the page has no heading, and you search in the text with the search of your browser.
-
-The first four are planned.
 
 ## What was tested
 
-- **Automated:** [axe](https://github.com/dequelabs/axe-core) on the editor, the command palette, a form and several dialogs, and tests of keyboard use, colour contrast and forced colours, in Chromium. An automated check finds only a part of the problems.
+- **Automated:** [axe](https://github.com/dequelabs/axe-core) on the editor, the command palette, a form and several dialogs (the accessibility check among them), and tests of keyboard use, colour contrast and forced colours, in Chromium. An automated check finds only a part of the problems.
 - **Not tested:** screen readers (such as NVDA, Narrator or VoiceOver), 200% and 400% zoom, Windows high contrast mode outside the emulation of the browser, Firefox and Safari, and the shortcuts on keyboard layouts other than US.
 
 ## Supported browsers and assistive technology
