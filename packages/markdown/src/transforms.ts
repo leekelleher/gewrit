@@ -42,7 +42,7 @@ function lineEnd(text: string, position: number): number {
  * The lines that a selection touches. A selection that ends at the start of a line does not touch that line.
  * `from` and `to` bound the lines in the text.
  */
-function touchedLines(text: string, { start, end }: GwTextInputSelection) {
+export function touchedLines(text: string, { start, end }: GwTextInputSelection) {
 	const from = lineStart(text, start);
 	const last = end > start && text[end - 1] === '\n' ? end - 1 : end;
 	const to = lineEnd(text, last);

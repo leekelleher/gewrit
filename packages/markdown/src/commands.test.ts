@@ -44,6 +44,20 @@ describe('the markdown package, in an app with the textarea editor', () => {
 		expect(editor.getText()).toBe('a _word_ here');
 	});
 
+	it('makes a list of the line, and a quote of it, with two-step shortcuts', async () => {
+		const chord = async (key: string) => {
+			await mod('k');
+			await userEvent.keyboard(key);
+		};
+		editor.setText('one');
+		await chord('8');
+		await vi.waitFor(() => expect(editor.getText()).toBe('- one'));
+		await chord('7');
+		await vi.waitFor(() => expect(editor.getText()).toBe('1. one'));
+		await chord('.');
+		await vi.waitFor(() => expect(editor.getText()).toBe('> 1. one'));
+	});
+
 	it('undoes a formatting change in one step', async () => {
 		editor.setText('a word here');
 		editor.setSelection(2, 6);
@@ -122,7 +136,19 @@ describe('the markdown commands', () => {
 describe('the icons of the markdown commands', () => {
 	it('has an icon for each command, and all of them are drawn', () => {
 		const used = markdown.flatMap((manifest) => (manifest.type === 'command' ? [manifest.meta?.icon] : []));
-		expect(used).toEqual(['bold', 'italic', 'code', 'link', 'indent', 'unindent', 'tab', 'enter']);
+		expect(used).toEqual([
+			'bold',
+			'italic',
+			'code',
+			'link',
+			'list',
+			'list-ordered',
+			'text-quote',
+			'indent',
+			'unindent',
+			'tab',
+			'enter',
+		]);
 		for (const name of used) expect(icons[name as keyof typeof icons]).toContain('<svg');
 	});
 });

@@ -35,6 +35,9 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+I        | Italic                       |
 | Ctrl+E        | Code                         |
 | Ctrl+K L      | Insert a link                |
+| Ctrl+K 8      | Unordered list               |
+| Ctrl+K 7      | Ordered list                 |
+| Ctrl+K .      | Quote                        |
 | Ctrl+] Ctrl+[ | Indent and unindent the line |
 | Ctrl+K D      | Insert the date and time     |
 | Ctrl+K U      | Insert a UUID                |

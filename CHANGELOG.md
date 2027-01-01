@@ -6,6 +6,7 @@ Up to version 0.7.0 the work was planned in numbered phases, and some ADRs refer
 
 ## Unreleased
 
+- `markdown` has "Unordered list" (`Ctrl+K 8`), "Ordered list" (`Ctrl+K 7`) and "Quote" (`Ctrl+K .`), which put their markers on the selected lines and take them off ([ADR 140](docs/adr/0140-lists-and-quotes.md)).
 - `markdown` has "Code" (`Ctrl+E`): backticks around a text, or a fence around lines. The same key takes it off ([ADR 139](docs/adr/0139-markdown-code.md)).
 
 ## 0.10.0 (01-01-2027)

@@ -70,6 +70,24 @@ test('Ctrl+E makes code of the selection, and a fence on an empty line', async (
 	await expect(editor(page)).toHaveValue('```\na()\n```');
 });
 
+test('Ctrl+K 8, 7 and period make a list and a quote of the selected lines', async ({ page }) => {
+	await editor(page).fill('a\nb');
+	await page.keyboard.press('ControlOrMeta+A');
+	const chord = async (key: string) => {
+		await page.keyboard.press('ControlOrMeta+K');
+		await page.keyboard.press(key);
+	};
+	await chord('8');
+	await expect(editor(page)).toHaveValue('- a\n- b');
+	await chord('7');
+	await expect(editor(page)).toHaveValue('1. a\n2. b');
+	await chord('.');
+	await expect(editor(page)).toHaveValue('> 1. a\n> 2. b');
+	await chord('.');
+	await chord('7');
+	await expect(editor(page)).toHaveValue('a\nb');
+});
+
 test('Ctrl+K L makes a link of the selection', async ({ page }) => {
 	await page.keyboard.type('cow');
 	await page.keyboard.press('ControlOrMeta+A');
