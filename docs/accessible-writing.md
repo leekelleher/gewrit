@@ -16,7 +16,7 @@ Choose a problem to select it in the text. The list follows what you write, so y
 
 Other packages can add checks of their own.
 
-The built-in link check knows English words only. It skips front matter, fenced code and inline code, but reads indented code and HTML comments as text. It does not know HTML elements, links by reference (`[text][name]`) or headings that are underlined with `=` or `-`, so a heading after an underlined one can be reported as skipped. "No problems were found" means that these checks found none, not that the document is accessible.
+The built-in link check knows English words only. The built-in checks skip front matter, fenced code and inline code, but read indented code and HTML comments as text. They do not know HTML elements, links by reference (`[text][name]`) or headings that are underlined with `=` or `-`, so a heading after an underlined one can be reported as skipped. "No problems were found" means that these checks found none, not that the document is accessible.
 
 ## Images
 

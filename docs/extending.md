@@ -369,7 +369,7 @@ The `accessibility` package runs every `accessibilityCheck` extension on the foc
 
 The default export of the module gets `{ text, prose }` and returns the findings, or a Promise of them. `prose` has the length of `text`, with front matter and code covered: search it, unless the rule is about code or front matter. A finding is `{ from, to, message, repair }`: the place in the text, what is wrong and how to repair it, each as text or a `#term` key. The panel adds the line number ([ADR 149](adr/0149-accessibility-check-type.md)).
 
-The checks run again shortly after each change, and the list appears when every one has answered, so keep a check quick. A check that sends the text to a server does so after every pause in typing: say so to your users. For types, point `@gewrit/accessibility` at `apps/editor/dist/types/accessibility/src/types.d.ts`. There is no module of that name at run time. [`examples/accessibility-check`](../examples/accessibility-check/index.js) is a whole package.
+The checks run only while the panel is open: when it opens, shortly after the text changes, when another text field gets the focus and when a check is added or removed. The list appears when every one has answered, so keep a check quick, and make it give up on its own: one that never answers holds the list back. A check that sends the text to a server does so on each of these runs: say so to your users. `from` and `to` must be places in the text, or the check counts as failed. For types, point `@gewrit/accessibility` at `apps/editor/dist/types/accessibility/src/types.d.ts`. There is no module of that name at run time. [`examples/accessibility-check`](../examples/accessibility-check/index.js) is a whole package.
 
 ### Documents and storage
 

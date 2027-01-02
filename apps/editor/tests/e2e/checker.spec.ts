@@ -64,7 +64,7 @@ test('scrolls a long document to the problem that is chosen', async ({ page }) =
 test('a check of a package loaded from a URL reports a bold line, and selects it', async ({ page }) => {
 	await openApp(page, [...PACKAGES, ACCESSIBILITY_CHECK_PACKAGE]);
 	await expect(editor(page)).toBeFocused();
-	await editor(page).fill('**Not a heading**\n\nSome **bold** words.');
+	await editor(page).fill('**Not a heading**\n\nSome **bold** words.\n\nA paragraph\n**with a bold line**\nin it.');
 	await runCommand(page, 'Check accessibility');
 	await expect(panel(page).getByRole('listitem')).toHaveText([/Line 1: A bold line is used as a heading/]);
 	await panel(page)

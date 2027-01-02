@@ -1,4 +1,5 @@
 import { css, html, LitElement } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import {
 	ContextConsumer,
 	GW_EXTENSION_REGISTRY_CONTEXT,
@@ -29,10 +30,13 @@ interface Result {
 }
 
 /** The findings of an answer. It throws for an answer that the panel cannot show, which then names the check. */
-function findingsOf(answer: unknown): GwAccessibilityFinding[] {
+function findingsOf(answer: unknown, length: number): GwAccessibilityFinding[] {
 	const ok = (finding: GwAccessibilityFinding) =>
 		Number.isInteger(finding?.from) &&
 		Number.isInteger(finding.to) &&
+		finding.from >= 0 &&
+		finding.to >= finding.from &&
+		finding.to <= length &&
 		typeof finding.message === 'string' &&
 		typeof finding.repair === 'string';
 	if (!Array.isArray(answer) || !answer.every(ok)) throw new TypeError('The answer is not a list of findings.');
@@ -183,13 +187,18 @@ export class GwAccessibilityPanelElement extends LitElement {
 		}
 		const source = { text, prose: prose(text) };
 		const answers = await Promise.allSettled(
-			checks.map(async (check) => findingsOf(await (await check.api()).default(source))),
+			// A copy each: a check cannot change what the others get.
+			checks.map(async (check) => findingsOf(await (await check.api()).default({ ...source }), text.length)),
 		);
 		if (request !== this.#request) return;
 		const findings: GwAccessibilityFinding[] = [];
 		const failed: string[] = [];
 		answers.forEach((answer, index) => {
-			if (answer.status === 'fulfilled') return findings.push(...answer.value);
+			if (answer.status === 'fulfilled') {
+				// One at a time: a call cannot take any number of arguments.
+				for (const finding of answer.value) findings.push(finding);
+				return;
+			}
 			console.error(`The accessibility check "${checks[index]!.alias}" failed.`, answer.reason);
 			failed.push(checks[index]!.name);
 		});
@@ -205,7 +214,11 @@ export class GwAccessibilityPanelElement extends LitElement {
 	#choose(finding: GwAccessibilityFinding): void {
 		const input = this.#input!;
 		// The places in the list are old for a moment after a change: a choice then only brings it up to date.
-		if (input.getText() !== this.#checked) return void this.#check();
+		if (input.getText() !== this.#checked) {
+			// A run for this text can be on its way: a new one would drop its answer.
+			if (input.getText() !== this.#asked) void this.#check();
+			return;
+		}
 		input.focus();
 		input.setSelection(finding.from, finding.to);
 		input.revealSelection?.();
@@ -216,14 +229,56 @@ export class GwAccessibilityPanelElement extends LitElement {
 		if (!this.#input) return this.#localize.term('accessibility_no_text');
 		if (this.#checks.value?.length === 0) return this.#localize.term('accessibility_no_checks');
 		if (!this._result) return this.#localize.term('accessibility_checking');
-		return this.#localize.term('accessibility_found', this._result.findings.length);
+		const { findings, failed } = this._result;
+		// No findings is not an all clear while a check did not run.
+		if (failed.length && !findings.length) return this.#localize.term('accessibility_incomplete');
+		return this.#localize.term('accessibility_found', findings.length);
+	}
+
+	/** The button that has the focus, and its place in the list. */
+	#focused?: { button: HTMLElement; index: number };
+
+	#buttons(): HTMLElement[] {
+		return [...this.renderRoot.querySelectorAll<HTMLElement>('li button')];
+	}
+
+	protected override willUpdate(): void {
+		const active = (this.renderRoot as ShadowRoot).activeElement as HTMLElement | null;
+		const index = active ? this.#buttons().indexOf(active) : -1;
+		this.#focused = index === -1 ? undefined : { button: active!, index };
+	}
+
+	// A list that changes must not drop the focus: Escape would then no longer close the panel.
+	protected override updated(): void {
+		const focused = this.#focused;
+		if (!focused || (this.renderRoot as ShadowRoot).activeElement === focused.button) return;
+		const buttons = this.#buttons();
+		const next = focused.button.isConnected ? focused.button : buttons[Math.min(focused.index, buttons.length - 1)];
+		(next ?? this.renderRoot.querySelector<HTMLElement>('#summary')!).focus();
+	}
+
+	/** Each finding with a key that stays while the text around it changes: its message, and which of those it is. */
+	#keyed(): { key: string; finding: Result['findings'][number] }[] {
+		const count = new Map<string, number>();
+		return (this._result?.findings ?? []).map((finding) => {
+			const nth = count.get(finding.message) ?? 0;
+			count.set(finding.message, nth + 1);
+			return { key: `${nth} ${finding.message}`, finding };
+		});
 	}
 
 	protected override render() {
-		return html`<strong id="summary" role="status" tabindex="-1">${this.#summary()}</strong>
+		return html`<div role="status">
+				<strong id="summary" tabindex="-1">${this.#summary()}</strong>
+				${this._result?.failed.map(
+					(name) => html`<p class="failed">${this.#localize.term('accessibility_failed', name)}</p>`,
+				)}
+			</div>
 			<ul>
-				${(this._result?.findings ?? []).map(
-					(finding) =>
+				${repeat(
+					this.#keyed(),
+					({ key }) => key,
+					({ finding }) =>
 						html`<li>
 							<button type="button" @click=${() => this.#choose(finding)}>
 								<span
@@ -234,7 +289,6 @@ export class GwAccessibilityPanelElement extends LitElement {
 						</li>`,
 				)}
 			</ul>
-			${this._result?.failed.map((name) => html`<p class="failed">${this.#localize.term('accessibility_failed', name)}</p>`)}
 			<p>
 				<a href=${GUIDE} target="_blank" rel="noopener">${this.#localize.term('accessibility_guide')}</a>
 			</p>`;

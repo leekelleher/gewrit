@@ -4,8 +4,8 @@
 /** The name of the package. */
 export const name = 'Accessibility check example';
 
-/** A whole line in bold, which looks like a heading and is not one. */
-const BOLD_LINE = /^(\*\*|__)(?:(?!\1).)+\1(?=[ \t]*\r?$)/gm;
+/** A line in bold with nothing around it, which looks like a heading and is not one. A blank line or an end of the text is on each side. */
+const BOLD_LINE = /^(?<!\S[ \t]*\r?\n)(\*\*|__)(?!\s)(?:(?!\1).)+(?<!\s)\1(?=[ \t]*\r?$)(?![ \t]*\r?\n[ \t]*\S)/gm;
 
 /**
  * `prose` is the text with front matter and code covered, so a code example is not reported.

@@ -108,6 +108,7 @@ describe('checks of other packages', () => {
 	it('says Checking before the first answer, then puts the focus on the first problem', async () => {
 		const app = await mountApp(...textarea_, ...extensions);
 		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+		app.textInput.current.get()!.setText('a');
 		let answer!: (findings: unknown) => void;
 		register(app, 'Test.Slow', () => new Promise((resolve) => (answer = resolve)));
 		await app.commands.execute(CHECK, appHost(app));
@@ -145,6 +146,109 @@ describe('checks of other packages', () => {
 		}
 		await vi.waitFor(() => expect(summary(app)).toBe('There are no checks'));
 		expect(rows(app)).toEqual([]);
+	});
+});
+
+describe('the list while things change', () => {
+	const buttons = (app: GwAppElement) => [...panel(app)!.shadowRoot!.querySelectorAll<HTMLButtonElement>('li button')];
+	const focused = (app: GwAppElement) => panel(app)!.shadowRoot!.activeElement;
+
+	it('does not start the checks again for a choice while they run', async () => {
+		const { app, editor } = await check('![](/x.png)');
+		const answers: ((findings: unknown) => void)[] = [];
+		register(app, 'Test.Slow', () => new Promise((resolve) => answers.push(resolve)));
+		await vi.waitFor(() => expect(answers).toHaveLength(1));
+		answers[0]!([]);
+		await settle();
+		editor.setText('a ![](/x.png)');
+		await vi.waitFor(() => expect(answers).toHaveLength(2));
+		buttons(app)[0]!.click();
+		buttons(app)[0]!.click();
+		await settle();
+		expect(answers).toHaveLength(2);
+	});
+
+	it('says that the check is not complete, and does not give the all clear, when a check fails', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { app } = await check('fine');
+		register(app, 'Test.Broken', () => {
+			throw new Error('broken');
+		});
+		await vi.waitFor(() => expect(summary(app)).toBe('The check is not complete'));
+		expect(inPanel(app, '[role=status]').textContent).toContain('The check “Test.Broken” failed');
+		vi.restoreAllMocks();
+	});
+
+	it('keeps the focus on the same problem when another comes before it', async () => {
+		const { app, editor } = await check('![](/x.png)');
+		await vi.waitFor(() => expect(focused(app)).toBe(buttons(app)[0]));
+		editor.setText('[here](/a)\n![](/x.png)');
+		await vi.waitFor(() => expect(buttons(app)).toHaveLength(2));
+		await vi.waitFor(() => expect(focused(app)?.textContent).toContain('no alt text'));
+	});
+
+	it('moves the focus to the next problem, and then to the summary, when the focused one goes', async () => {
+		const { app, editor } = await check('![](/x.png)\n[here](/a)');
+		await vi.waitFor(() => expect(focused(app)).toBe(buttons(app)[0]));
+		editor.setText('[here](/a)');
+		await vi.waitFor(() => expect(focused(app)?.textContent).toContain('vague'));
+		editor.setText('');
+		await vi.waitFor(() => expect(focused(app)?.id).toBe('summary'));
+	});
+
+	it('keeps the focus on a problem that changes places with another', async () => {
+		const { app, editor } = await check('![](/x.png)\n[here](/a)');
+		await vi.waitFor(() => expect(focused(app)).toBe(buttons(app)[0]));
+		buttons(app)[1]!.focus();
+		for (const text of ['[here](/a)\n![](/x.png)', '![](/x.png)\n[here](/a)']) {
+			editor.setText(text);
+			await vi.waitFor(() => expect(buttons(app)[0]!.textContent).toContain(text.startsWith('[') ? 'vague' : 'alt'));
+			await vi.waitFor(() => expect(focused(app)?.textContent).toContain('vague'));
+		}
+	});
+
+	it('leaves the focus in the text when the user went back before the first answer', async () => {
+		const app = await mountApp(...textarea_, ...extensions);
+		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+		app.textInput.current.get()!.setText('a');
+		let answer!: (findings: unknown) => void;
+		register(app, 'Test.Slow', () => new Promise((resolve) => (answer = resolve)));
+		await app.commands.execute(CHECK, appHost(app));
+		await vi.waitFor(() => expect(inPanel(app, '#summary').matches(':focus')).toBe(true));
+		textarea(app).focus();
+		answer(cow());
+		await vi.waitFor(() => expect(buttons(app)).toHaveLength(1));
+		await settle();
+		expect(textarea(app).matches(':focus')).toBe(true);
+	});
+
+	it('fails a check whose places are not in the text', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { app } = await check('abc');
+		for (const [alias, from, to] of [
+			['Test.Before', -1, 1],
+			['Test.Backwards', 2, 1],
+			['Test.After', 0, 4],
+		] as const) {
+			register(app, alias, () => [{ from, to, message: 'm', repair: 'r' }]);
+		}
+		await vi.waitFor(() => expect(panel(app)!.shadowRoot!.querySelectorAll('.failed')).toHaveLength(3));
+		expect(rows(app)).toEqual([]);
+		vi.restoreAllMocks();
+	});
+
+	it('gives each check a source of its own', async () => {
+		const { app } = await check('a');
+		register(app, 'Test.Rude', (source) => {
+			source.prose = '';
+			return [];
+		});
+		const seen: string[] = [];
+		register(app, 'Test.After', (source) => {
+			seen.push(source.prose);
+			return [];
+		});
+		await vi.waitFor(() => expect(seen.at(-1)).toBe('a'));
 	});
 });
 

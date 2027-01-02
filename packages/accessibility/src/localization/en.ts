@@ -13,6 +13,7 @@ export default {
 	'accessibility_link-empty_repair': 'Write where the link goes between the brackets.',
 	'accessibility_link-vague': 'The link text is vague',
 	'accessibility_link-vague_repair': 'Say where the link goes, in words that make sense on their own.',
+	accessibility_incomplete: 'The check is not complete',
 	accessibility_line: (line: number, problem: string) => `Line ${line}: ${problem}`,
 	accessibility_no_checks: 'There are no checks',
 	accessibility_no_text: 'There is no text to check',
