@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { checkText } from './checks.ts';
+import { altText, headings, links, prose } from './checks.ts';
 
 /** Each finding as its kind, its line and the text that it selects. */
-const check = (text: string) => checkText(text).map(({ kind, line, from, to }) => [kind, line, text.slice(from, to)]);
+const check = (text: string) => {
+	const source = { text, prose: prose(text) };
+	return [altText, headings, links]
+		.flatMap((rule) => rule(source))
+		.sort((a, b) => a.from - b.from)
+		.map(({ message, from, to }) => [
+			message.replace('#accessibility_', ''),
+			text.slice(0, from).split('\n').length,
+			text.slice(from, to),
+		]);
+};
 
 describe('images', () => {
 	it('reports an image without alt text', () => {
@@ -81,6 +91,14 @@ describe('what is not checked', () => {
 	});
 });
 
-it('gives the findings in the order of the text', () => {
-	expect(check('[here](/a)\n![](/b.png)\n### c').map(([kind]) => kind)).toEqual(['link-vague', 'alt', 'heading']);
+it('says how to repair each problem', () => {
+	const source = (text: string) => ({ text, prose: prose(text) });
+	expect(altText(source('![](/x)'))[0]!.repair).toBe('#accessibility_alt_repair');
+	expect(headings(source('### a'))[0]!.repair).toBe('#accessibility_heading_repair');
+	expect(links(source('[](/x)'))[0]!.repair).toBe('#accessibility_link-empty_repair');
+});
+
+it('covers code and front matter at the same length', () => {
+	const text = '---\na: 1\n---\n`b` c';
+	expect(prose(text)).toBe('   \n    \n   \nxxx c');
 });

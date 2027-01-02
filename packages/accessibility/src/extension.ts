@@ -1,9 +1,27 @@
 import type { GwAnyManifest } from '@gewrit/core';
+import type { GwAccessibilityCheck, GwAccessibilityCheckManifest } from './types.ts';
 
-/** "Check accessibility": it looks for common problems in the Markdown of the focused text input. It only reads. */
+const builtIn = (
+	alias: string,
+	title: string,
+	exportName: 'altText' | 'headings' | 'links',
+): GwAccessibilityCheckManifest => ({
+	type: 'accessibilityCheck',
+	alias: `Gw.AccessibilityCheck.${alias}`,
+	name: title,
+	api: async () => ({ default: (await import('./checks.ts'))[exportName] satisfies GwAccessibilityCheck }),
+});
+
+/**
+ * "Check accessibility": it looks for problems in the Markdown of the focused text input. It only reads. Each check is an
+ * `accessibilityCheck` extension, so that other packages can add their own.
+ */
 export const name = 'Accessibility';
 
 export const extensions: GwAnyManifest[] = [
+	builtIn('AltText', 'Images have alt text', 'altText'),
+	builtIn('Headings', 'Headings do not skip a level', 'headings'),
+	builtIn('Links', 'Links say where they go', 'links'),
 	{
 		type: 'panel',
 		alias: 'Gw.Panel.Accessibility',

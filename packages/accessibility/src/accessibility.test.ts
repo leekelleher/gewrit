@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { appHost, deepQuery, mountApp, unmountApps } from '@gewrit/test-utils';
+import { appHost, deepQuery, mountApp, settle, unmountApps } from '@gewrit/test-utils';
 import type { GwAppElement, GwTextInputApi } from '@gewrit/core';
 import { extensions as textarea_ } from '@gewrit/text/extension';
 import { extensions } from './extension.ts';
@@ -27,13 +27,125 @@ async function check(text: string) {
 	await app.commands.execute(CHECK, appHost(app));
 	await vi.waitFor(() => expect(panel(app)?.shadowRoot!.querySelector('#summary')).toBeTruthy());
 	// The terms arrive after the panel.
-	await vi.waitFor(() => expect(summary(app)).not.toContain('accessibility_'));
+	await vi.waitFor(() => expect(summary(app)).not.toMatch(/accessibility_|Checking/));
 	return { app, editor };
 }
 
 afterEach(async () => {
 	unmountApps();
 	await page.viewport(1280, 720);
+});
+
+/** Register one more check, that answers with what `answer` returns. */
+function register(app: GwAppElement, alias: string, answer: (source: { text: string; prose: string }) => unknown) {
+	app.registry.register({
+		type: 'accessibilityCheck',
+		alias,
+		name: alias,
+		api: async () => ({ default: answer }),
+	} as never);
+}
+
+const cowSaying = (message: string) => () => [{ from: 0, to: 1, message, repair: 'Move it.' }];
+const cow = cowSaying('A cow');
+
+const rows = (app: GwAppElement) =>
+	[...panel(app)!.shadowRoot!.querySelectorAll('li button span:first-child')].map((row) => row.textContent);
+
+describe('checks of other packages', () => {
+	it('shows what a registered check finds, among the others, and drops it with the check', async () => {
+		const { app } = await check('a\n![](/x.png)');
+		register(app, 'Test.Cow', cow);
+		await vi.waitFor(() => expect(rows(app)).toEqual(['Line 1: A cow', 'Line 2: An image has no alt text']));
+		app.registry.unregister('Test.Cow');
+		await vi.waitFor(() => expect(rows(app)).toEqual(['Line 2: An image has no alt text']));
+	});
+
+	it('gets the raw text and the prose', async () => {
+		const { app, editor } = await check('');
+		const answer = vi.fn(() => []);
+		register(app, 'Test.Spy', answer);
+		editor.setText('`a`');
+		await vi.waitFor(() => expect(answer).toHaveBeenLastCalledWith({ text: '`a`', prose: 'xxx' }));
+	});
+
+	it('says that it is checking until every check has answered', async () => {
+		const { app } = await check('');
+		let answer!: (findings: unknown) => void;
+		register(app, 'Test.Slow', () => new Promise((resolve) => (answer = resolve)));
+		await vi.waitFor(() => expect(answer).toBeTruthy());
+		app.textInput.current.set(undefined);
+		app.textInput.current.set(app.textInput.current.get());
+		await vi.waitFor(() => expect(summary(app)).toBe('There is no text to check'));
+	});
+
+	it('does not check again for a text that is back to what it was', async () => {
+		const { app, editor } = await check('a');
+		const answer = vi.fn(() => []);
+		register(app, 'Test.Spy', answer);
+		await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(1));
+		editor.setText('b');
+		editor.setText('a');
+		// Longer than the panel waits after a change.
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		expect(answer).toHaveBeenCalledTimes(1);
+	});
+
+	it('drops an answer that is about an old text', async () => {
+		const { app, editor } = await check('old');
+		const answers: ((findings: unknown) => void)[] = [];
+		register(app, 'Test.Slow', () => new Promise((resolve) => answers.push(resolve)));
+		await vi.waitFor(() => expect(answers).toHaveLength(1));
+		editor.setText('new');
+		await vi.waitFor(() => expect(answers).toHaveLength(2));
+		answers[1]!(cowSaying('New')());
+		await vi.waitFor(() => expect(rows(app)).toEqual(['Line 1: New']));
+		answers[0]!(cowSaying('Old')());
+		await settle();
+		expect(rows(app)).toEqual(['Line 1: New']);
+	});
+
+	it('says Checking before the first answer, then puts the focus on the first problem', async () => {
+		const app = await mountApp(...textarea_, ...extensions);
+		await vi.waitFor(() => expect(app.textInput.current.get()).toBeDefined());
+		let answer!: (findings: unknown) => void;
+		register(app, 'Test.Slow', () => new Promise((resolve) => (answer = resolve)));
+		await app.commands.execute(CHECK, appHost(app));
+		await vi.waitFor(() => expect(answer).toBeTruthy());
+		await vi.waitFor(() => expect(summary(app)).toBe('Checking…'));
+		await vi.waitFor(() => expect(inPanel(app, '#summary').matches(':focus')).toBe(true));
+		answer(cow());
+		await vi.waitFor(() => expect(inPanel(app, 'li button').matches(':focus')).toBe(true));
+	});
+
+	it('names a check that fails, and shows what the others find', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { app } = await check('![](/x.png)');
+		register(app, 'Test.Broken', () => {
+			throw new Error('broken');
+		});
+		register(app, 'Test.Odd', () => 'not a list');
+		await vi.waitFor(() =>
+			expect([...panel(app)!.shadowRoot!.querySelectorAll('.failed')].map((p) => p.textContent)).toEqual([
+				'The check “Test.Broken” failed',
+				'The check “Test.Odd” failed',
+			]),
+		);
+		expect(rows(app)).toHaveLength(1);
+		expect(logged).toHaveBeenCalled();
+		logged.mockRestore();
+	});
+
+	it('says that there are no checks when none is registered', async () => {
+		const { app } = await check('![](/x.png)');
+		for (const { alias } of app.registry.byType('accessibilityCheck' as never).get() as unknown as {
+			alias: string;
+		}[]) {
+			app.registry.unregister(alias);
+		}
+		await vi.waitFor(() => expect(summary(app)).toBe('There are no checks'));
+		expect(rows(app)).toEqual([]);
+	});
 });
 
 describe('the accessibility check', () => {
@@ -92,9 +204,11 @@ describe('the accessibility check', () => {
 		editor.setSelection(0, 0);
 		inPanel<HTMLButtonElement>(app, 'li button').click();
 		expect(editor.getSelection()).toEqual({ start: 0, end: 0 });
-		await vi.waitFor(() => expect(inPanel(app, 'li span').textContent).toContain('Line 1'));
-		inPanel<HTMLButtonElement>(app, 'li button').click();
-		expect(editor.getSelection()).toEqual({ start: 2, end: 13 });
+		// The checks answer a moment later. A choice before that does nothing.
+		await vi.waitFor(() => {
+			inPanel<HTMLButtonElement>(app, 'li button').click();
+			expect(editor.getSelection()).toEqual({ start: 2, end: 13 });
+		});
 	});
 
 	it('says that there is no text while there is no text input, and checks the next one', async () => {

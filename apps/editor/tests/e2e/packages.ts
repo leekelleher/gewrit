@@ -6,6 +6,7 @@ export const SHELL_PACKAGE = `${FIXTURES}/fixtures/shell-package.js`;
 export const BASIC_PACKAGE = `${FIXTURES}/examples/basic/index.js`;
 export const ADVANCED_PACKAGE = `${FIXTURES}/examples/advanced/index.js`;
 export const CONTENT_TYPES_PACKAGE = `${FIXTURES}/examples/content-types/index.js`;
+export const ACCESSIBILITY_CHECK_PACKAGE = `${FIXTURES}/examples/accessibility-check/index.js`;
 export const DEMO_PACKAGE = `${FIXTURES}/examples/demo/index.js`;
 
 /**

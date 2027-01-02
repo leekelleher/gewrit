@@ -1,14 +1,5 @@
-// The accessibility checks for Markdown. Pure: text in, findings out, each with its place in the text.
-
-export type FindingKind = 'alt' | 'heading' | 'link-empty' | 'link-vague';
-
-export interface Finding {
-	from: number;
-	to: number;
-	/** The line of `from`, counted from 1. */
-	line: number;
-	kind: FindingKind;
-}
+// The built-in accessibility checks for Markdown. Pure: text in, findings out, each with its place in the text.
+import type { GwAccessibilityCheckSource, GwAccessibilityFinding } from './types.ts';
 
 /** Front matter is at the very start, between two lines of `---`. */
 const FRONT_MATTER = /^---\r?\n([\s\S]*?\r?\n)??---(?=\r?\n|$)/;
@@ -33,43 +24,51 @@ const VAGUE = new Set(['click here', 'here', 'read more', 'more', 'link']);
  * `text` with what is not prose covered up, at the same length, so that the places stay the same. Code becomes letters,
  * so that a link with code for its text is not taken for an empty one.
  */
-function prose(text: string): string {
+export function prose(text: string): string {
 	const cover = (by: string) => (match: string) => match.replace(/[^\r\n]/g, by);
 	return text.replace(FRONT_MATTER, cover(' ')).replace(FENCE, cover(' ')).replace(INLINE_CODE, cover('x'));
 }
 
-/** What is wrong with a link or an image, if anything. */
-function linkProblem(image: string, label: string): FindingKind | undefined {
-	if (image) return label.trim() ? undefined : 'alt';
-	// An image in a link gives it its alt text as a name.
-	const name = label
+/** A finding with the terms of `kind`. */
+function finding(from: number, length: number, kind: string): GwAccessibilityFinding {
+	return { from, to: from + length, message: `#accessibility_${kind}`, repair: `#accessibility_${kind}_repair` };
+}
+
+/** The name that a link gets from its text. An image in it gives its alt text. */
+function linkName(label: string): string {
+	return label
 		.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
 		.replace(/[*_]/g, '')
 		.replace(/\s+/g, ' ')
 		.trim()
 		.replace(/[.!:…]+$/, '')
 		.toLowerCase();
-	if (!name) return 'link-empty';
-	return VAGUE.has(name) ? 'link-vague' : undefined;
 }
 
-/**
- * The problems that these checks find in `text`, in the order of the text: images without alt text, headings that skip a
- * level, and links whose text says nothing. The title of the page counts as a heading of level 1.
- */
-export function checkText(text: string): Finding[] {
-	const source = prose(text);
-	const found: Omit<Finding, 'line'>[] = [];
+/** Images without alt text. */
+export function altText({ prose }: GwAccessibilityCheckSource): GwAccessibilityFinding[] {
+	return [...prose.matchAll(LINK)]
+		.filter(([, image, label]) => image && !label!.trim())
+		.map((match) => finding(match.index, match[0].length, 'alt'));
+}
+
+/** Headings that skip a level. The title of the page counts as a heading of level 1. */
+export function headings({ prose }: GwAccessibilityCheckSource): GwAccessibilityFinding[] {
+	const found: GwAccessibilityFinding[] = [];
 	let level = 1;
-	for (const { index, 0: heading, 1: marks } of source.matchAll(HEADING)) {
-		if (marks!.length > level + 1) found.push({ from: index, to: index + heading.length, kind: 'heading' });
+	for (const { index, 0: heading, 1: marks } of prose.matchAll(HEADING)) {
+		if (marks!.length > level + 1) found.push(finding(index, heading.length, 'heading'));
 		level = marks!.length;
 	}
-	for (const { index, 0: link, 1: image, 2: label } of source.matchAll(LINK)) {
-		const kind = linkProblem(image!, label!);
-		if (kind) found.push({ from: index, to: index + link.length, kind });
-	}
-	return found
-		.sort((a, b) => a.from - b.from)
-		.map((finding) => ({ ...finding, line: text.slice(0, finding.from).split('\n').length }));
+	return found;
+}
+
+/** Links whose text says nothing. */
+export function links({ prose }: GwAccessibilityCheckSource): GwAccessibilityFinding[] {
+	return [...prose.matchAll(LINK)].flatMap(({ index, 0: link, 1: image, 2: label }) => {
+		if (image) return [];
+		const name = linkName(label!);
+		if (name && !VAGUE.has(name)) return [];
+		return [finding(index, link.length, name ? 'link-vague' : 'link-empty')];
+	});
 }

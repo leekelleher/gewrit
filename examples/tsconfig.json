@@ -13,6 +13,7 @@
 		"skipLibCheck": true,
 		"paths": {
 			"@gewrit/core": ["../apps/editor/dist/types/core/src/index.d.ts"],
+			"@gewrit/accessibility": ["../apps/editor/dist/types/accessibility/src/types.d.ts"],
 			"@gewrit/documents": ["../apps/editor/dist/types/documents/src/api.d.ts"],
 			"@gewrit/forms": ["../apps/editor/dist/types/forms/src/types.d.ts"]
 		}

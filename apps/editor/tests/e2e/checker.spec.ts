@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { runCommand } from './commands.ts';
+import { ACCESSIBILITY_CHECK_PACKAGE, openApp } from './packages.ts';
 import { seedDocuments } from './seed.ts';
+
+const PACKAGES = ['text', 'markdown', 'storage-local', 'documents', 'accessibility'].map(
+	(name) => `./packages/${name}.js`,
+);
 
 // "Check accessibility": it finds problems in the text, and selects the one that is chosen.
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
@@ -54,4 +59,16 @@ test('scrolls a long document to the problem that is chosen', async ({ page }) =
 			}),
 		)
 		.toBe(true);
+});
+
+test('a check of a package loaded from a URL reports a bold line, and selects it', async ({ page }) => {
+	await openApp(page, [...PACKAGES, ACCESSIBILITY_CHECK_PACKAGE]);
+	await expect(editor(page)).toBeFocused();
+	await editor(page).fill('**Not a heading**\n\nSome **bold** words.');
+	await runCommand(page, 'Check accessibility');
+	await expect(panel(page).getByRole('listitem')).toHaveText([/Line 1: A bold line is used as a heading/]);
+	await panel(page)
+		.getByRole('button', { name: /bold line/ })
+		.click();
+	expect(await selected(page)).toBe('**Not a heading**');
 });

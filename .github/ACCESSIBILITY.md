@@ -23,7 +23,8 @@ It covers the app and its built-in packages. It does not cover other extension p
 
 ## Known gaps
 
-- The accessibility check has three checks, and knows English link words only. It does not know HTML elements, links by reference or underlined headings, and reads indented code and HTML comments as text. In a multi-line field of a form, it does not scroll to the problem that you choose.
+- Other packages can add accessibility checks, which Gewrit does not vouch for.
+- The accessibility check has three built-in checks, and knows English link words only. It does not know HTML elements, links by reference or underlined headings, and reads indented code and HTML comments as text. In a multi-line field of a form, it does not scroll to the problem that you choose.
 - It checks one text field: in a form, the one that has the focus.
 - The message about alt text goes after a few seconds.
 - The editor is one text field: the page has no heading, and you search in the text with the search of your browser.

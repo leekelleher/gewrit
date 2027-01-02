@@ -14,7 +14,9 @@ Run "Check accessibility" from the command palette. It opens a panel beside the 
 
 Choose a problem to select it in the text. The list follows what you write, so you can repair one and go on to the next. Run the command again, or press Escape in the panel, to close it. On a narrow screen the panel covers the text, and closes when you choose a problem. The check reads the text field that has the focus: in a form, put the focus in the body first.
 
-It knows English link words only. It skips front matter, fenced code and inline code, but reads indented code and HTML comments as text. It does not know HTML elements, links by reference (`[text][name]`) or headings that are underlined with `=` or `-`, so a heading after an underlined one can be reported as skipped. "No problems were found" means that these checks found none, not that the document is accessible.
+Other packages can add checks of their own.
+
+The built-in link check knows English words only. It skips front matter, fenced code and inline code, but reads indented code and HTML comments as text. It does not know HTML elements, links by reference (`[text][name]`) or headings that are underlined with `=` or `-`, so a heading after an underlined one can be reported as skipped. "No problems were found" means that these checks found none, not that the document is accessible.
 
 ## Images
 

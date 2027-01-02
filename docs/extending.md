@@ -354,6 +354,23 @@ The storage has to know the collection (`storage-local.collections`). The built-
 
 Your own `propertyEditor` is an element with `value` (`undefined` is empty) and `property` (the label and the settings). It dispatches `change` after the user changed `value`. `meta.accepts` is `'string'`, `'number'`, `'boolean'`, `'strings'` or `'date'`: a value of another kind is shown as it is, and not changed. Without it, every value is given to the element. For types, point `@gewrit/forms` at `apps/editor/dist/types/forms/src/types.d.ts`. There is no module of that name at run time.
 
+### Accessibility checks
+
+The `accessibility` package runs every `accessibilityCheck` extension on the focused text, and lists the findings in a panel. One extension is one rule:
+
+```js
+{
+	type: 'accessibilityCheck',
+	alias: 'My.AccessibilityCheck.Tables',
+	name: 'Tables have headers',
+	api: () => import('./tables.js'),
+}
+```
+
+The default export of the module gets `{ text, prose }` and returns the findings, or a Promise of them. `prose` has the length of `text`, with front matter and code covered: search it, unless the rule is about code or front matter. A finding is `{ from, to, message, repair }`: the place in the text, what is wrong and how to repair it, each as text or a `#term` key. The panel adds the line number ([ADR 149](adr/0149-accessibility-check-type.md)).
+
+The checks run again shortly after each change, and the list appears when every one has answered, so keep a check quick. A check that sends the text to a server does so after every pause in typing: say so to your users. For types, point `@gewrit/accessibility` at `apps/editor/dist/types/accessibility/src/types.d.ts`. There is no module of that name at run time. [`examples/accessibility-check`](../examples/accessibility-check/index.js) is a whole package.
+
 ### Documents and storage
 
 Documents are a package, not part of the core. Its shared API is the module `@gewrit/documents`, which the page's import map points at `documents.js`, next to `core.js` ([ADR 107](adr/0107-pure-shell.md)):
