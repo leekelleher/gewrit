@@ -8,7 +8,7 @@ This page says where Gewrit stands. It is not a conformance claim.
 
 ## Target
 
-[ATAG 2.0](https://www.w3.org/TR/ATAG20/) level AA, with [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA for the interface. ATAG has two parts: an interface that is accessible (part A), and help to write accessible content (part B). **Gewrit does not claim to meet the target yet:** the gaps and what was not tested are below.
+[ATAG 2.0](https://www.w3.org/TR/ATAG20/) level AA, with [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA for the interface. ATAG has two parts: an interface that is accessible (part A), and help to write accessible content (part B). **Gewrit does not meet the target yet:** the gaps and what was not tested are below.
 
 It covers the app and its built-in packages. It does not cover other extension packages.
 
