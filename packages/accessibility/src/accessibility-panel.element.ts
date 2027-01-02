@@ -23,6 +23,18 @@ const NARROW = '(max-width: 40rem)';
 /** How long after the last change the text is checked again, in milliseconds. */
 const DELAY = 300;
 
+/** How long a check may take to answer, in milliseconds. */
+const TIMEOUT = 10_000;
+
+/** `answer`, or a failure when it takes too long, so that one check cannot hold back the others. */
+function inTime<T>(answer: Promise<T>): Promise<T> {
+	let timer: ReturnType<typeof setTimeout>;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error('The check did not answer in time.')), TIMEOUT);
+	});
+	return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
 interface Result {
 	findings: (GwAccessibilityFinding & { line: number })[];
 	/** The names of the checks that failed. */
@@ -187,8 +199,12 @@ export class GwAccessibilityPanelElement extends LitElement {
 		}
 		const source = { text, prose: prose(text) };
 		const answers = await Promise.allSettled(
-			// A copy each: a check cannot change what the others get.
-			checks.map(async (check) => findingsOf(await (await check.api()).default({ ...source }), text.length)),
+			checks.map((check) =>
+				inTime(
+					// A copy each: a check cannot change what the others get.
+					(async () => findingsOf(await (await check.api()).default({ ...source }), text.length))(),
+				),
+			),
 		);
 		if (request !== this.#request) return;
 		const findings: GwAccessibilityFinding[] = [];

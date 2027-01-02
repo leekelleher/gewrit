@@ -16,4 +16,4 @@ The three checks of "Check accessibility" were fixed in the package. A site with
 
 ## Consequences
 
-The list waits for the slowest check. A check of another package runs with the rights of any extension, and gets the text on each run while the panel is open. A check that never answers holds the list back: there is no timeout.
+The list waits for the slowest check. A check of another package runs with the rights of any extension, and gets the text on each run while the panel is open. A check that has not answered after 10 seconds counts as failed, so that it cannot hold back the others. Its work is not stopped.

@@ -137,6 +137,25 @@ describe('checks of other packages', () => {
 		logged.mockRestore();
 	});
 
+	it('gives up on a check that does not answer, and shows what the others find', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { app } = await check('![](/x.png)');
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			const answer = vi.fn(() => new Promise(() => {}));
+			register(app, 'Test.Never', answer);
+			await vi.advanceTimersByTimeAsync(9_000);
+			expect(answer).toHaveBeenCalled();
+			expect(panel(app)!.shadowRoot!.querySelector('.failed')).toBeNull();
+			await vi.advanceTimersByTimeAsync(1_000);
+		} finally {
+			vi.useRealTimers();
+		}
+		await vi.waitFor(() => expect(inPanel(app, '.failed').textContent).toBe('The check “Test.Never” failed'));
+		expect(rows(app)).toHaveLength(1);
+		logged.mockRestore();
+	});
+
 	it('says that there are no checks when none is registered', async () => {
 		const { app } = await check('![](/x.png)');
 		for (const { alias } of app.registry.byType('accessibilityCheck' as never).get() as unknown as {
