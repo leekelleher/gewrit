@@ -12,7 +12,10 @@ Nothing is in progress.
 
 ## Next
 
-Nothing is planned yet.
+- **Discard changes in the footer.** A button next to the document name, there only while the document has unsaved changes. It runs the command that exists. The toolbar keeps its one button ([ADR 88](adr/0088-palette-is-the-entry-point.md)).
+- **Save as.** A command that saves the open text as another document, and opens it. It asks for a collection and a filename, in the dialog of a first save. Unsaved changes move to the copy, and the original keeps its saved text. Only for a saved document.
+- **Rename.** A command that changes the filename of a saved document, in the same collection. The document manager creates the new document, then deletes the old one, so storage providers and servers do not change. Unsaved changes stay unsaved, under the new filename. If the delete fails, both documents exist, and a message says so.
+- **Neutral default colours.** The colour tokens in the core become neutral, web-safe colours. The Solarized colours move to the page of the editor app (`index.html`), which shows that a page can set the tokens. Both sets keep the contrast of [ADR 145](adr/0145-colour-contrast.md).
 
 ## Later
 
@@ -36,3 +39,4 @@ To assess, in no order.
 - **Browser data per install.** Two Gewrit folders on one origin share the drafts, the recent documents, the settings and the documents of `storage-local`: put the folder in their names. It needs a choice about the data that is there now.
 - **Clear local data.** A command that removes what the browser holds. Drafts of server documents stay there as plain text, for the next user of a shared computer.
 - **Image metadata.** A PNG, WebP or AVIF is uploaded with what it holds, which can be where it was taken. Remove it without losing animation, or warn before the upload.
+- **Solarized theme as a package.** The Solarized colours move from the page of the editor app to a package, as an example of how to make a theme. Other themes can follow.
