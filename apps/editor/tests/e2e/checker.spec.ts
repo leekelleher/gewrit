@@ -5,7 +5,7 @@ import { seedDocuments } from './seed.ts';
 
 // "Check accessibility": it finds problems in the text, and selects the one that is chosen.
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor' });
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Accessibility check' });
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Accessibility check' });
 const selected = (page: Page) =>
 	editor(page).evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd));
 
@@ -16,28 +16,30 @@ test.beforeEach(async ({ page }) => {
 	await expect(editor(page)).toBeFocused();
 });
 
-test('finds each kind of problem, and choosing one selects it', async ({ page }) => {
+test('finds each kind of problem, choosing one selects it, and the list follows the text', async ({ page }) => {
 	await editor(page).fill('### Skipped\n![](/x.png)\n[here](/a) [](/b)');
 	await runCommand(page, 'Check accessibility');
-	await expect(dialog(page).getByRole('listitem')).toHaveText([
+	await expect(panel(page).getByRole('listitem')).toHaveText([
 		/heading level is skipped/,
 		/no alt text/,
 		/vague/,
 		/has no text/,
 	]);
-	await dialog(page)
+	await panel(page)
 		.getByRole('button', { name: /no alt text/ })
 		.click();
-	await expect(dialog(page)).toHaveCount(0);
 	await expect(editor(page)).toBeFocused();
 	expect(await selected(page)).toBe('![](/x.png)');
+	// Writing in the selection repairs it, and the list follows.
+	await page.keyboard.type('![cow](/x.png)');
+	await expect(panel(page).getByRole('listitem')).toHaveCount(3);
 });
 
 test('scrolls a long document to the problem that is chosen', async ({ page }) => {
 	await editor(page).fill(`${'A line of text.\n'.repeat(300)}![](/x.png)\n${'More text.\n'.repeat(300)}`);
 	await editor(page).evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 0));
 	await runCommand(page, 'Check accessibility');
-	await dialog(page)
+	await panel(page)
 		.getByRole('button', { name: /no alt text/ })
 		.click();
 	await expect(editor(page)).toBeFocused();

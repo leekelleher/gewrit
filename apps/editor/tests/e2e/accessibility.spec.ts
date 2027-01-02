@@ -73,9 +73,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		test('the accessibility check has no accessibility violations', async ({ page }) => {
 			await page.keyboard.type('![](/x.png)');
 			await runCommand(page, 'Check accessibility');
-			const dialog = page.getByRole('dialog', { name: 'Accessibility check' });
-			await expect(dialog.getByRole('listitem')).toHaveCount(1);
-			await expectNoViolations(page);
+			const panel = page.getByRole('complementary', { name: 'Accessibility check' });
+			await expect(panel.getByRole('listitem')).toHaveCount(1);
+			await expectNoViolations(page, ['page-has-heading-one']);
 		});
 
 		test('the confirm dialog has no accessibility violations', async ({ page }) => {

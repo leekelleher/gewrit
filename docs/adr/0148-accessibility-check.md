@@ -8,11 +8,12 @@ ATAG 2.0 B.3.1 and B.3.2 ask for help to find and repair accessibility problems,
 
 ## Decision
 
-- A new package, `accessibility`, with one command, "Check accessibility", and one dialog. The default app loads it.
+- A new package, `accessibility`, with one command, "Check accessibility", and one panel ([ADR 128](0128-panels-return.md)). The default app loads it.
 - Three checks, each on what text alone can tell: an image without alt text, a heading that skips a level (the page title counts as level 1), and a link without text or with vague text.
 - The checks skip front matter, fenced code and inline code. They are pure, and live in `checks.ts`.
-- The dialog gives the line, the problem and the repair. A problem that is chosen is selected in the text.
-- An empty result says that these checks found nothing, and the dialog always links to the writing guide.
+- The panel gives the line, the problem and the repair. A problem that is chosen is selected in the text, and the panel stays open, except where it covers the text.
+- The list follows the text: the checks run again shortly after a change. A dialog would close to show the text, and would have to be run again for the next problem.
+- An empty result says that these checks found nothing, and the panel always links to the writing guide.
 
 ## Consequences
 

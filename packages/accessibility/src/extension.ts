@@ -5,12 +5,12 @@ export const name = 'Accessibility';
 
 export const extensions: GwAnyManifest[] = [
 	{
-		type: 'modal',
-		alias: 'Gw.Modal.Accessibility',
+		type: 'panel',
+		alias: 'Gw.Panel.Accessibility',
 		name: 'Accessibility check',
 		meta: { label: '#accessibility_title' },
-		elementName: 'gw-accessibility-modal',
-		element: () => import('./accessibility-modal.element.ts'),
+		elementName: 'gw-accessibility-panel',
+		element: () => import('./accessibility-panel.element.ts'),
 	},
 	{
 		type: 'command',

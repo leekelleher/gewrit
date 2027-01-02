@@ -45,7 +45,7 @@ Ctrl+K Ctrl+S lists all shortcuts. The ones you will use most:
 | Ctrl+K D      | Insert the date and time     |
 | Ctrl+K U      | Insert a UUID                |
 
-"Check accessibility", in the command palette, looks for images without alt text, headings that skip a level, and links whose text says nothing. Choose a problem to select it in the text. It reads the text field that has the focus: in a form, put the focus in the body first. [Writing accessible documents](accessible-writing.md) says how to repair a problem, and what only you can check.
+"Check accessibility", in the command palette, opens a panel that looks for images without alt text, headings that skip a level, and links whose text says nothing. Choose a problem to select it in the text. The list follows what you write. It reads the text field that has the focus: in a form, put the focus in the body first. [Writing accessible documents](accessible-writing.md) says how to repair a problem, and what only you can check.
 
 "About Gewrit", in the command palette, shows the version and the licences, and lists every extension that is in use, by package.
 

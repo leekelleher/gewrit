@@ -18,7 +18,7 @@ It covers the app and its built-in packages. It does not cover other extension p
 - **Dialogs** have a name, and Escape closes them.
 - **Colours.** The text, border and accent colours of the app are checked for contrast, in the light and the dark scheme.
 - **System settings.** The app follows the light or dark scheme of your system, and "Toggle dark mode" overrides it. In Windows high contrast mode, the active row of the palette stands out.
-- **Help to write accessible content.** "Check accessibility" finds images without alt text, headings that skip a level and vague link text, says how to repair them and selects them. "Heading" ("Ctrl+K H") makes real headings, `media` asks for alt text after an image insert, and there is a [writing guide](../docs/accessible-writing.md).
+- **Help to write accessible content.** "Check accessibility" finds images without alt text, headings that skip a level and vague link text, says how to repair them and selects them, in a panel beside the text. "Heading" ("Ctrl+K H") makes real headings, `media` asks for alt text after an image insert, and there is a [writing guide](../docs/accessible-writing.md).
 - **Your text is kept** as a draft while you write. Edits in the editor can be undone, and "Delete document" and "Discard changes" ask first.
 
 ## Known gaps
@@ -30,7 +30,7 @@ It covers the app and its built-in packages. It does not cover other extension p
 
 ## What was tested
 
-- **Automated:** [axe](https://github.com/dequelabs/axe-core) on the editor, the command palette, a form and several dialogs (the accessibility check among them), and tests of keyboard use, colour contrast and forced colours, in Chromium. An automated check finds only a part of the problems.
+- **Automated:** [axe](https://github.com/dequelabs/axe-core) on the editor, the command palette, a form, several dialogs and the panel of the accessibility check, and tests of keyboard use, colour contrast and forced colours, in Chromium. An automated check finds only a part of the problems.
 - **Not tested:** screen readers (such as NVDA, Narrator or VoiceOver), 200% and 400% zoom, Windows high contrast mode outside the emulation of the browser, Firefox and Safari, and the shortcuts on keyboard layouts other than US.
 
 ## Supported browsers and assistive technology
