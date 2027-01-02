@@ -14,7 +14,7 @@ Run "Check accessibility" from the command palette. It finds three things:
 
 Choose a problem to select it in the text. The check reads the text field that has the focus: in a form, put the focus in the body first.
 
-It knows English link words only. It does not read code, front matter, raw HTML, links by reference (`[text][name]`) or headings that are underlined with `=` or `-`. "No problems were found" means that these checks found none, not that the document is accessible.
+It knows English link words only. It skips front matter, fenced code and inline code, but reads indented code and HTML comments as text. It does not know HTML elements, links by reference (`[text][name]`) or headings that are underlined with `=` or `-`, so a heading after an underlined one can be reported as skipped. "No problems were found" means that these checks found none, not that the document is accessible.
 
 ## Images
 

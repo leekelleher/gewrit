@@ -18,8 +18,10 @@ export interface GwTextInputApi {
 	getText(): string;
 	setText(text: string): void;
 	getSelection(): GwTextInputSelection;
-	/** Select a range, and scroll to it. `start === end` puts the caret there. */
+	/** Select a range. `start === end` puts the caret there. */
 	setSelection(start: number, end: number): void;
+	/** Scroll to the selection: a browser does not, for one that a script made. An engine can leave this out. */
+	revealSelection?(): void;
 	/** Replace the selection with `text`, and put the caret after it. The browser's undo stack keeps it. */
 	replaceSelection(text: string): void;
 	focus(): void;

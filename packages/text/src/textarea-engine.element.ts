@@ -56,10 +56,8 @@ export class GwTextareaEngineElement extends LitElement {
 			this.#text.set(text);
 		},
 		getSelection: () => ({ start: this.#textarea.selectionStart, end: this.#textarea.selectionEnd }),
-		setSelection: (start, end) => {
-			this.#textarea.setSelectionRange(start, end);
-			this.#reveal(start);
-		},
+		setSelection: (start, end) => this.#textarea.setSelectionRange(start, end),
+		revealSelection: () => this.#reveal(this.#textarea.selectionStart),
 		replaceSelection: (text) => this.#insert(text),
 		focus: () => this.#textarea.focus(),
 		element: this,

@@ -36,14 +36,23 @@ describe('gw-textarea-engine', () => {
 		expect(getComputedStyle(area).fieldSizing).toBe('content');
 	});
 
-	it('scrolls to a selection that is out of view, and stays where it is for one in view', () => {
+	it('stays where it is when a selection is set, as for one that another tab moved', () => {
 		editor.setText('a line\n'.repeat(500));
 		editor.setSelection(2100, 2101);
+		expect(area.scrollTop).toBe(0);
+	});
+
+	it('scrolls to the selection when asked, and stays where it is for one in view', () => {
+		editor.setText('a line\n'.repeat(500));
+		editor.setSelection(2100, 2101);
+		editor.revealSelection!();
 		const scrolled = area.scrollTop;
 		expect(scrolled).toBeGreaterThan(0);
 		editor.setSelection(2107, 2108);
+		editor.revealSelection!();
 		expect(area.scrollTop).toBe(scrolled);
 		editor.setSelection(0, 0);
+		editor.revealSelection!();
 		expect(area.scrollTop).toBeLessThan(scrolled);
 	});
 

@@ -13,8 +13,11 @@ export interface Finding {
 /** Front matter is at the very start, between two lines of `---`. */
 const FRONT_MATTER = /^---\r?\n([\s\S]*?\r?\n)??---(?=\r?\n|$)/;
 
-/** A fenced code block, to the fence that closes it, or else to the end of the text. */
-const FENCE = /^ {0,3}((`|~)\2{2,}).*$(?:\n(?! {0,3}\1\2*[ \t]*\r?$).*)*(?:\n {0,3}\1\2*[ \t]*\r?$)?/gm;
+/**
+ * A fenced code block, to the fence that closes it, or else to the end of the text. A line of backticks that has more
+ * backticks after them is inline code.
+ */
+const FENCE = /^ {0,3}((`|~)\2{2,})(?!(?<=`).*`).*$(?:\n(?! {0,3}\1\2*[ \t]*\r?$).*)*(?:\n {0,3}\1\2*[ \t]*\r?$)?/gm;
 
 /** Code between backticks. It can go over a line end, but not over a blank line. */
 const INLINE_CODE = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\r?\n)[\s\S])*?(?<!`)\1(?!`)/g;

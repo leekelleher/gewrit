@@ -16,6 +16,6 @@ ATAG 2.0 B.3.1 and B.3.2 ask for help to find and repair accessibility problems,
 
 ## Consequences
 
-The list of vague words is English only. Reference links, raw HTML, indented code and underlined headings are not read. It checks the focused text input, so in a form that has to be the body. An image that is decorative is reported too: only the author knows.
+The list of vague words is English only. Reference links, HTML elements and underlined headings are not read, so a heading after an underlined one can be reported as skipped. Indented code and HTML comments are read as text. It checks the focused text input, so in a form that has to be the body. An image that is decorative is reported too: only the author knows.
 
-A browser does not scroll to a selection that a script makes. So `GwTextInputApi.setSelection()` now says that an engine scrolls to it, and the textarea engine does.
+A browser does not scroll to a selection that a script makes. So an engine can offer `GwTextInputApi.revealSelection()`, which scrolls to it. The textarea engine does, and the check calls it. The multi-line fields of a form do not yet. `setSelection()` does not scroll: it also puts back the caret when another tab changes the text.

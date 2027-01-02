@@ -286,7 +286,7 @@ textInput.current.set(api); // on connect
 textInput.current.set(undefined); // on disconnect
 ```
 
-The holder has the focused text input: in a form, that can be a field, or nothing. Commands read `textInput.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus` and the engine's `element`. `setSelection` scrolls to the selection ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
+The holder has the focused text input: in a form, that can be a field, or nothing. Commands read `textInput.current.get()`. The contract is the same for every engine: the observable `text`, `getText`, `setText`, `getSelection`, `setSelection`, `replaceSelection`, `focus` and the engine's `element`. `setSelection` does not scroll: an engine can offer `revealSelection` for that ([ADR 44](adr/0044-editor-context.md), [49](adr/0049-editor-contract-additions.md)). `replaceSelection` keeps the browser's undo history. To change a range in one undo step, select the range, replace it, and then select the result:
 
 ```ts
 input.setSelection(from, to);

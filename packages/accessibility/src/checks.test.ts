@@ -71,6 +71,11 @@ describe('what is not checked', () => {
 		expect(check('```\n![](/x.png)')).toEqual([]);
 	});
 
+	it('does not take a line that starts with inline code of three backticks for a fence', () => {
+		expect(check('```npm i``` installs it.\n\n![](a.png)')).toEqual([['alt', 3, '![](a.png)']]);
+		expect(check('~~~ `a`\n![](a.png)\n~~~')).toEqual([]);
+	});
+
 	it('skips inline code', () => {
 		expect(check('`![](/x.png)` and ``a ` [here](/y)`` ![](/z.png)')).toEqual([['alt', 1, '![](/z.png)']]);
 	});

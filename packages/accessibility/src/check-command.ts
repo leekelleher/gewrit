@@ -10,7 +10,8 @@ const ACCESSIBILITY_MODAL = new GwModalToken<{ findings: Finding[] }, Finding>('
 export default textInputCommand(async (input, { host }) => {
 	if (isModalOpen(host, ACCESSIBILITY_MODAL.alias)) return;
 	const chosen = await openModal(host, ACCESSIBILITY_MODAL, { findings: checkText(input.getText()) });
-	// Before the focus, which then shows the selection.
-	if (chosen) input.setSelection(chosen.from, chosen.to);
 	input.focus();
+	if (!chosen) return;
+	input.setSelection(chosen.from, chosen.to);
+	input.revealSelection?.();
 });
